@@ -1,0 +1,98 @@
+\chapter{Remaining FYP Plan}\label{chapter-9-remaining-fyp-plan}
+
+\section{Remaining Scope}\label{remaining-scope}
+
+FYP-1 Final: leak-free image + metadata fusion in the live app, calibrated probabilities, PDF report, persistent storage, latency and usability tests. FYP-2: external validation, fairness by skin type, offline/in-browser mode, clinician review mode.
+
+\section{Remaining Modules and Features}\label{remaining-modules-and-features}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.1919}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.5960}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.2121}}@{}}
+\caption{Remaining modules and features}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Module
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Feature
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Evaluation
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Remaining modules and features (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Module
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Feature
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Evaluation
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+M1 & Skin / not-skin check before the classifier (reject non-skin photos with RETAKE) & FYP-1 Final \\
+M3 & Fusion model in the live path; temperature scaling; tuned SCC threshold & FYP-1 Final \\
+M6 & Persistent report storage; PDF export; open/delete buttons in the history UI & FYP-1 Final \\
+M7 & Patient form always asks the fusion fields; result page shows calibrated confidence & FYP-1 Final \\
+M10 (new) & External validation and fairness report (MRA-MIDAS, DDI) & FYP-2 Mid \\
+M11 (new) & PWA install, offline mode, ONNX Runtime Web (images never leave the phone) & FYP-2 Mid \\
+M12 (new) & Clinician review mode; user acceptance test with a GP/dermatologist & FYP-2 Final \\
+\end{longtable}
+
+\section{Remaining Iterations}\label{remaining-iterations}
+
+Iteration 2 (weeks 9--15, FYP-1 Final) as in 3.5; Iterations 3--4 in FYP-2 (Mid and Final).
+
+\section{Implementation Plan}\label{implementation-plan}
+
+Same branch-per-module workflow; each feature lands through a reviewed PR into \texttt{develop} with tests, then \texttt{main} after green CI.
+
+\section{Testing and Validation Plan}\label{testing-and-validation-plan}
+
+Unit and API tests for every new function; ONNX/PyTorch equivalence for every exported model; fusion tested on the complete-metadata subset to check the shortcut is gone; latency (NFR-P1) with a timing script on the deployed service; usability (NFR-U1) on 3 phones; external test sets in FYP-2.
+
+\section{Deployment Plan}\label{deployment-plan}
+
+Keep Render (Docker) with a persistent database add-on; versioned model releases (\texttt{models-v2} \ldots).
+
+\section{Tentative Timeline}\label{tentative-timeline}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.2200}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.7800}}@{}}
+\caption{Tentative timeline}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Weeks
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Work
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Tentative timeline (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Weeks
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Work
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+9--10 & Fusion in live path; calibration \\
+10--12 & PDF report; persistent storage; enhancement ablation on GPU \\
+12--13 & Latency and usability tests \\
+13--15 & Documentation, traceability, FYP-1 Final report and demo \\
+FYP-2 & External validation, fairness, full offline mode (the offline page shell was added in FYP-1), clinician review \\
+\end{longtable}
+
+\enlargethispage{4\baselineskip}
+\section{Expected Final Deliverables}\label{expected-final-deliverables}
+
+Live web app and API; trained and versioned models; source code with CI/CD; SRS/SDS with traceability; test reports; experiment results; final report and user guide.
+

@@ -1,0 +1,66 @@
+\chapter{Proposal Action Register}\label{appendix-a-proposal-action-register-full-with-evidence-links}
+
+Evidence paths are relative to the repository root. ``Live'' means it can be shown on https://dermascanai-heea.onrender.com. Status was checked on 15 Oct 2026 and re-checked on 20 Oct 2026.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.0303}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1515}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1212}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.2222}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.2222}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1111}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1414}}@{}}
+\caption{Proposal Action Register (full, with evidence links)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Panel comment (defense email)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Required change
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Action taken
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Evidence (link / file)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Owner
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Status
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Proposal Action Register (full, with evidence links) (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Panel comment (defense email)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Required change
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Action taken
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Evidence (link / file)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Owner
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Status
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+A1 & Actual output and exact result are vague & Define exactly what the system returns & Output contract: quality verdict, 6 probabilities, referral level with reasons, Grad-CAM, patient flags, disclaimer, report id & \texttt{backend/\allowbreak{}app/\allowbreak{}main.\allowbreak{}py} (\texttt{api\_\allowbreak{}screen}); FR-07..FR-11 (4.4); SD-02; live \texttt{/\allowbreak{}api/\allowbreak{}screen}; 6.12 & Umer Mahmood & Done (live) \\
+A2 & Presentation skills & Clear, rehearsed presentation and demo & Demo script with order, timing, failure cases and Q\&A; each member presents own module & \texttt{docs/\allowbreak{}demo/\allowbreak{}DEMO\_\allowbreak{}SCRIPT.\allowbreak{}pdf}; Appendix F (log template) & All & Done, 13 and 16 Oct 2026, see F.2 \\
+A3 & Background study weak & Proper literature and domain review & 38 references; clinical background; dataset, enhancement, model and app reviews & Chapter 2; \texttt{docs/\allowbreak{}research/\allowbreak{}LITERATURE\_\allowbreak{}REVIEW.\allowbreak{}pdf}, \texttt{REFERENCES.\allowbreak{}pdf} & Saifullah Imran, Mohammad Rohaan & Done \\
+A4 & Scope not defined & Explicit scope boundaries & Committed / optional / out-of-scope table per evaluation; module list & 1.6, 1.7, Chapter 9 & All & Done \\
+A5 & Replaces the dermatologist or an assistant? & State the role clearly & Assistant only; disclaimer on every response and screen; wording rule & 1.4; FR-11; NFR-S4; \texttt{main.\allowbreak{}DISCLAIMER}; TC-API-02; live UI & Mohammad Rohaan & Done (live) \\
+A6 & How is the biopsy decision argued? & Defend the clinical logic & System never decides biopsy; recall-first referral; thresholds from CV; histopathology ground truth & 2.2; 6.9; \texttt{backend/\allowbreak{}app/\allowbreak{}referral.\allowbreak{}py}; \texttt{ml/\allowbreak{}results/\allowbreak{}referral\_\allowbreak{}study.\allowbreak{}csv}; SD-04; ACT-01 & Mohammad Rohaan & Done \\
+A7 & Comparison unclear & Show what was compared and why & 14 enhancement techniques; 8 backbones; fusion; literature baselines; apps & 6.6--6.8, 6.10, 2.4; \texttt{ml/\allowbreak{}results/\allowbreak{}enhancement\_\allowbreak{}table.\allowbreak{}csv}, \texttt{model\_\allowbreak{}table.\allowbreak{}csv}, \texttt{metadata\_\allowbreak{}shortcut.\allowbreak{}json}, \texttt{colab\_\allowbreak{}final1\_\allowbreak{}fixed/\allowbreak{}} & Saifullah Imran, Mohammad Rohaan & Done \\
+A8 & Approach unclear & One clear pipeline & Pipeline figure, activity diagram, sequence diagrams per step & Figure 2.6 (PIPE-01); 5.8 (ACT-01); Appendix E; \texttt{docs/\allowbreak{}diagrams/\allowbreak{}} & Umer Mahmood & Done \\
+A9 & Dataset unclear & Explain the dataset & Classes, counts, biopsy rates, missing metadata, skin types, patient-level folds, licence & 2.3; Figures 2.1--2.5; \texttt{ml/\allowbreak{}01\_\allowbreak{}dataset.\allowbreak{}py}; \texttt{ml/\allowbreak{}results/\allowbreak{}dataset\_\allowbreak{}stats.\allowbreak{}json}; \texttt{docs/\allowbreak{}research/\allowbreak{}DATASET\_\allowbreak{}COMPARISON.\allowbreak{}pdf} & Saifullah Imran & Done \\
+A10 & Domain concepts lacking & Team must understand SCC/AK/biopsy etc. & Domain write-up; Q\&A sheet & 2.2; \texttt{docs/\allowbreak{}demo/\allowbreak{}DEMO\_\allowbreak{}SCRIPT.\allowbreak{}pdf} (Q\&A) & All & Written; oral check by the supervisor pending \\
+A11 & Research gap / problem not defended & Narrow, defensible gap & Six testable gaps (G1--G6); G1--G3 and G5 tested ourselves & 2.7; 6.5--6.8 & Mohammad Rohaan & Done \\
+A12 & Strengthen understanding and incorporate feedback (general) & Show the changes since the defense & This register; design evolution; per-member explanation checklist & Appendix A; 5.5; \texttt{docs/\allowbreak{}demo/\allowbreak{}DEMO\_\allowbreak{}SCRIPT.\allowbreak{}pdf} & All & Done in documents; shown at the Mid-1 meeting \\
+\end{longtable}
+

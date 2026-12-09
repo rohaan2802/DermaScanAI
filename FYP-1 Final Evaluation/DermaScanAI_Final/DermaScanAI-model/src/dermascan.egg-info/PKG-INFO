@@ -1,0 +1,167 @@
+Metadata-Version: 2.4
+Name: dermascan
+Version: 0.2.0
+Summary: DermaScanAI: SCC-focused skin lesion screening support (FYP, FAST-NUCES Islamabad)
+Author: Saifullah Imran, Umer Mahmood, Mohammad Rohaan
+Requires-Python: >=3.11
+Description-Content-Type: text/markdown
+Requires-Dist: numpy>=1.24
+Requires-Dist: opencv-python-headless>=4.8
+Requires-Dist: pillow>=10.0
+Provides-Extra: ml
+Requires-Dist: torch>=2.2; extra == "ml"
+Requires-Dist: transformers>=4.40; extra == "ml"
+Requires-Dist: huggingface_hub>=0.20; extra == "ml"
+Provides-Extra: gui
+Requires-Dist: customtkinter<6,>=5.2; extra == "gui"
+Provides-Extra: train
+Requires-Dist: scikit-learn>=1.4; extra == "train"
+Requires-Dist: pandas>=2.0; extra == "train"
+Requires-Dist: matplotlib>=3.7; extra == "train"
+Provides-Extra: dev
+Requires-Dist: pytest>=8; extra == "dev"
+Requires-Dist: pytest-cov>=5; extra == "dev"
+Requires-Dist: ruff>=0.5; extra == "dev"
+Requires-Dist: scikit-learn>=1.4; extra == "dev"
+Requires-Dist: pandas>=2.0; extra == "dev"
+
+# DermaScanAI: proof of concept
+
+SCC-focused skin lesion screening support. This is the FYP-1 proposal-defence
+POC: a working skeleton of the full product, following the workflow on
+slide 15 of the deck.
+
+Team: Saifullah Imran, Umer Mahmood, Mohammad Rohaan. Supervisor: Dr. Labiba Fahad.
+
+```bash
+pip install -r requirements.txt
+```
+
+```bash
+python app.py
+```
+
+It runs offline: the model is in `model_cache/`. Start it about a minute before
+you present, so the header reads **"Stand-in model ready"**.
+
+---
+
+## What is real and what is a stand-in
+
+The app states this on screen, in the sidebar's "About this prototype" box.
+Say it out loud too.
+
+| Part | Status | Where |
+|---|---|---|
+| Quality gate: blur, exposure, resolution | **Working.** Rejects unusable photos with retake advice | `quality.py` |
+| Enhancement: colour constancy, CLAHE, denoise | **Working** | `imaging.py` → `enhance()` |
+| Patient details form | **Working.** The PAD-UFES-20 fields, encoded into 34 features, with missing values flagged | `metadata.py` |
+| Referral rules: confidence gate, recall-first escalation | **Working** | `screening.py` |
+| Grad-CAM heatmap | **Working** | `classifier.py` → `gradcam()` |
+| De-identified report history | **Working.** Local only, no names or IDs | `reports.py` |
+| **Classifier** | **Stand-in.** A published HAM10000 ViT (7 classes, **no SCC class**, image only). Our PAD-UFES-20 multimodal model replaces it | `classifier.py` |
+
+In the FAST guide's terms the stand-in is **core-assist**. Every other part in
+the table works the same whichever classifier sits behind it.
+
+---
+
+## Demo script (about 4 minutes)
+
+1. **Photo step:** in the sample menu, pick **Quality test: blurred photo**.
+   It gets *Photo rejected*: sharpness 1.9, FAIL, with retake advice. The model
+   is never asked about it.
+2. Pick **SCC · 85 y · head and neck · biopsy**. All three checks PASS. Point
+   at the dataset label, which is shown for the demo only; the app never uses it.
+3. **Enhance:** original vs enhanced. Explain the three steps. Point at the
+   "Image sent to the model" note (finding 3 below).
+4. **Patient details:** pre-filled from the PAD-UFES-20 record. Show the
+   34-feature encoding and the explicit "unknown" flags.
+5. **Run screening:** **HIGH RISK, SCC-spectrum lesion.** Read the "Why this
+   result" box aloud; it states the stand-in's limitation itself.
+6. Load **NEV · 5 y**. Its quality check gives a sharpness **WARN**, which shows
+   the middle tier: soft but usable. It ends as **LOW RISK**. Then load
+   **ACK · 60 y**: **UNCERTAIN**, because its 40% confidence is below the 60% gate.
+7. **Report history:** every screening is saved, de-identified.
+
+---
+
+## POC findings: the evidence the FAST guide asks for
+
+All from running this app on 12 real PAD-UFES-20 photos (`samples_pad/`, pulled
+from the ISIC archive with their records). 12 images is **indicative, not a
+result**. Say so.
+
+**1. The stand-in calls every SCC a precursor, confidently.**
+All 3 biopsy-proven SCCs were labelled actinic keratosis / Bowen's, at 93–97%
+confidence. Both BCCs were labelled that too.
+*Changed:* SCC must be its own class, trained on PAD-UFES-20. Because the model
+is confidently wrong, a confidence gate alone can't catch this. So AK-like
+results are always referred, and the evaluation reports SCC→AK confusion
+explicitly.
+
+**2. The referral rules prevented false reassurance on this sample.**
+On original photos, **all 6 cancers (3 SCC, 2 BCC, 1 melanoma) were rated HIGH
+RISK and none LOW RISK.** Of the 4 clearly benign lesions, 2 were rated low
+risk, 1 uncertain and 1 high risk (a false alarm the recall-first design
+accepts).
+
+**3. Enhancement changes the answer.**
+Sending the enhanced photo instead of the original changed the risk level on
+**5 of 12** samples.
+*Changed:* enhancement has to be applied during training, not bolted on at
+inference. This is the "interdependence" characteristic of the complex
+computing problem, observed directly.
+
+**4. There is no single "blurry" threshold.**
+Blurred copies scored 1.1–5.0 on sharpness; real photos scored 3.2–150. One
+genuine dataset photo scores below some blurred ones, because smooth skin has
+little texture.
+*Changed:* the gate gives PASS/WARN/FAIL rather than pass/fail, and the
+thresholds get calibrated on the full dataset. This is the "ill-defined
+requirement" characteristic.
+
+**5. Classical segmentation doesn't transfer to phone photos.**
+The Otsu lesion outline built for dermoscope images traced skin texture on
+PAD-UFES-20.
+*Changed:* it was dropped from the quality gate. Locating the lesion on phone
+photos needs a learned model.
+
+**The guide's five POC questions, answered:**
+
+| Question | Answer |
+|---|---|
+| Risky assumption | That a published skin model, plus preprocessing, transfers to smartphone photos for SCC |
+| Setup | This app; 12 PAD-UFES-20 photos across all 6 classes; 2 degraded copies |
+| Result | Findings 1–5 above |
+| Learned | SCC is invisible without its own class; dermoscopy methods don't transfer; enhancement and model are coupled |
+| Change | Train on PAD-UFES-20 with SCC as a class; AK-like results always referred; enhancement inside training; tiered quality gate |
+
+---
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `app.py` | The POC app |
+| `quality.py` · `metadata.py` · `screening.py` · `reports.py` | Quality gate · details form · referral rules · history |
+| `imaging.py` · `classifier.py` | Enhancement (and the older OpenCV pipeline) · stand-in model and Grad-CAM |
+| `samples_pad/` | 12 PAD-UFES-20 photos with their records (`samples_index.json`), plus 2 quality-test images |
+| `reports/` | Created on first run; saved screenings |
+| `app_ham10000_demo.py` | The earlier HAM10000 demo, kept for reference |
+| `benchmark.py`, `benchmark_images/` | The model comparison that chose the stand-in |
+| `diagrams/` | Architecture, pipeline, workflow and class-balance figures |
+
+## Packaged .exe
+
+`DermaScanAI_POC.zip` holds the standalone app: the `.exe` plus its model and
+sample photos, 602 MB zipped. It needs no Python and no internet. Instructions
+for the person receiving it are in `HOW_TO_RUN.txt` inside the zip.
+
+To rebuild after changing the code, double-click `build_exe.bat`, which runs
+`build_poc.ps1`. It takes about 4 minutes and writes to `dist\DermaScanAI\`.
+Zip that whole folder, not just the `.exe`.
+
+To check a build end to end without clicking through it, set
+`DERMASCAN_SELFTEST=<output.json>` and run the `.exe`. It screens one SCC
+sample through every stage, writes the result to that file, and exits.

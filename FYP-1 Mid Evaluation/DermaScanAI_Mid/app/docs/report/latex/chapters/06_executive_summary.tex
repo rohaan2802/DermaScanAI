@@ -1,0 +1,83 @@
+\chapter*{Executive Summary}
+\addcontentsline{toc}{chapter}{Executive Summary}
+\markboth{Executive Summary}{Executive Summary}
+\textbf{Project and motivation.} DermaScanAI (F26-056) is a screening-support assistant for skin lesions photographed with a phone, focused on squamous cell carcinoma. It never diagnoses and does not replace a dermatologist; it suggests how strongly to seek a doctor (Chapter 1).
+
+\textbf{Response to the defense.} The proposal was approved with major modifications. Every comment has an action, evidence and a status in the action register (Section 3.2, Appendix A).
+
+\textbf{Research.} We reviewed 38 sources, defined six narrow gaps (G1--G6) and tested four ourselves: enhancement on smartphone photos, AK/SCC confusion, patient-level leakage and a metadata shortcut in PAD-UFES-20 (Chapters 2 and 6).
+
+\textbf{Implementation.} The core use case (photo, quality gate, Shades-of-Gray, ConvNeXt-Tiny, Grad-CAM, referral, de-identified report) runs live at https://dermascanai-heea.onrender.com, built and deployed through GitHub Actions and Render (Chapters 5 and 6).
+
+\textbf{Validation.} 54 automated tests and 38 browser checks pass; the referral rule refers 97.4\% of SCC on patient-level cross-validation; the fine-tuned model reaches 0.680 balanced accuracy (Chapter 7).
+
+\textbf{Risks and remaining work.} Metadata fusion in the live app, calibration, latency and usability tests, persistent storage, and more regular commits from every member; so far Saifullah Imran and Umer Mahmood have one merged branch each (Appendix D) (Sections 3.8, 8.9, Chapter 9).
+
+\section*{Rubric Map}
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.4400}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5600}}@{}}
+\caption{Rubric map: Form 2 (presentation and demo)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Form 2 (Presentation and Demo) criterion
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Where
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Rubric map: Form 2 (presentation and demo) (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Form 2 (Presentation and Demo) criterion
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Where
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+1. Previous Proposal Actions Addressed & 3.1--3.2, Appendix A (register with evidence links) \\
+2. Iteration Plan \& Work Breakdown Progress & 3.3--3.8 \\
+3. Live Prototype with Core Module Demo & 6.12, 7.6 (21-image demo set), live app, \texttt{docs/demo/DEMO\_SCRIPT.pdf} (happy path + failure cases) \\
+4. Requirements \& Acceptance Criteria Quality & 4.4--4.7, Appendix B \\
+5. Design Artefacts \& Design Evolution & Chapter 5 (5.5 evolution), Appendix E \\
+6. Repository, Milestone \& Member Evidence & 8.3--8.6, Appendix D \\
+7. Testing \& Early Validation & Chapter 7, Appendix C \\
+8. Presentation, Q\&A, Team \& Tool Ownership & 8.3--8.4, 8.7, \texttt{docs/demo/DEMO\_SCRIPT.pdf} (Q\&A and per-member checklist) \\
+\end{longtable}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.4700}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5300}}@{}}
+\caption{Rubric map: Form 3 (report)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Form 3 (Report) criterion
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Where
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Rubric map: Form 3 (report) (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Form 3 (Report) criterion
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Where
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+1. Report Format \& Artefacts Present & FAST LaTeX template (\texttt{docs/report/latex/}), Appendices A--F \\
+2. Problem Formulation, R\&D \& Gap Analysis & Chapter 2 (2.7 gaps, 2.9 complex computing problem) \\
+3. Project Vision, Scope \& Success Criteria & 1.4--1.10 \\
+4. Requirements \& Acceptance Criteria & Chapter 4, Appendix B \\
+5. Architecture \& Component/Interface Design & 5.1--5.4 \\
+6. Data / Process / Behavior Design & 5.6--5.8, Appendix E \\
+7. Implementation Documentation & 6.2--6.4 (setup, module walkthrough, trade-offs) \\
+8. Testing Plan \& Tool / Risk Disclosure & Chapter 7, 8.7--8.10 \\
+\end{longtable}
+
+\textbf{Mid evaluation note (core module with CI/CD on GitHub).} Core module live: 6.1--6.3 and 6.12. CI (ruff, pytest, Docker build, container smoke test) and CD (Render deploy from \texttt{main}, ONNX export workflow): 5.9, 7.4, SD-07 in Appendix E and the workflow files in Appendix D. Branches, tags and per-member commits: 8.5, 8.6 and Appendix D. The twelve defense comments (A1--A12) are in Appendix A with action, evidence, owner and status.

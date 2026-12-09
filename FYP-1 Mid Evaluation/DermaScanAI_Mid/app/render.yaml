@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: dermascanai
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeploy: true
+    branch: main
+    envVars:
+      - key: DERMA_DB
+        value: /tmp/reports.db
+      - key: TORCH_THREADS
+        value: "1"

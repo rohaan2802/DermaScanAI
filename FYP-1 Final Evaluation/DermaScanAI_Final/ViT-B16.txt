@@ -1,0 +1,3 @@
+What it is. A public image model, ViT-B/16, which is a Vision Transformer with 86 million parameters. Its public authors trained it on HAM10000. HAM10000 is a set of 10,015 dermoscope images from Austria and Australia. We downloaded it from Hugging Face as Anwarkh1/Skin_Cancer-Image_Classification. We never change its weights.
+
+What it is now. The same model is only the eye of our system. We remove its own classifier and keep what it sees: 768 numbers describing a photo.

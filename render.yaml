@@ -1,0 +1,20 @@
+# Render Blueprint for the FYP-1 Mid Evaluation prototype (DermaScanAI).
+# The model (model.onnx + head.npz, about 111 MB) is not in git: upload both files to a GitHub
+# Release named models-v1 and set MODEL_URL to that release's download folder.
+services:
+  - type: web
+    name: dermascanai
+    runtime: docker
+    plan: free
+    rootDir: "FYP-1 Mid Evaluation/DermaScanAI_Mid/app"
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeploy: false
+    envVars:
+      - key: MODEL_URL
+        sync: false
+      - key: DERMA_DB
+        value: /tmp/reports.db
+      - key: TORCH_THREADS
+        value: "1"

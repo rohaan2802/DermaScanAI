@@ -1,0 +1,254 @@
+[
+ {
+  "file": "scc_1.jpg",
+  "label": "SCC",
+  "diagnosis": "Squamous cell carcinoma",
+  "confirmed": "biopsy",
+  "age": 53,
+  "region": "Face",
+  "symptoms": {
+   "itch": "Yes",
+   "grew": "Yes",
+   "hurt": "No",
+   "changed": "No",
+   "bleed": "Yes",
+   "elevation": "Yes"
+  },
+  "sex": "Female",
+  "fitzpatrick": "III",
+  "diameter_mm": 6.0,
+  "split": "test"
+ },
+ {
+  "file": "scc_2.jpg",
+  "label": "SCC",
+  "diagnosis": "Squamous cell carcinoma",
+  "confirmed": "biopsy",
+  "age": 85,
+  "region": "Scalp",
+  "symptoms": {
+   "itch": "Yes",
+   "grew": "Unknown",
+   "hurt": "No",
+   "changed": "Unknown",
+   "bleed": "No",
+   "elevation": "Yes"
+  },
+  "sex": "Female",
+  "fitzpatrick": "II",
+  "diameter_mm": 30.0,
+  "split": "test"
+ },
+ {
+  "file": "scc_3.jpg",
+  "label": "SCC",
+  "diagnosis": "Squamous cell carcinoma",
+  "confirmed": "biopsy",
+  "age": 61,
+  "region": "Ear",
+  "symptoms": {
+   "itch": "No",
+   "grew": "Unknown",
+   "hurt": "No",
+   "changed": "Unknown",
+   "bleed": "No",
+   "elevation": "No"
+  },
+  "sex": "Female",
+  "fitzpatrick": "II",
+  "diameter_mm": 9.0,
+  "split": "test"
+ },
+ {
+  "file": "ack_1.jpg",
+  "label": "ACK",
+  "diagnosis": "Actinic keratosis",
+  "confirmed": "clinical consensus",
+  "age": 42,
+  "region": "Forearm",
+  "symptoms": {
+   "itch": "No",
+   "grew": "Yes",
+   "hurt": "Yes",
+   "changed": "No",
+   "bleed": "No",
+   "elevation": "No"
+  },
+  "sex": "Male",
+  "fitzpatrick": "II",
+  "diameter_mm": 7.0,
+  "split": "test"
+ },
+ {
+  "file": "ack_2.jpg",
+  "label": "ACK",
+  "diagnosis": "Actinic keratosis",
+  "confirmed": "clinical consensus",
+  "age": 57,
+  "region": "Forearm",
+  "symptoms": {
+   "itch": "No",
+   "grew": "No",
+   "hurt": "No",
+   "changed": "No",
+   "bleed": "No",
+   "elevation": "No"
+  },
+  "sex": "Unknown",
+  "fitzpatrick": "Unknown",
+  "diameter_mm": null,
+  "split": "test"
+ },
+ {
+  "file": "bcc_1.jpg",
+  "label": "BCC",
+  "diagnosis": "Basal cell carcinoma",
+  "confirmed": "biopsy",
+  "age": 56,
+  "region": "Chest",
+  "symptoms": {
+   "itch": "Yes",
+   "grew": "Yes",
+   "hurt": "No",
+   "changed": "No",
+   "bleed": "No",
+   "elevation": "Yes"
+  },
+  "sex": "Female",
+  "fitzpatrick": "II",
+  "diameter_mm": 9.0,
+  "split": "test"
+ },
+ {
+  "file": "bcc_2.jpg",
+  "label": "BCC",
+  "diagnosis": "Basal cell carcinoma",
+  "confirmed": "biopsy",
+  "age": 83,
+  "region": "Chest",
+  "symptoms": {
+   "itch": "Yes",
+   "grew": "Yes",
+   "hurt": "Yes",
+   "changed": "No",
+   "bleed": "Yes",
+   "elevation": "Yes"
+  },
+  "sex": "Male",
+  "fitzpatrick": "II",
+  "diameter_mm": 32.0,
+  "split": "test"
+ },
+ {
+  "file": "mel_1.jpg",
+  "label": "MEL",
+  "diagnosis": "Melanoma",
+  "confirmed": "biopsy",
+  "age": 73,
+  "region": "Chest",
+  "symptoms": {
+   "itch": "No",
+   "grew": "Unknown",
+   "hurt": "No",
+   "changed": "Yes",
+   "bleed": "No",
+   "elevation": "No"
+  },
+  "sex": "Male",
+  "fitzpatrick": "II",
+  "diameter_mm": 15.0,
+  "split": "test"
+ },
+ {
+  "file": "nev_1.jpg",
+  "label": "NEV",
+  "diagnosis": "Nevus",
+  "confirmed": "clinical consensus",
+  "age": 52,
+  "region": "Face",
+  "symptoms": {
+   "itch": "No",
+   "grew": "No",
+   "hurt": "No",
+   "changed": "No",
+   "bleed": "No",
+   "elevation": "Yes"
+  },
+  "sex": "Unknown",
+  "fitzpatrick": "Unknown",
+  "diameter_mm": null,
+  "split": "test"
+ },
+ {
+  "file": "nev_2.jpg",
+  "label": "NEV",
+  "diagnosis": "Nevus",
+  "confirmed": "clinical consensus",
+  "age": 35,
+  "region": "Face",
+  "symptoms": {
+   "itch": "Yes",
+   "grew": "Yes",
+   "hurt": "No",
+   "changed": "No",
+   "bleed": "No",
+   "elevation": "Yes"
+  },
+  "sex": "Unknown",
+  "fitzpatrick": "Unknown",
+  "diameter_mm": null,
+  "split": "test"
+ },
+ {
+  "file": "sek_1.jpg",
+  "label": "SEK",
+  "diagnosis": "Seborrheic keratosis",
+  "confirmed": "biopsy",
+  "age": 52,
+  "region": "Chest",
+  "symptoms": {
+   "itch": "No",
+   "grew": "Unknown",
+   "hurt": "No",
+   "changed": "Unknown",
+   "bleed": "No",
+   "elevation": "Yes"
+  },
+  "sex": "Female",
+  "fitzpatrick": "IV",
+  "diameter_mm": 5.0,
+  "split": "test"
+ },
+ {
+  "file": "sek_2.jpg",
+  "label": "SEK",
+  "diagnosis": "Seborrheic keratosis",
+  "confirmed": "clinical consensus",
+  "age": 56,
+  "region": "Arm",
+  "symptoms": {
+   "itch": "No",
+   "grew": "No",
+   "hurt": "No",
+   "changed": "No",
+   "bleed": "Yes",
+   "elevation": "Yes"
+  },
+  "sex": "Unknown",
+  "fitzpatrick": "Unknown",
+  "diameter_mm": null,
+  "split": "test"
+ },
+ {
+  "file": "quality_test_blurred.jpg",
+  "label": null,
+  "title": "Quality test: blurred photo",
+  "note": "A test-set SCC photo deliberately blurred, to show the quality gate."
+ },
+ {
+  "file": "quality_test_too_dark.jpg",
+  "label": null,
+  "title": "Quality test: too dark",
+  "note": "A test-set SCC photo deliberately darkened, to show the quality gate."
+ }
+]

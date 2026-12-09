@@ -1,0 +1,205 @@
+\chapter{Introduction and Project Vision}\label{chapter-1-introduction-and-project-vision}
+
+\section{Project Overview}\label{project-overview}
+
+DermaScanAI is a web application and API that takes a phone photo of a skin lesion and returns a screening-support result: whether the photo is usable, the probabilities of six lesion types (with squamous cell carcinoma as the priority class), a Grad-CAM heat map, and a referral level with written reasons. The core module (use case UC-03 ``Run screening'') is live at https://dermascanai-heea.onrender.com and is built, tested and deployed through a CI/CD pipeline.
+
+\section{Problem Statement}\label{problem-statement}
+
+Squamous cell carcinoma (SCC) is the second most common skin cancer. In clinic photos it is easily confused with actinic keratosis (AK), which is its own precursor. Many patients in Pakistan see a GP, not a dermatologist, and arrive late. Existing phone apps are closed, are mostly evaluated on dermoscopic or clinician-taken photos, and do not report how they handle SCC versus AK.
+
+\section{Problem Context and Motivation}\label{problem-context-and-motivation}
+
+At the proposal defense our proof of concept used a model trained on dermoscopic images (HAM10000). It called all three biopsy-proven SCC photos ``AK'' with 93--97\% confidence. That showed us three things: the model must be trained on smartphone photos, confidence alone is not safe, and the output must be a referral decision that errs towards seeing a doctor, not a diagnosis.
+
+\section{Project Vision (Revised After the Defense)}\label{project-vision-revised-after-the-defense}
+
+DermaScanAI is a \textbf{screening-support assistant} for GPs, health workers and students. It is \textbf{not a replacement for a dermatologist}. It checks whether a phone photo is good enough, corrects the colour, estimates which of 6 lesion types it resembles (with SCC as the priority class), shows where the model looked, and gives a \textbf{refer / uncertain / low-concern} suggestion that always errs on the side of referral. \textbf{Biopsy stays the only diagnosis.} We aim to reduce the number of suspicious lesions that are missed, not to replace biopsy.
+
+\section{Project Objectives}\label{project-objectives}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Build a smartphone-photo screening pipeline for six PAD-UFES-20 classes with SCC-specific metrics.
+\item
+  Compare image enhancement methods and backbones on a leakage-free, patient-level split.
+\item
+  Give a recall-first referral level with reasons, never a diagnosis.
+\item
+  Show where the model looked (Grad-CAM) and flag photos that are not usable.
+\item
+  Deliver it as a tested, continuously deployed web product.
+\end{enumerate}
+
+\section{Project Scope}\label{project-scope}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3700}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2200}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2600}}@{}}
+\caption{Project scope}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Evaluation
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Committed (must be shown)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Optional (if time allows)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Out of scope
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Project scope (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Evaluation
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Committed (must be shown)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Optional (if time allows)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Out of scope
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+FYP-1 Mid (this report) & Quality gate; Shades-of-Gray enhancement; 6-class classifier; Grad-CAM; referral rule; de-identified report history; web UI; CI + CD; live deployment & Fine-tuned GPU model in the live app (done early) & Diagnosis or treatment advice \\
+FYP-1 Final & Leak-free image + metadata fusion in the live app; calibrated probabilities; PDF report; latency and usability tests & Persistent report storage & Dermoscopic images \\
+FYP-2 & External validation (MRA-MIDAS, DDI); fairness report by skin type; PWA/offline mode & In-browser (ONNX Web) inference; clinician review mode & Patient accounts / EHR integration; regulatory approval; native mobile apps \\
+\end{longtable}
+
+\section{Project Modules}\label{project-modules}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.0500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2700}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2600}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.1700}}@{}}
+\caption{Project modules}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Module
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Code
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Owner
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Status at Mid-1
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Project modules (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Module
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Code
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Owner
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Status at Mid-1
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+M1 & Photo quality gate & \texttt{backend/\allowbreak{}app/\allowbreak{}quality.\allowbreak{}py} & Umer Mahmood & Done, calibrated \\
+M2 & Image enhancement (14 techniques; Shades-of-Gray live) & \texttt{backend/\allowbreak{}app/\allowbreak{}enhance.\allowbreak{}py}, \texttt{ml/\allowbreak{}02\_\allowbreak{}enhancement.\allowbreak{}py} & Saifullah Imran & Done \\
+M3 & Classifier + Grad-CAM (ONNX Runtime) & \texttt{backend/\allowbreak{}app/\allowbreak{}onnx\_\allowbreak{}model.\allowbreak{}py}, \texttt{model.\allowbreak{}py}, \texttt{colab/\allowbreak{}} & Mohammad Rohaan (model), Umer Mahmood (Grad-CAM) & Done \\
+M4 & Referral rule & \texttt{backend/\allowbreak{}app/\allowbreak{}referral.\allowbreak{}py} & Mohammad Rohaan & Done \\
+M5 & Patient details validation & \texttt{backend/\allowbreak{}app/\allowbreak{}metadata.\allowbreak{}py} & Umer Mahmood & Done \\
+M6 & Report history (de-identified) & \texttt{backend/\allowbreak{}app/\allowbreak{}reports.\allowbreak{}py} & Umer Mahmood & Done \\
+M7 & API + web UI & \texttt{backend/\allowbreak{}app/\allowbreak{}main.\allowbreak{}py}, \texttt{frontend/\allowbreak{}} & Umer Mahmood & Done \\
+M8 & CI/CD and deployment & \texttt{.\allowbreak{}github/\allowbreak{}workflows/\allowbreak{}}, \texttt{Dockerfile}, \texttt{render.\allowbreak{}yaml} & Mohammad Rohaan & Done \\
+M9 & Research experiments & \texttt{ml/\allowbreak{}}, \texttt{ml/\allowbreak{}results/\allowbreak{}} & Saifullah Imran, Mohammad Rohaan & Done (Iteration 1 set) \\
+\end{longtable}
+
+\section{Stakeholders and User Classes}\label{stakeholders-and-user-classes}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3300}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3700}}@{}}
+\caption{Stakeholders and user classes}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Stakeholder / user
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Description
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Main need
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Stakeholders and user classes (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Stakeholder / user
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Description
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Main need
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Patient / lay user & Adult with a skin spot, uses a phone & ``Should I see a doctor, and how soon?'' \\
+GP / health worker & Primary care, no dermatoscope & Triage support; an explanation they can check \\
+Dermatologist & Receives referrals & Fewer missed SCCs, not a flood of false alarms \\
+Researcher (team / supervisor) & Runs experiments & Reproducible comparisons \\
+Developer & Maintains the system & Tests, CI/CD, deployment \\
+University / dataset owners & FAST-NUCES; PAD-UFES-20 authors & Academic integrity; licence terms (CC BY 4.0) \\
+\end{longtable}
+
+\section{Success Criteria (Measurable)}\label{success-criteria-measurable}
+
+\begin{itemize}
+\tightlist
+\item
+  SCC recall of the referral rule (refer = HIGH or UNCERTAIN) ≥ 0.90 on patient-level CV (NFR-A1).
+\item
+  Balanced accuracy is reported with a CI and compared with literature baselines, \textbf{on patient-grouped splits}.
+\item
+  100\% of the automated tests pass in CI on every push.
+\item
+  Every requirement traces to code, a test and a diagram (4.7).
+\end{itemize}
+
+\section{Constraints and Assumptions}\label{constraints-and-assumptions}
+
+\textbf{Constraints}
+- No local GPU: training runs on free Google Colab (T4); the live server is CPU-only.
+- Free hosting (Render free plan: 512 MB RAM, sleeps when idle, about 24 s cold start; disk is not persistent).
+- One public dataset of smartphone photos (PAD-UFES-20, Brazil, mostly Fitzpatrick II--III).
+- Model weights (111 MB) exceed GitHub's 100 MB file limit, so they are served from a GitHub Release, not git.
+
+\textbf{Assumptions}
+- Users can take a reasonably focused photo of the lesion at about 15 cm.
+- A doctor, not the app, makes every clinical decision.
+- Biopsy-proven labels (all SCC/BCC/MEL) are correct; benign labels are partly clinical (see 2.3).
+
+\section{Ethical, Legal and DEI Considerations}\label{ethical-legal-and-dei-considerations}
+
+\begin{itemize}
+\tightlist
+\item
+  Public, consented, de-identified dataset (CC BY 4.0), cited.
+\item
+  The app stores no images or identifiers (NFR-S2) and every result can be deleted.
+\item
+  Dark skin types are under-represented (11 of 2,298 images are Fitzpatrick V--VI), so we do not claim performance on dark skin, and we plan DDI/MRA-MIDAS tests.
+\item
+  Every output carries the disclaimer that the system does not diagnose. We say ``HIPAA-inspired'', not compliant.
+\end{itemize}
+

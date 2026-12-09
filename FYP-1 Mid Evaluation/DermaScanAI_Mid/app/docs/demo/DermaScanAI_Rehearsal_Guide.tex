@@ -1,0 +1,961 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\PassOptionsToPackage{dvipsnames,svgnames,x11names}{xcolor}
+%
+\documentclass[
+  11pt,
+]{article}
+\usepackage{amsmath,amssymb}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{xcolor}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{longtable,booktabs,array}
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\setcounter{secnumdepth}{5}
+\usepackage{newunicodechar}
+\usepackage{textcomp}
+\newunicodechar{Δ}{\ensuremath{\Delta}}
+\newunicodechar{ρ}{\ensuremath{\rho}}
+\newunicodechar{σ}{\ensuremath{\sigma}}
+\newunicodechar{≥}{\ensuremath{\geq}}
+\newunicodechar{≤}{\ensuremath{\leq}}
+\newunicodechar{≈}{\ensuremath{\approx}}
+\newunicodechar{→}{\ensuremath{\rightarrow}}
+\newunicodechar{↔}{\ensuremath{\leftrightarrow}}
+\newunicodechar{×}{\ensuremath{\times}}
+\newunicodechar{∞}{\ensuremath{\infty}}
+\newunicodechar{−}{\ensuremath{-}}
+\newunicodechar{±}{\ensuremath{\pm}}
+\ifLuaTeX
+  \usepackage{selnolig}  % disable illegal ligatures
+\fi
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+\hypersetup{
+  pdftitle={DermaScanAI (F26-056): Mid-1 Rehearsal and Study Guide},
+  colorlinks=true,
+  linkcolor={Maroon},
+  filecolor={Maroon},
+  citecolor={Blue},
+  urlcolor={Blue},
+  pdfcreator={LaTeX via pandoc}}
+
+\title{DermaScanAI (F26-056): Mid-1 Rehearsal and Study Guide}
+\usepackage{etoolbox}
+\makeatletter
+\providecommand{\subtitle}[1]{% add subtitle to \maketitle
+  \apptocmd{\@title}{\par {\large #1 \par}}{}{}
+}
+\makeatother
+\subtitle{Saifullah Imran (22I-1310) · Umer Mahmood (21I-0683) ·
+Mohammad Rohaan (22I-2327) · Supervisor: Ms.~Labiba Fahad}
+\author{}
+\date{Fall 2026}
+
+\begin{document}
+\maketitle
+
+{
+\hypersetup{linkcolor=}
+\setcounter{tocdepth}{3}
+\tableofcontents
+}
+\section{How to use this guide}\label{how-to-use-this-guide}
+
+This guide is for our own preparation. Every number here comes from our
+scripts and result files (\texttt{ml/results/}), the live app, or the
+Mid-1 report. If you are asked something that is not here, say what we
+measured and where the evidence is; do not guess. Section numbers like
+``6.6'' refer to the Mid-1 report.
+
+\textbf{The one-sentence pitch:} DermaScanAI is a web app that takes a
+smartphone photo of a skin lesion, checks the photo quality, corrects
+the colour cast, runs a fine-tuned ConvNeXt-Tiny model, shows a Grad-CAM
+heat map for SCC and gives a recall-first referral level (RETAKE / HIGH
+/ UNCERTAIN / LOW) with reasons. It assists; it never diagnoses or
+decides biopsy.
+
+\textbf{Live app:} https://dermascanai-heea.onrender.com (checked 15 Oct
+2026: AK image → HIGH 0.94, naevus → LOW 0.91, SCC → HIGH 0.64, a text
+file → 415).
+
+\section{End-to-end workflow}\label{end-to-end-workflow}
+
+\subsection{Offline (research and
+training)}\label{offline-research-and-training}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Dataset preparation} (\texttt{ml/01\_dataset.py},
+  \texttt{ml/prep.py}): read PAD-UFES-20 metadata, build 5 patient-level
+  folds with \texttt{StratifiedGroupKFold} (grouped by
+  \texttt{patient\_id}, stratified by diagnosis), save
+  \texttt{data/meta\_folds.csv}; resize all images to a 256 px cache.
+\item
+  \textbf{Quality calibration}
+  (\texttt{ml/03\_quality\_calibration.py}): measure
+  sharpness/brightness of real photos vs.~synthetic blurred copies to
+  set the quality-gate thresholds.
+\item
+  \textbf{Enhancement study} (\texttt{ml/02\_enhancement.py}): 14
+  techniques, frozen EfficientNet-B0 features, patient-level CV.
+\item
+  \textbf{Backbone study} (\texttt{ml/03\_models.py}): 8 backbones on
+  Shades-of-Gray images, frozen features + class-balanced logistic
+  regression.
+\item
+  \textbf{Analysis} (\texttt{ml/04\_analysis.py}): tables, figures and
+  patient-level bootstrap CIs (300 resamples).
+\item
+  \textbf{Leakage test} (\texttt{ml/05\_leakage.py}), \textbf{metadata
+  shortcut} (\texttt{ml/07\_metadata\_shortcut.py}), \textbf{model
+  analysis and referral study} (\texttt{ml/08\_model\_analysis.py}).
+\item
+  \textbf{GPU fine-tuning} on Colab
+  (\texttt{colab/DermaScanAI\_Colab\_Training\_FINAL.ipynb}):
+  ConvNeXt-Tiny, Shades-of-Gray, 12 epochs, 5 folds, last epoch kept;
+  exports \texttt{model.pt}.
+\item
+  \textbf{Export} (\texttt{backend/tools/export\_onnx.py}, workflow
+  \texttt{export-onnx.yml}): split \texttt{model.pt} into
+  \texttt{model.onnx} (feature extractor) and \texttt{head.npz} (pool →
+  LayerNorm → linear), published as Release \texttt{models-v1}.
+\item
+  \textbf{Per-class check} (\texttt{ml/10\_confusion\_from\_oof.py}):
+  recompute the confusion matrices from the saved out-of-fold
+  predictions.
+\end{enumerate}
+
+\subsection{Running it on a laptop (one
+click)}\label{running-it-on-a-laptop-one-click}
+
+Double-click \texttt{START\_DEMO.bat} in the \texttt{DermaScanAI\_Mid}
+folder (or in \texttt{app\textbackslash{}}). It calls
+\texttt{app\textbackslash{}scripts\textbackslash{}start\_demo.ps1},
+which: (1) on the first run creates
+\texttt{backend\textbackslash{}.venv} and installs the runtime packages
+through \texttt{setup\_local.ps1} (it stops with a clear message if
+Python is not installed); (2) checks that
+\texttt{backend\textbackslash{}weights\textbackslash{}model.onnx} and
+\texttt{head.npz} are there (if only \texttt{model.pt} is there and
+torch is installed it exports them with
+\texttt{tools\textbackslash{}export\_onnx.py}) and refuses to start in
+demo mode; (3) picks the first free port from 8000, starts uvicorn,
+waits for \texttt{/api/health} to report \texttt{trained:\ true} and
+opens the browser. Ctrl+C stops it. On our laptop it gave the same
+results as the live app: SCC photo HIGH (SCC 0.643), AK photo HIGH (ACK
+0.944), naevus LOW (NEV 0.914).
+
+\subsection{Online (one screening
+request)}\label{online-one-screening-request}
+
+\texttt{POST\ /api/screen} with a photo and optional patient details:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \texttt{\_decode}: reject \textgreater{} 10 MB (413) or unreadable
+  files (415).
+\item
+  \texttt{PatientInfo} validation: bad values → 422.
+\item
+  \texttt{quality.check}: if any check FAILs → \textbf{RETAKE} with
+  advice; the model is not called and nothing is saved.
+\item
+  \texttt{enhance.apply(clf.enhancement,\ img)}: Shades-of-Gray (the
+  name is stored in the model file so training = inference).
+\item
+  \texttt{clf.predict}: six class probabilities (ACK, BCC, MEL, NEV,
+  SCC, SEK).
+\item
+  \texttt{referral.decide}: HIGH / UNCERTAIN / LOW with reasons.
+\item
+  \texttt{clf.gradcam(enh,\ "SCC")}: heat map as base64 PNG.
+\item
+  \texttt{reports.save} (if \texttt{save=true}): de-identified report in
+  SQLite; image and heat map are never stored. A 12-hex report id is
+  returned.
+\item
+  Every response carries the disclaimer.
+\end{enumerate}
+
+If no trained model is installed the app runs in \textbf{demo mode}:
+quality and enhancement still work, and the referral is
+\texttt{MODEL\_NOT\_LOADED} (we never show predictions from random
+weights).
+
+\section{Code walkthrough (every
+file)}\label{code-walkthrough-every-file}
+
+\subsection{\texorpdfstring{Backend
+(\texttt{backend/app/})}{Backend (backend/app/)}}\label{backend-backendapp}
+
+\textbf{\texttt{quality.py} (M1, Umer).} \texttt{check(img)} resizes to
+256 px and measures sharpness (variance of the Laplacian), mean
+brightness and the shortest image side.
+\texttt{\_tier(value,\ fail,\ warn)} turns each into PASS / WARN / FAIL
+using \texttt{THRESH}: sharpness fail 4.0 / warn 10.0; brightness low
+fail 40 / warn 80, high fail 235 / warn 210; shortest side fail 224 /
+warn 300 px. Each non-PASS adds one advice line (``hold steady'', ``even
+daylight'', ``move closer''). \emph{Why tiered:} the defense POC showed
+there is no single blur cut-off for skin photos. \emph{Calibration:}
+threshold 4.0 rejects 0\% of real PAD-UFES-20 photos and catches 100\%
+of copies blurred with σ=4 (threshold 2 caught only 81.5\%; threshold 8
+starts rejecting real photos, 0.26\%). Real photos' 1st-percentile
+sharpness is 11.6, blurred copies' 99th percentile is 2.4.
+
+\textbf{\texttt{enhance.py} (M2, Saifullah).} 14 functions, all
+\texttt{BGR\ uint8\ →\ BGR\ uint8}, in the \texttt{TECHNIQUES}
+dictionary; \texttt{apply(name,\ img)} raises \texttt{ValueError} on an
+unknown name. Live: \texttt{shades\_of\_gray(img,\ p=6)}: estimates the
+light colour per channel as the Minkowski p-norm and divides it out. p=1
+is Gray-World, p=∞ is max-RGB; p=6 sits between so a few glare pixels do
+not dominate. Cost: 1.8 ms per image.
+
+\textbf{\texttt{model\_common.py}.} Shared constants:
+\texttt{CLASSES\ =\ {[}ACK,\ BCC,\ MEL,\ NEV,\ SCC,\ SEK{]}}, ImageNet
+\texttt{MEAN}/\texttt{STD}.
+
+\textbf{\texttt{onnx\_model.py} (M3, Rohaan model / Umer Grad-CAM).}
+\texttt{OnnxClassifier} loads \texttt{model.onnx} in ONNX Runtime (CPU,
+threads from \texttt{TORCH\_THREADS}) and the head from
+\texttt{head.npz}. \texttt{\_feats} resizes, normalises and returns the
+C×H×W feature map. \texttt{\_head} does average pool → LayerNorm →
+linear → softmax in NumPy. \texttt{gradcam} computes the gradient of the
+SCC logit with respect to the pooled features \textbf{analytically},
+including back-propagation through LayerNorm, multiplies it with the
+feature map, applies ReLU, normalises, resizes and overlays a JET colour
+map (60\% image / 40\% heat). \emph{Why:} PyTorch did not fit the 512 MB
+free server; ONNX Runtime brought memory to about 300 MB.
+\texttt{tests/test\_onnx.py} checks ONNX and PyTorch give the same
+probabilities.
+
+\textbf{\texttt{model.py}.} PyTorch \texttt{Classifier} (timm backbone)
+with hook-based Grad-CAM, used for training, tests and export, and as a
+fallback when only \texttt{model.pt} exists.
+
+\textbf{\texttt{referral.py} (M4, Rohaan).}
+\texttt{decide(probs,\ quality\_overall)}:
+
+\begin{itemize}
+\tightlist
+\item
+  quality FAIL → \textbf{RETAKE};
+\item
+  P(SCC) ≥ 0.20, or P(SCC+BCC+MEL) ≥ 0.40, or top class ACK →
+  \textbf{HIGH} (``see a dermatologist soon; a doctor decides biopsy'');
+\item
+  else top probability \textless{} 0.50 or quality WARN →
+  \textbf{UNCERTAIN};
+\item
+  else \textbf{LOW} (``keep watching; see a doctor if it changes, bleeds
+  or grows'').
+\end{itemize}
+
+Every level has plain-language reasons. Thresholds come from the CV
+threshold study (\texttt{ml/results/referral\_study.csv}).
+
+\textbf{\texttt{metadata.py} (M5, Umer).} \texttt{PatientInfo}
+(pydantic): age 0--120, gender MALE/FEMALE, region, Fitzpatrick 1--6,
+diameters 0--100 mm, symptoms (itch, grew, hurt, changed, bleed,
+elevation), history, smoke, pesticide; all optional.
+\texttt{missing\_fields()} lists what was not given.
+\texttt{risk\_flags()} gives flags shown to the user (age 60+, bleeds,
+has grown, sun-exposed site, previous skin cancer). These flags are
+\textbf{not} fed to the live image model.
+
+\textbf{\texttt{reports.py} (M6, Umer).} SQLite DAO: \texttt{save},
+\texttt{list\_reports(limit=50)}, \texttt{get}, \texttt{delete}. The
+body is JSON; the id is 12 random hex characters. No image, heat map,
+name or ID is stored. On Render's free plan \texttt{/tmp} is wiped on
+restart (known limitation).
+
+\textbf{\texttt{main.py} (M7, Umer).} FastAPI app.
+\texttt{get\_classifier()} loads once: ONNX if \texttt{model.onnx}
+exists, else PyTorch \texttt{model.pt}, else \texttt{DemoClassifier}.
+Endpoints: \texttt{GET\ /api/health}, \texttt{POST\ /api/quality},
+\texttt{POST\ /api/enhance}, \texttt{POST\ /api/screen},
+\texttt{GET\ /api/reports}, \texttt{GET\ /api/reports/\{id\}} (404 if
+unknown), \texttt{DELETE\ /api/reports/\{id\}}, and \texttt{/} serves
+the frontend. \texttt{MAX\_BYTES} = 10 MB. \texttt{DISCLAIMER} is added
+to every result.
+
+\subsection{\texorpdfstring{Frontend
+(\texttt{frontend/})}{Frontend (frontend/)}}\label{frontend-frontend}
+
+Plain HTML, CSS and JavaScript, no framework (three files, about 40 KB).
+\texttt{index.html} has three cards: the photo (drag-and-drop zone,
+``Take photo'' uses the phone camera through
+\texttt{\textless{}input\ capture\textgreater{}}, ``Choose file''),
+optional patient details with ``?'' tooltips, and the result.
+\texttt{style.css} defines a light and a dark theme with CSS variables;
+the sun/moon button switches them, the choice is kept in
+\texttt{localStorage}, and the first visit follows the system setting.
+Animations are turned off for users who ask for reduced motion.
+\texttt{app.js}: \texttt{loadHealth()} shows the model status (and
+retries while the free server wakes up), \texttt{setFile()} checks type
+and size (10 MB) and calls \texttt{/api/quality} at once,
+\texttt{patientJson()} builds the patient JSON, the Run button calls
+\texttt{/api/screen} and shows a skeleton while waiting,
+\texttt{renderResult()} draws the level card, reasons, retake advice,
+animated probability bars, the Photo / Grad-CAM toggle (in demo mode,
+Photo / Enhanced instead), patient flags and the disclaimer.
+\texttt{loadHistory()}, \texttt{viewReport()} and
+\texttt{deleteReport()} use the report endpoints. All text from the
+server is inserted as text, never as HTML. We tested it in a headless
+browser at widths 320 to 1920 px, portrait and landscape, in both
+themes: no horizontal scrolling, touch targets of at least 44 px, no
+console errors.
+
+\subsection{\texorpdfstring{Research scripts
+(\texttt{ml/})}{Research scripts (ml/)}}\label{research-scripts-ml}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Script
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What it does
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Output
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{common.py} & Paths (\texttt{DERMASCAN\_BASE}), metadata loader,
+feature extraction and metric helpers & -- \\
+\texttt{prep.py} & Resizes all images to a 256 px cache in parallel &
+\texttt{data/img256/} \\
+\texttt{01\_dataset.py} & Dataset statistics, figures, patient-level
+5-fold split & \texttt{data/meta\_folds.csv},
+\texttt{dataset\_stats.json} \\
+\texttt{02\_enhancement.py} & 14 techniques × patient-level CV on frozen
+EfficientNet-B0; image-quality metrics (entropy, contrast, sharpness,
+colour cast, SSIM, PSNR, ms/img) & \texttt{enhancement\_results.json},
+\texttt{enhancement\_table.csv} \\
+\texttt{03\_models.py} & 8 backbones (+ metadata-only, fusion) on
+Shades-of-Gray & \texttt{model\_results.json} \\
+\texttt{03\_quality\_calibration.py} & Real vs.~blurred/dark copies to
+set quality thresholds & \texttt{quality\_calibration.json} \\
+\texttt{04\_analysis.py} & Tables, figures, patient-level bootstrap CIs
+(300) & \texttt{figs/}, CI columns \\
+\texttt{05\_leakage.py} & Random image split vs.~patient-level split &
+\texttt{leakage.json} \\
+\texttt{06\_finetune.py} & Short CPU fine-tune for an early demo model
+(not the final model) & \texttt{finetune.json} \\
+\texttt{07\_metadata\_shortcut.py} & Is the fusion gain real or a
+missingness shortcut? & \texttt{metadata\_shortcut.json} \\
+\texttt{08\_model\_analysis.py} & Model table, confusion analysis,
+referral threshold study & \texttt{model\_table.csv},
+\texttt{referral\_study.csv} \\
+\texttt{09\_export\_live\_model.py} & First live model: frozen
+ConvNeXt-Tiny + logistic head (fold 0 held out), now only a baseline &
+\texttt{live\_model.json} \\
+\texttt{10\_confusion\_from\_oof.py} & Per-class confusion matrices of
+the fine-tuned model from OOF predictions; checks they match
+\texttt{metrics.json} & printed tables \\
+\end{longtable}
+
+\subsection{\texorpdfstring{Colab notebook
+(\texttt{colab/DermaScanAI\_Colab\_Training\_FINAL.ipynb})}{Colab notebook (colab/DermaScanAI\_Colab\_Training\_FINAL.ipynb)}}\label{colab-notebook-colabdermascanai_colab_training_final.ipynb}
+
+Settings: backbone \texttt{convnext\_tiny.fb\_in22k\_ft\_in1k},
+enhancement \texttt{shades\_of\_gray}, 12 epochs, folds 0--4, 224 px.
+Steps: mount Drive, download PAD-UFES-20 once, copy \texttt{enhance.py}
+from the app (so training = app preprocessing), augment (random resized
+crop etc.), train each fold, keep the \textbf{last} epoch, compute
+out-of-fold metrics, late fusion with always-collected metadata, export
+\texttt{model.pt} in the format \texttt{model.py} expects, plot
+confusion matrices. About 6 min per fold on a T4.
+
+\subsection{CI/CD and deployment}\label{cicd-and-deployment}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{\texttt{ci.yml}:} on every push to \texttt{main},
+  \texttt{develop}, \texttt{feature/**} and on PRs: ruff, pytest (JUnit
+  report as artifact), Docker build and a container smoke test.
+\item
+  \textbf{\texttt{cd.yml}:} after a green CI run on \texttt{main},
+  triggers the Render deploy hook.
+\item
+  \textbf{\texttt{export-onnx.yml}:} manual; downloads \texttt{model.pt}
+  from a release, exports \texttt{model.onnx} + \texttt{head.npz},
+  uploads them back.
+\item
+  \textbf{\texttt{Dockerfile}:} two stages. Stage \texttt{export}
+  (python:3.12-slim) converts \texttt{model.pt} to ONNX if present.
+  Final stage installs requirements, fetches \texttt{model.onnx} from
+  Release \texttt{models-v1} if missing, sets
+  \texttt{DERMA\_DB=/tmp/reports.db}, \texttt{TORCH\_THREADS=1}, runs
+  \texttt{uvicorn\ app.main:app} with 1 worker.
+\item
+  \textbf{\texttt{render.yaml}:} Docker web service on the free plan,
+  health check \texttt{/api/health}, auto-deploy from \texttt{main}.
+\item
+  \textbf{\texttt{START\_DEMO.bat} + \texttt{scripts/start\_demo.ps1}:}
+  one-click local demo with the full model (see the workflow section).
+  \textbf{\texttt{scripts/setup\_local.ps1}, \texttt{run\_local.ps1}:}
+  manual Windows setup and run.
+\end{itemize}
+
+\subsection{\texorpdfstring{Tests (\texttt{backend/tests/}, 30 test
+functions = 43 test cases with parametrisation, ruff
+clean)}{Tests (backend/tests/, 30 test functions = 43 test cases with parametrisation, ruff clean)}}\label{tests-backendtests-30-test-functions-43-test-cases-with-parametrisation-ruff-clean}
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{test\_quality.py}: \texttt{test\_sharp\_photo\_passes},
+  \texttt{test\_heavy\_blur\_fails}, \texttt{test\_dark\_photo\_fails},
+  \texttt{test\_overexposed\_photo},
+  \texttt{test\_tiny\_image\_fails\_resolution}.
+\item
+  \texttt{test\_enhance.py}:
+  \texttt{test\_every\_technique\_keeps\_shape\_and\_dtype} (all 14),
+  \texttt{test\_shades\_of\_gray\_removes\_colour\_cast},
+  \texttt{test\_unknown\_technique}.
+\item
+  \texttt{test\_referral.py}:
+  \texttt{test\_failed\_quality\_means\_retake},
+  \texttt{test\_confident\_benign\_is\_low},
+  \texttt{test\_scc\_above\_threshold\_is\_high\_even\_if\_not\_top},
+  \texttt{test\_ack\_top\_is\_always\_referred},
+  \texttt{test\_low\_confidence\_is\_uncertain},
+  \texttt{test\_warn\_quality\_never\_gives\_low}.
+\item
+  \texttt{test\_metadata.py}: \texttt{test\_missing\_fields\_listed},
+  \texttt{test\_invalid\_age\_rejected}, \texttt{test\_flags}.
+\item
+  \texttt{test\_onnx.py}: \texttt{test\_onnx\_matches\_torch}.
+  \texttt{test\_demo\_mode.py}:
+  \texttt{test\_demo\_mode\_without\_weights}.
+\item
+  \texttt{test\_frontend.py}: the page and static files are served,
+  every element id used by \texttt{app.js} exists, and the page only
+  calls existing endpoints.
+\item
+  \texttt{test\_api.py}: \texttt{test\_health},
+  \texttt{test\_screen\_full\_flow},
+  \texttt{test\_blurred\_photo\_is\_rejected\_before\_model},
+  \texttt{test\_not\_an\_image} (415), \texttt{test\_bad\_patient\_json}
+  (422), \texttt{test\_enhance\_endpoint},
+  \texttt{test\_too\_large\_upload} (413),
+  \texttt{test\_report\_list\_and\_unknown\_id} (404).
+\end{itemize}
+
+\section{Dataset}\label{dataset}
+
+\textbf{PAD-UFES-20:} 2,298 smartphone images, 1,373 patients, 1,641
+lesions, 26 metadata columns, CC BY 4.0, from Brazil.
+
+\begin{longtable}[]{@{}llll@{}}
+\toprule\noalign{}
+Class & Images & Share & Biopsy-proven \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+BCC & 845 & 36.8\% & 100\% \\
+ACK & 730 & 31.8\% & 24.4\% \\
+NEV & 244 & 10.6\% & 24.6\% \\
+SEK & 235 & 10.2\% & 6.4\% \\
+SCC & 192 & 8.4\% & 100\% \\
+MEL & 52 & 2.3\% & 100\% \\
+\end{longtable}
+
+35\% of rows have no lifestyle metadata; only 11 images are Fitzpatrick
+V--VI; 1.67 images per patient on average (up to 10).
+
+\textbf{Why not HAM10000/ISIC?} They are dermoscopy images, not phone
+photos. Our defense POC trained on HAM10000 called all three
+biopsy-proven SCC test photos ``AK'' with 93--97\% confidence.
+
+\section{Metrics (why not accuracy)}\label{metrics-why-not-accuracy}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Balanced accuracy} = mean recall over the 6 classes, so the
+  big classes (BCC, ACK) cannot hide the small ones.
+\item
+  \textbf{SCC recall} (sensitivity for SCC) and \textbf{SCC AUC} (how
+  well SCC is ranked above the rest, threshold-free).
+\item
+  \textbf{Macro AUC}, \textbf{cancer recall} (SCC+BCC+MEL), the
+  \textbf{confusion matrix}.
+\item
+  \textbf{95\% CIs} by patient-level bootstrap (300 resamples);
+  differences are ``significant'' when the CI of the difference excludes
+  0.
+\item
+  \textbf{Patient-level 5-fold CV} everywhere.
+\end{itemize}
+
+\section{Image enhancement: what we tried and what we can
+use}\label{image-enhancement-what-we-tried-and-what-we-can-use}
+
+Frozen EfficientNet-B0 features, patient-level 5-fold CV (6.6):
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Technique
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Bal. acc
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+SCC AUC
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Can we use it?
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+none (baseline) & 0.520 & 0.669 & baseline \\
+\textbf{Shades-of-Gray (p=6)} & \textbf{0.530} & \textbf{0.700} &
+\textbf{Yes, live.} Only significant SCC-AUC gain: Δ CI {[}0.003,
+0.061{]} \\
+SoG + CLAHE & 0.515 & 0.698 & No: CLAHE adds nothing on top of SoG,
+costs time \\
+CLAHE & 0.516 & 0.696 & No: not significant \\
+Gray-World & 0.526 & 0.694 & Possible, but weaker than SoG (p=1 is
+sensitive to large coloured areas) \\
+MSRCR & 0.519 & 0.686 & No: not significant and 96.5 ms per image \\
+DullRazor (hair removal) & 0.485 & 0.677 & No: significantly worse \\
+DullRazor + SoG & 0.474 & 0.695 & No: bal. acc significantly worse \\
+Bilateral filter & 0.510 & 0.666 & No: smooths texture \\
+Auto gamma & 0.520 & 0.666 & No: no gain \\
+Unsharp masking & 0.505 & 0.665 & No: no gain \\
+Histogram equalisation & 0.480 & 0.639 & No: significantly worse,
+distorts colour \\
+Non-local means (NLM) & 0.478 & 0.621 & No: significantly worse, erases
+scaly texture \\
+\textbf{POC pipeline (SoG + CLAHE + NLM)} & 0.476 & 0.651 & \textbf{No:
+significantly worse than none} (bal. acc Δ CI {[}−0.077, −0.009{]});
+removed \\
+\end{longtable}
+
+\textbf{Why SoG works:} phone photos carry a colour cast from the light;
+the cast metric fell from 19.9 to 3.7. Across techniques the cast
+correlates with SCC AUC at ρ = −0.61, while contrast and sharpness
+boosts do not predict usefulness (ρ ≈ 0). Denoising removes the scaly
+surface that separates SCC. Finding F2: a method can improve
+image-quality metrics and still lower the classifier score.
+
+\section{Deep-learning models: what we tried and
+why}\label{deep-learning-models-what-we-tried-and-why}
+
+\subsection{Frozen-feature comparison (Shades-of-Gray,
+6.7)}\label{frozen-feature-comparison-shades-of-gray-6.7}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 14\tabcolsep) * \real{0.1250}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Backbone
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Params (M)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+CPU ms
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Bal. acc (±SD)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+SCC recall
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+SCC AUC
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Macro AUC
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Used?
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+MobileNetV3-L & 4.2 & 9 & 0.518 ±0.042 & 0.240 & 0.696 & 0.851 & No: too
+weak \\
+EfficientNet-B0 & 4.0 & 11 & 0.530 ±0.042 & 0.250 & 0.700 & 0.854 & Only
+for the enhancement study (fast) \\
+EfficientNet-B3 & 10.7 & 32 & 0.488 ±0.034 & 0.193 & 0.668 & 0.829 &
+No \\
+ResNet-50 & 23.5 & 29 & 0.477 ±0.027 & 0.188 & 0.686 & 0.824 & No:
+worst \\
+DenseNet-121 & 7.0 & 104 & 0.528 ±0.038 & 0.286 & 0.708 & 0.843 & No:
+slow \\
+\textbf{ConvNeXt-Tiny (IN-22k)} & 27.8 & 19 & \textbf{0.610 ±0.016} &
+0.328 & \textbf{0.759} & 0.887 & \textbf{Yes, live (fine-tuned)} \\
+ViT-S/16 (IN-21k) & 21.7 & 28 & 0.599 ±0.034 & 0.333 & 0.749 & 0.889 &
+Runner-up; tied with ConvNeXt (Δ CI {[}−0.047, 0.029{]}); re-test at
+Final-1 \\
+Swin-T (IN-22k) & 27.5 & 32 & 0.541 ±0.032 & 0.219 & 0.695 & 0.868 &
+No \\
+\end{longtable}
+
+ConvNeXt-Tiny's CI is {[}0.577, 0.643{]}, significantly better than
+EfficientNet-B0 (Δ CI {[}0.037, 0.119{]}). \textbf{Finding:} pretraining
+data (ImageNet-22k) matters more than model size; the larger ImageNet-1k
+CNNs were the worst. ConvNeXt's 7×7 kernels capture lesion texture.
+
+\subsection{Fine-tuned model (Colab T4,
+6.10)}\label{fine-tuned-model-colab-t4-6.10}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Out-of-fold (2,298 images)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Frozen
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Fine-tuned
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Fine-tuned + metadata
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Balanced accuracy & 0.610 & \textbf{0.680} (folds 0.676 ±0.044) &
+0.725 \\
+SCC recall & 0.328 & 0.349 & 0.500 \\
+SCC AUC & 0.759 & \textbf{0.797} & 0.821 \\
+Macro AUC & 0.887 & 0.917 & 0.938 \\
+Cancer recall & 0.803 & 0.849 & 0.891 \\
+\end{longtable}
+
+Per class (image only): recall ACK 0.777, BCC 0.757, MEL 0.654, NEV
+0.754, \textbf{SCC 0.349}, SEK 0.791. Of 192 SCC: 67 correct, 78 → BCC,
+41 → ACK. With metadata SCC recall rises to 0.500 (96/192), but 188 BCC
+are called SCC (still a referral).
+
+\textbf{Lesson (selection bias):} our first Colab run (20 epochs, best
+epoch picked on the test fold) showed 0.705, but that was optimistic and
+its SCC AUC was lower (0.754, over-fitting). The fixed run keeps the
+last of 12 epochs. Fold spread is large (0.64--0.73) because each fold
+has only about 38 SCC.
+
+\textbf{Live model:} fine-tuned ConvNeXt-Tiny trained on folds 1--4
+(fold 0 held out, val bal. acc 0.711), exported to ONNX. Demo images are
+fold-0 images, so the live model never saw them.
+
+\textbf{Published baselines (not directly comparable, fully fine-tuned
+with metadata, lesion-level folds):} MetaBlock 0.770; de Lima \&
+Krohling 0.800.
+
+\section{Metadata fusion and the shortcut we
+found}\label{metadata-fusion-and-the-shortcut-we-found}
+
+Lifestyle fields (smoking, Fitzpatrick, diameter, \ldots) are missing
+for 61\% of ACK, 69\% of NEV and 80\% of SEK, but 0\% of BCC/MEL/SCC.
+``Is metadata missing?'' alone gives cancer recall 1.00.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ConvNeXt (frozen) + \ldots{}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Bal. acc
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+SCC AUC
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+image only & 0.610 & 0.759 \\
++ all metadata (as in the literature) & 0.707 & 0.824 \\
++ only always-collected fields (age, region, 6 symptoms) & 0.670 &
+0.803 \\
+complete-metadata subset: image → + all metadata & 0.488 → 0.575 & 0.675
+→ 0.720 \\
+\end{longtable}
+
+About 0.04 of the apparent gain is the shortcut; the real clinical gain
+is +0.06 (CI {[}0.031, 0.082{]}). So we fuse only fields the app always
+asks. Caveats: ``grew''/``changed'' are unknown for about 400 rows, and
+gender is missing for 35\% and encoded male vs.~not male, so a small
+residue may remain. Fusion is offline only at Mid-1.
+
+\section{Referral rule}\label{referral-rule}
+
+Applied to out-of-fold ConvNeXt probabilities exactly as coded (6.9):
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+SCC referred
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+All cancers
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+ACK referred
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+NEV/SEK given LOW
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+All images referred
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Image only & \textbf{97.4\%} & 95.4\% & 95.5\% & 73.1\% & 81.2\% \\
++ metadata & 98.4\% & 96.6\% & 96.2\% & 79.5\% & 80.6\% \\
+\end{longtable}
+
+NFR-A1 (SCC referral ≥ 0.90) is met. The price: 81\% of images are
+referred, because 82\% of the dataset is cancer or AK. Most SCC errors
+fall into BCC/AK, which are also referred, which is why a weak top-class
+recall still gives high referral.
+
+\section{Grad-CAM}\label{grad-cam}
+
+Grad-CAM weights each feature-map channel by the gradient of the target
+(SCC) logit, sums, applies ReLU and normalises, giving a heat map of the
+regions that pushed the SCC score up. We compute the gradient
+analytically through pool + LayerNorm + linear, so it runs without
+PyTorch. It explains \emph{where the model looked}, not \emph{why it is
+cancer}; a heat map on the background is a warning sign. A bug we fixed:
+an in-place operation corrupted the PyTorch Grad-CAM gradient.
+
+\section{Limitations (say these
+first)}\label{limitations-say-these-first}
+
+Screening assistant, not diagnosis; image-only balanced accuracy 0.680
+and SCC top-class recall 0.35; 81\% overall referral; one dataset from
+Brazil, 11 dark-skin images, no external validation yet (DDI and
+MRA-MIDAS planned for FYP-2); benign labels mostly not biopsy-proven;
+reports lost on server restart; fusion not live yet; the quality gate
+cannot tell whether the lesion itself is in focus.
+
+\section{Domain concepts}\label{domain-concepts}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{SCC (cutaneous squamous cell carcinoma):} second most common
+  skin cancer; sun-exposed skin of older people (head, neck, forearms,
+  hands); can spread, so early referral matters.
+\item
+  \textbf{AK (actinic keratosis):} rough, scaly sun-damage patch;
+  precursor of SCC (in the VA trial cohort 65\% of SCCs arose in lesions
+  previously diagnosed as AK). This is why AK → HIGH.
+\item
+  \textbf{Bowen's disease:} SCC \emph{in situ}; counted under SCC in
+  PAD-UFES-20.
+\item
+  \textbf{BCC (basal cell carcinoma):} most common skin cancer, rarely
+  spreads.
+\item
+  \textbf{MEL (melanoma):} rare in our data (52 images) but dangerous.
+\item
+  \textbf{NEV (naevus, mole)} and \textbf{SEK (seborrhoeic keratosis):}
+  benign.
+\item
+  \textbf{AK vs.~SCC:} both red, scaly, keratotic, same sites and age
+  group, which is our core problem.
+\item
+  \textbf{Biopsy / histopathology:} the ground truth; a doctor decides
+  biopsy from look, history and risk factors.
+\item
+  \textbf{Dermoscopic vs.~clinical images:} dermatoscope = magnified,
+  even light, no glare; phone = colour cast, blur, background.
+\item
+  \textbf{Fitzpatrick I--VI:} skin-tone scale; models trained on light
+  skin lose 27--36\% ROC-AUC on DDI.
+\end{itemize}
+
+\section{Research gaps (G1--G6)}\label{research-gaps-g1g6}
+
+G1 enhancement on smartphone photos tested leakage-free with SCC
+metrics; G2 AK↔SCC confusion hidden by overall accuracy; G3
+patient-level leakage (random split put 55\% of test patients in
+training; bal. acc 0.530 → 0.549 with EfficientNet-B0); G4 benign labels
+mostly not biopsy-proven (limitation); G5 35\% missing metadata and the
+shortcut; G6 skin-tone coverage (11 images V--VI). We tested G1, G2, G3
+and G5 ourselves.
+
+\section{Per-member preparation}\label{per-member-preparation}
+
+\textbf{Saifullah Imran (22I-1310): problem, dataset, research,
+enhancement.} Know: the dataset table and biopsy rates; why
+patient-level split and the leakage numbers; the Shades-of-Gray formula
+(Minkowski p-norm, p=6) and why it beat CLAHE/NLM (cast ρ = −0.61);
+\texttt{enhance.apply}; three key papers (PAD-UFES-20, MetaBlock 0.770,
+de Lima \& Krohling 0.800); the gaps G1--G6. Present: problem,
+literature, dataset, enhancement study.
+
+\textbf{Umer Mahmood (21I-0683): workflow, system, app.} Know: every
+endpoint and its error codes (413/415/422/404); \texttt{quality.check}
+thresholds and calibration (4.0 → 0\% real rejected, 100\% blur caught);
+Grad-CAM maths and the analytic version; \texttt{reports.py} and why no
+image is stored; why web instead of the desktop POC (phone capture,
+cross-platform, real deployment, no 63 MB exe + 335 MB model); the
+diagrams (UC, sequence, activity ACT-01, architecture, ERD). Present:
+architecture and live demo.
+
+\textbf{Mohammad Rohaan (22I-2327): evaluation, ethics, ML experiments.}
+Know: why balanced accuracy and SCC recall/AUC; the backbone table; the
+fine-tuning recipe, last-epoch choice and the selection bias we fixed;
+the per-class confusion; the metadata shortcut; \texttt{referral.decide}
+thresholds and the threshold study; ethics (assistant only, disclaimer,
+no image stored, CC BY 4.0, skin-tone limit); ONNX export,
+\texttt{ci.yml}, \texttt{cd.yml}, \texttt{render.yaml}, Dockerfile.
+Present: results, referral, evaluation, CI/CD.
+
+\textbf{Everyone:} the pipeline in one breath; the metadata shortcut in
+two sentences; what the system does \textbf{not} do (diagnose, decide
+biopsy).
+
+\section{Likely panel questions}\label{likely-panel-questions}
+
+\textbf{Q: What exactly does the system output?} A quality verdict, 6
+probabilities, one level (RETAKE/HIGH/UNCERTAIN/LOW) with reasons, a
+Grad-CAM image, patient flags, a disclaimer and a report id.
+
+\textbf{Q: Does it replace a dermatologist?} No.~It tells the user how
+strongly to see a doctor. The disclaimer is on every result.
+
+\textbf{Q: Who decides biopsy?} A doctor. Our ground truth is
+histopathology for all SCC/BCC/MEL; the app only refers.
+
+\textbf{Q: Your SCC recall is only 0.35. Isn't that useless?} That is
+the top-class recall. Most missed SCC are called BCC or AK, which are
+also referred; the referral rule refers 97.4\% of SCC. SCC AUC is 0.797,
+so ranking is much better than the top class; Final-1 will use a tuned
+SCC threshold.
+
+\textbf{Q: Why not plain accuracy?} BCC + ACK are 68\% of the data; a
+model could score high accuracy while missing SCC. Balanced accuracy and
+SCC metrics prevent that.
+
+\textbf{Q: Why ConvNeXt-Tiny?} Best frozen balanced accuracy (0.610) and
+SCC AUC (0.759), 19 ms on CPU; ImageNet-22k pretraining; tied with
+ViT-S, which we will re-test fine-tuned.
+
+\textbf{Q: Why Shades-of-Gray and not CLAHE?} Only SoG gave a
+significant SCC-AUC gain (Δ CI {[}0.003, 0.061{]}); CLAHE added nothing;
+denoising erased the texture; our POC pipeline was significantly worse
+than no enhancement.
+
+\textbf{Q: How did you avoid data leakage?}
+\texttt{StratifiedGroupKFold} on \texttt{patient\_id}; a random split
+put 55\% of test patients in training. The live demo images come from
+held-out fold 0.
+
+\textbf{Q: Your 0.705 earlier and 0.680 now?} 0.705 picked epochs on the
+test fold (biased). We fixed it and report the unbiased 0.680.
+
+\textbf{Q: Why is fusion not live?} We found the missingness shortcut;
+we only fuse always-collected fields (offline 0.725). It goes live in
+Iteration 2 once the app always asks those fields.
+
+\textbf{Q: How does it compare with published work?} Published
+PAD-UFES-20 results (0.770--0.800) are fully fine-tuned with metadata
+and lesion-level folds; ours (0.680 image, 0.725 with leak-free
+metadata) uses patient-level folds and avoids the shortcut, so they are
+not directly comparable.
+
+\textbf{Q: Will it work on Pakistani skin?} We cannot claim that: only
+11 images are Fitzpatrick V--VI. External tests on DDI and MRA-MIDAS are
+planned for FYP-2.
+
+\textbf{Q: Why does it refer 81\% of images?} 82\% of the dataset is
+cancer or AK; we chose recall over specificity for a screening tool.
+
+\textbf{Q: How do you handle a bad photo?} The quality gate returns
+RETAKE with advice; the model is not called and nothing is saved.
+
+\textbf{Q: How does Grad-CAM work here without PyTorch?} The head is
+pool + LayerNorm + linear, so the gradient is computed analytically in
+NumPy.
+
+\textbf{Q: Why ONNX and Render?} PyTorch did not fit the 512 MB free
+server; ONNX Runtime uses about 300 MB. Render auto-deploys
+\texttt{main} after CI passes.
+
+\textbf{Q: What is stored about the user?} A de-identified JSON report
+(no image, heat map, name or ID) in SQLite; the user can delete it.
+
+\textbf{Q: Did you use AI tools?} Yes, an AI assistant for coding help
+and planning, disclosed in 8.7; diagrams were made by us in draw.io; we
+reviewed and own all output and can explain each module.
+
+\textbf{Q: What is next?} Iteration 2: fusion in the live app,
+calibration, PDF report, latency and usability tests; FYP-2: external
+validation and skin-tone testing.
+
+\end{document}

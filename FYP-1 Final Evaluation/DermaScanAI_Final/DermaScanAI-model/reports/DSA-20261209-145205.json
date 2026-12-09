@@ -1,0 +1,73 @@
+{
+ "app_version": "0.3.0",
+ "model_version": "0.3.0-E10",
+ "source": "uploaded photo",
+ "dataset_label": null,
+ "quality": {
+  "status": "PASS",
+  "checks": [
+   {
+    "name": "Sharpness",
+    "status": "PASS",
+    "value": "778.2",
+    "advice": "",
+    "score": 778.1960337985656
+   },
+   {
+    "name": "Exposure",
+    "status": "PASS",
+    "value": "184/255, 2% clipped",
+    "advice": "",
+    "score": 0.0
+   },
+   {
+    "name": "Resolution",
+    "status": "PASS",
+    "value": "782\u00d7782 px",
+    "advice": "",
+    "score": 0.0
+   }
+  ]
+ },
+ "details": {
+  "age": 25,
+  "region": "Unknown",
+  "symptoms": {
+   "itch": "Yes",
+   "grew": "Unknown",
+   "hurt": "Yes",
+   "changed": "Unknown",
+   "bleed": "Yes",
+   "elevation": "Unknown"
+  },
+  "sex": "Male",
+  "fitzpatrick": "II",
+  "diameter_mm": null
+ },
+ "details_summary": "25 y, unknown, itches; hurts; has bled",
+ "missing_answers": 4,
+ "model_input": "original",
+ "level": "High risk",
+ "headline": "Possible squamous cell carcinoma",
+ "rule": 1,
+ "reasons": [
+  "Most likely: Basal cell carcinoma (49%)",
+  "SCC probability 32% (alert threshold 7%)",
+  "All cancers combined 81%",
+  "SCC probability reached the alert threshold, which is set so that at least 90% of SCCs in validation triggered it."
+ ],
+ "scc_probability": 0.317,
+ "scc_threshold": 0.074,
+ "confidence": 0.4867,
+ "probabilities": {
+  "ACK": 0.1652,
+  "BCC": 0.4867,
+  "MEL": 0.0037,
+  "NEV": 0.0228,
+  "SCC": 0.317,
+  "SEK": 0.0047
+ },
+ "seconds": 6.907,
+ "id": "DSA-20261209-145205",
+ "created": "2026-12-09T14:52:05"
+}

@@ -1,0 +1,65 @@
+{
+ "trained": "2026-12-05",
+ "package_version": "0.3.0",
+ "dataset": "PAD-UFES-20 (Pacheco et al., 2020), CC BY 4.0",
+ "metadata_sha256": "14d145235cedb022548257acb0d84dcd949e2c916f65d2baa7c38ed5339e9527",
+ "split_seed": 42,
+ "n_dev_images": 1838,
+ "n_test_images": 460,
+ "n_test_scc": 39,
+ "experiment": "E10",
+ "experiment_label": "6 views averaged, unknown filled (iteration 2)",
+ "C": 0.003,
+ "class_weight": "balanced",
+ "views": "average",
+ "unknown_answers": "fill",
+ "scc_recall_target": 0.9,
+ "cv": {
+  "scc_recall": 0.42989247311827966,
+  "scc_precision": 0.33297613359725164,
+  "scc_f1": 0.3708469286423606,
+  "scc_called_ack": 0.15053763440860216,
+  "balanced_accuracy": 0.7103277351607684,
+  "macro_f1": 0.6931438680922101,
+  "cancer_recall": 0.8633957307060756
+ },
+ "oof_alert": {
+  "scc_alert_recall": 0.9019607843137255,
+  "scc_alert_precision": 0.14375,
+  "alert_rate": 0.5223068552774756
+ },
+ "test": {
+  "balanced_accuracy": 0.7175564314027133,
+  "macro_f1": 0.7097594773512542,
+  "scc_recall": 0.41025641025641024,
+  "scc_precision": 0.27586206896551724,
+  "scc_called_ack": 0.28205128205128205,
+  "cancer_recall": 0.8669724770642202,
+  "scc_f1": 0.32989690721649484,
+  "scc_alert_recall": 0.8974358974358975,
+  "scc_alert_precision": 0.1394422310756972,
+  "alert_rate": 0.5456521739130434,
+  "scc_alert_recall_ci95": [
+   0.7642084129775517,
+   0.9593873444171301
+  ],
+  "false_reassurance_cancer": 0.0,
+  "benign_rated_low": 0.71875,
+  "scc_rated_high": 0.9487179487179487,
+  "alert_needs_doctor": 0.9641434262948207,
+  "benign_alerted": 0.09375
+ },
+ "stand_in_test": {
+  "balanced_accuracy": 0.38053547540577565,
+  "macro_f1": 0.2712479435675738,
+  "scc_recall": 0.0,
+  "scc_precision": 0.0,
+  "scc_called_ack": 0.6666666666666666,
+  "cancer_recall": 0.21100917431192662,
+  "scc_f1": 0.0
+ },
+ "acceptance": {
+  "scc_alert_recall_min": 0.8,
+  "false_reassurance_cancer_max": 0.1
+ }
+}

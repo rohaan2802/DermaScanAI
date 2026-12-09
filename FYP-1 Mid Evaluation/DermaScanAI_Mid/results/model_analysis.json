@@ -1,0 +1,158 @@
+{
+ "ci_convnext_bal_acc": [
+  0.577,
+  0.643
+ ],
+ "ci_convnext_scc_auc": [
+  0.722,
+  0.795
+ ],
+ "delta_convnext_vs_effb0_bal_acc": [
+  0.037,
+  0.119
+ ],
+ "delta_convnext_vs_effb0_scc_auc": [
+  0.023,
+  0.102
+ ],
+ "delta_vit_vs_convnext_bal_acc": [
+  -0.047,
+  0.029
+ ],
+ "ci_fusion_always_bal_acc": [
+  0.637,
+  0.7
+ ],
+ "delta_fusion_always_vs_image_bal_acc": [
+  0.031,
+  0.082
+ ],
+ "delta_fusion_always_vs_image_scc_auc": [
+  0.021,
+  0.062
+ ],
+ "cm_convnext_image": [
+  [
+   534,
+   103,
+   1,
+   10,
+   51,
+   31
+  ],
+  [
+   104,
+   597,
+   4,
+   21,
+   101,
+   18
+  ],
+  [
+   1,
+   2,
+   28,
+   7,
+   0,
+   14
+  ],
+  [
+   11,
+   13,
+   10,
+   173,
+   5,
+   32
+  ],
+  [
+   44,
+   79,
+   0,
+   4,
+   63,
+   2
+  ],
+  [
+   23,
+   13,
+   9,
+   31,
+   7,
+   152
+  ]
+ ],
+ "cm_convnext_fusion_always": [
+  [
+   589,
+   75,
+   0,
+   6,
+   35,
+   25
+  ],
+  [
+   60,
+   644,
+   2,
+   14,
+   111,
+   14
+  ],
+  [
+   3,
+   0,
+   30,
+   9,
+   0,
+   10
+  ],
+  [
+   9,
+   6,
+   9,
+   193,
+   4,
+   23
+  ],
+  [
+   33,
+   81,
+   0,
+   3,
+   73,
+   2
+  ],
+  [
+   23,
+   12,
+   5,
+   21,
+   9,
+   165
+  ]
+ ],
+ "referral_default": [
+  {
+   "model": "convnext_image",
+   "scc_t": 0.2,
+   "cancer_t": 0.4,
+   "conf_gate": 0.5,
+   "scc_ref": 0.974,
+   "cancer_ref": 0.954,
+   "ack_ref": 0.955,
+   "benign_low": 0.731,
+   "overall_ref": 0.812
+  },
+  {
+   "model": "convnext_fusion_always",
+   "scc_t": 0.2,
+   "cancer_t": 0.4,
+   "conf_gate": 0.5,
+   "scc_ref": 0.984,
+   "cancer_ref": 0.966,
+   "ack_ref": 0.962,
+   "benign_low": 0.795,
+   "overall_ref": 0.806
+  }
+ ]
+}

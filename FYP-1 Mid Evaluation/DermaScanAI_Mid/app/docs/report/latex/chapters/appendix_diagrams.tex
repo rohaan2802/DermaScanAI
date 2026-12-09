@@ -1,0 +1,194 @@
+\chapter{Additional Design Diagrams}\label{appendix-e-design-diagrams}
+
+All diagrams were drawn in draw.io; the sources are in \texttt{docs/\allowbreak{}diagrams/\allowbreak{}*.\allowbreak{}drawio} and the images in \texttt{docs/\allowbreak{}diagrams/\allowbreak{}png/\allowbreak{}}. The first five also appear in the chapters.
+
+\section{Use Case Diagram (UC-00)}\label{use-case-diagram-uc-00}
+
+Shows the four actors and the eight use cases of Iteration 1. The core use case UC-03 always includes the quality check (UC-02) and the photo (UC-01), and is optionally extended by patient details (UC-04) and the explanation view (UC-05).
+
+\begin{figure}
+\centering
+\includegraphics[width=0.8\textwidth,height=\textheight]{figures/UC-00_use_case_diagram.png}
+\caption{Use case diagram (UC-00)}
+\end{figure}
+
+\section{Architecture and Deployment (ARCH-01)}\label{architecture-and-deployment-arch-01}
+
+Layered view of the running system: browser, FastAPI controller, processing and AI modules, SQLite, and the build/delivery chain from GitHub through Actions to Render. The model files come from the \texttt{models-v1} Release, exported from the Colab notebook.
+
+\begin{figure}
+\centering
+\includegraphics[width=0.8\textwidth,height=\textheight]{figures/ARCH-01_architecture_deployment.png}
+\caption{Architecture and deployment (ARCH-01)}
+\end{figure}
+
+\section{Data Model (ERD-01)}\label{data-model-erd-01}
+
+The only stored entity is a report: four columns, with the details as JSON in \texttt{body}. The note lists what is deliberately not stored (image, heat map, name, phone, patient id).
+
+\begin{figure}
+\centering
+\includegraphics[width=0.8\textwidth,height=\textheight]{figures/ERD-01_reports_data_model.png}
+\caption{Data model (ERD-01)}
+\end{figure}
+
+\section{Activity Diagram: Screening and Referral (ACT-01)}\label{activity-diagram-screening-and-referral-act-01}
+
+The decision path of \texttt{api\_\allowbreak{}screen} and \texttt{referral.\allowbreak{}decide}: input checks, quality gate, enhancement, prediction, Grad-CAM and the recall-first referral rules, in the same order as the code.
+
+\begin{figure}
+\centering
+\includegraphics[width=0.8\textwidth,height=\textheight]{figures/ACT-01_screening_referral_activity.png}
+\caption{Activity diagram: screening and referral (ACT-01)}
+\end{figure}
+
+\section{End-to-end Pipeline (PIPE-01)}\label{end-to-end-pipeline-pipe-01}
+
+Top row: how the model was chosen and trained offline. Bottom row: what happens to each photo in the live app.
+
+\begin{figure}
+\centering
+\includegraphics[width=0.8\textwidth,height=\textheight]{figures/PIPE-01_end_to_end_pipeline.png}
+\caption{End-to-end pipeline (PIPE-01)}
+\end{figure}
+
+\section{SSD-01 Capture Photo and Quality Check}\label{ssd-01-capture-photo-and-quality-check}
+
+The user uploads a photo; the system answers with an error for unreadable/oversized files or with the per-check quality result. A FAIL disables Run until a new photo is taken.
+
+\begin{figure}
+\centering
+\includegraphics[width=0.8\textwidth,height=\textheight]{figures/SSD-01_capture_photo.png}
+\caption{SSD-01 Capture photo and quality check}
+\end{figure}
+
+\section{SSD-02 Enter Patient Details}\label{ssd-02-enter-patient-details}
+
+Optional form; invalid values are rejected field by field; unknown fields are flagged instead of guessed.
+
+\begin{figure}
+\centering
+\includegraphics[width=0.8\textwidth,height=\textheight]{figures/SSD-02_patient_details.png}
+\caption{SSD-02 Enter patient details}
+\end{figure}
+
+\section{SSD-03 Run Screening}\label{ssd-03-run-screening}
+
+The core use case at system level: RETAKE when quality fails, otherwise the referral level, probabilities, Grad-CAM, reasons, disclaimer and report id.
+
+\begin{figure}
+\centering
+\includegraphics[width=0.8\textwidth,height=\textheight]{figures/SSD-03_run_screening.png}
+\caption{SSD-03 Run screening}
+\end{figure}
+
+\section{SSD-04 Report History}\label{ssd-04-report-history}
+
+List, open and delete de-identified reports; an unknown id gives 404.
+
+\begin{figure}
+\centering
+\includegraphics[width=0.8\textwidth,height=\textheight]{figures/SSD-04_report_history.png}
+\caption{SSD-04 Report history}
+\end{figure}
+
+\section{SSD-05 Researcher Experiments}\label{ssd-05-researcher-experiments}
+
+The researcher runs the comparison loops (techniques × backbones) on patient-level folds and exports JSON and figures.
+
+\begin{figure}
+\centering
+\includegraphics[width=0.8\textwidth,height=\textheight]{figures/SSD-05_researcher_experiments.png}
+\caption{SSD-05 Researcher experiments}
+\end{figure}
+
+\section{SSD-06 CI/CD}\label{ssd-06-cicd}
+
+A push runs CI; a green PR is merged into main and deployed to Render; a red CI blocks the deployment.
+
+\begin{figure}
+\centering
+\includegraphics[width=0.8\textwidth,height=\textheight]{figures/SSD-06_cicd.png}
+\caption{SSD-06 CI/CD}
+\end{figure}
+
+\section{SD-01 Quality Gate}\label{sd-01-quality-gate}
+
+\texttt{/\allowbreak{}api/\allowbreak{}quality} decodes the image (415 if unreadable) and calls \texttt{quality.\allowbreak{}check}, which resizes to 256 px, measures sharpness and brightness, and tiers each value with \texttt{\_\allowbreak{}tier()}.
+
+\begin{figure}
+\centering
+\includegraphics[width=0.8\textwidth,height=\textheight]{figures/SD-01_quality_gate.png}
+\caption{SD-01 Quality gate}
+\end{figure}
+
+\section{SD-02 Screening End to End}\label{sd-02-screening-end-to-end}
+
+Object-level flow of \texttt{/\allowbreak{}api/\allowbreak{}screen}: PatientInfo validation, quality check, enhancement, prediction, Grad-CAM, referral and report saving; RETAKE returns early.
+
+\begin{figure}
+\centering
+\includegraphics[width=0.8\textwidth,height=\textheight]{figures/SD-02_screening_flow.png}
+\caption{SD-02 Screening end to end}
+\end{figure}
+
+\section{SD-03 Grad-CAM}\label{sd-03-grad-cam}
+
+Hook-based Grad-CAM as implemented in the PyTorch \texttt{Classifier} (training/export path). The live ONNX path computes the same weights analytically from the head (6.3).
+
+\begin{figure}
+\centering
+\includegraphics[width=0.8\textwidth,height=\textheight]{figures/SD-03_gradcam.png}
+\caption{SD-03 Grad-CAM}
+\end{figure}
+
+\section{SD-04 Referral Logic}\label{sd-04-referral-logic}
+
+The two nested decisions of \texttt{referral.\allowbreak{}decide} and the wording of each level; the system never says ``cancer'' or ``biopsy needed''.
+
+\begin{figure}
+\centering
+\includegraphics[width=0.8\textwidth,height=\textheight]{figures/SD-04_referral_logic.png}
+\caption{SD-04 Referral logic}
+\end{figure}
+
+\section{SD-05 Report History}\label{sd-05-report-history}
+
+Controller, store and SQLite calls for listing and deleting reports, with the 404 branch.
+
+\begin{figure}
+\centering
+\includegraphics[width=0.8\textwidth,height=\textheight]{figures/SD-05_report_history.png}
+\caption{SD-05 Report history}
+\end{figure}
+
+\section{SD-06 Experiment Pipeline}\label{sd-06-experiment-pipeline}
+
+Patient-level splitting, enhancement, cached frozen features, class-balanced logistic regression and evaluation, looped over the 14 techniques.
+
+\begin{figure}
+\centering
+\includegraphics[width=0.8\textwidth,height=\textheight]{figures/SD-06_training_pipeline.png}
+\caption{SD-06 Experiment pipeline}
+\end{figure}
+
+\section{SD-07 CI/CD Pipeline}\label{sd-07-cicd-pipeline}
+
+ruff and pytest on every push, Docker build and smoke test when they pass, then merge to main and deployment on Render.
+
+\begin{figure}
+\centering
+\includegraphics[width=0.8\textwidth,height=\textheight]{figures/SD-07_cicd_pipeline.png}
+\caption{SD-07 CI/CD pipeline}
+\end{figure}
+
+\section{SD-08 Invalid Input}\label{sd-08-invalid-input}
+
+How 413, 415 and 422 are produced for oversized files, unreadable files and invalid patient fields.
+
+\begin{figure}
+\centering
+\includegraphics[width=0.8\textwidth,height=\textheight]{figures/SD-08_invalid_input.png}
+\caption{SD-08 Invalid input}
+\end{figure}
+

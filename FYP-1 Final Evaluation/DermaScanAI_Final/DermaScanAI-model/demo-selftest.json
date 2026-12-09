@@ -1,0 +1,14 @@
+{
+ "version": "0.3.0",
+ "ok": true,
+ "load_seconds": 163.16,
+ "sample": "scc_1.jpg",
+ "level": "High risk",
+ "scc_probability": 0.0715,
+ "heatmap_shape": [
+  14,
+  14
+ ],
+ "report_id": "DSA-20261209-123328",
+ "screen_seconds": 31.96
+}

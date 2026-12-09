@@ -1,0 +1,64 @@
+Please find attached the final version of FYP handbook. Only this latest version will be considered for future referencing.
+
+Subject: Opportunity to Present Your FYP as a Potential Startup
+
+Dear FYP Groups,
+
+As part of our efforts to encourage innovation, entrepreneurship, and industry engagement, all FYP groups are invited to prepare and submit a startup proposal related to their Final Year Project by 7th December, 2026 (submission instructions to be shared soon).
+We strongly encourage groups to take advantage of this opportunity. It is a chance to look beyond the academic requirements of your FYP and explore whether your project could address a real-world problem and evolve into a viable product, service, or business.
+By participating, your group will have the opportunity to:
+Present your idea and receive valuable feedback, insights, and practical advice from experienced professionals working in the technology industry.
+Assess whether your FYP can be transformed into a marketable product or service that addresses a genuine customer need.
+Gain insights into market demand, technical feasibility, competition, business models, and potential improvements to your solution.
+Shortlisted proposals may have the opportunity to be considered for startup incubation at the university and/or the National Incubation Centre (NIC), subject to the applicable selection process and available opportunities.
+Develop your abilities in business planning, market research, pitching, teamwork, and communicating the value of your technical solution.
+This is an opportunity to showcase your creativity, technical capabilities, and entrepreneurial thinking to people who understand the technology industry and its market needs. Even if your project does not ultimately become a startup, the experience and feedback can help you improve your FYP and develop valuable skills for your professional career.
+
+Please refer to the attached document for guidance on preparing your proposal and understanding the evaluation criteria.
+We look forward to seeing innovative ideas with the potential to make a real-world impact! The interested groups should submit their willingness to participate in the startup evaluation latest by Tuesday, 17th November on the following Google Form:
+
+https://tinyurl.com/yc65ztms
+
+The startup evaluation of the willing groups will be held by the faculty panels at the time of their FYP-1 final evaluation. The shortlisted groups will present their startup ideas to the IT industry professionals after the final exams of Fall-2026 semester (likely to be in the first week of Spring 2027 semester).
+
+Guidelines for FYP 1 Final Presentation
+
+Dear Students
+
+Each group will be allocated 5-7 minutes for an uninterrupted presentation, followed by a live demonstration of the project
+
+Your presentation slides should cover the following aspects (but are not limited to these):
+
+1.   Project Poster
+2.   Feedback received during Mid Evaluation and the actions taken in response
+3.   Iteration Plan
+4.   Explanation of the current iteration, including the work completed
+5.   Forms 10 and 13
+6.   Live Demo
+
+Important Note:
+
+1. The panel will ask for a live demonstration of your product. So, you should be able to demonstrate live. For any unforeseen
+event, have a demo video with you as a backup.
+
+2. Prepare your report and presentation considering the clauses of forms 4 and 5 of the handbook.
+
+
+Subject: Clarification Regarding CI/CD Pipeline Requirements for FYP-1 and FYP-2
+
+Dear Students,
+
+This announcement is intended solely to clarify the existing requirements and does not introduce any new requirements.
+
+The CI/CD pipeline (including automated testing) was already a requirement for the FYP-1 mid evaluation. At that stage, groups were required to implement the most important module (use case) of their selected iteration through the live interface that had already been implemented and demonstrated at the proposal defense.
+
+With the CI/CD pipeline established, it was understood that all subsequent iterations, involving the implementation of further/additional modules/use cases, would also follow the same pipeline (e.g., using Git/GitHub with automated testing and deployment).
+
+The same CI/CD pipeline will continue to be used in FYP-2 for the implementation and deployment of subsequent iterations and further development of the project.
+
+The examination panel can check the individual contribution in the implementation, for example, using the commit history of the pipeline.
+
+We hope this clarification helps eliminate any ambiguity regarding the existing expectations for FYP-1 and FYP-2.
+
+Regards
+FYP Committee

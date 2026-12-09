@@ -1,0 +1,473 @@
+\chapter{Software Requirements}\label{chapter-4-software-requirements}
+
+\section{User Interactions / Use Cases}\label{user-interactions-use-cases}
+
+UC-01 Capture/upload photo · UC-02 Check photo quality · UC-03 \textbf{Run screening (core)} · UC-04 Enter patient details · UC-05 View explanation (Grad-CAM) · UC-06 View/delete report history · UC-07 Run enhancement/model experiment (researcher) · UC-08 Deploy new version (developer)
+
+\section{Use Case Diagram}\label{use-case-diagram}
+
+\begin{figure}
+\centering
+\includegraphics{figures/UC-00_use_case_diagram.png}
+\caption{Use case diagram (UC-00). The patient/GP drives the screening use cases; UC-03 always includes the quality check and may be extended by patient details and the explanation view.}
+\end{figure}
+
+\section{Detailed Use Cases}\label{detailed-use-cases}
+
+\textbf{UC-03 Run screening (detailed)}
+- \emph{Actor:} user. \emph{Pre-condition:} a photo has been selected.
+- \emph{Main flow:}
+1. The user presses Run.
+2. The system checks quality.
+3. The system applies the configured enhancement.
+4. The system predicts 6 class probabilities.
+5. The system makes the Grad-CAM image.
+6. The system applies the referral rules.
+7. The system shows the level, reasons, probabilities, heat map and disclaimer.
+8. The system saves a de-identified report.
+- \emph{Alternative flows:}
+- 2a. Quality FAIL: show RETAKE with advice; the model is not called.
+- 1a. File is not an image: error 415.
+- 1b. Patient details invalid: error 422 naming the field.
+- \emph{Post-condition:} a report id is returned.
+
+The other use cases are specified in the same format in Appendix B.
+
+\section{Functional Requirements}\label{functional-requirements}
+
+\subsection{Module Group 1: Photo Input, Quality and Enhancement (M1, M2)}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.0891}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.4653}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1089}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3366}}@{}}
+\caption{Functional requirements: Module Group 1: Photo Input, Quality and Enhancement (M1, M2)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Requirement
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Priority
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Acceptance test
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Functional requirements: Module Group 1: Photo Input, Quality and Enhancement (M1, M2) (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Requirement
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Priority
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Acceptance test
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+FR-01 & The system shall accept JPEG/PNG/HEIC-converted images up to 10 MB from file upload or the phone camera. & Must & TC-API-07: a file over 10 MB returns 413; TC-API-04: a text file returns 415 \\
+FR-02 & The system shall compute sharpness (Laplacian variance at 256 px), mean brightness and shortest side, and label each PASS/WARN/FAIL. & Must & TC-Q-01..05 \\
+FR-03 & If any quality check is FAIL, the system shall not run the classifier and shall return RETAKE with at least one advice line. & Must & TC-API-03 \\
+FR-04 & The system shall apply the enhancement stored with the model weights (default Shades-of-Gray, p=6) before classification. & Must & TC-E-01, TC-API-02 (\texttt{enhancement} field) \\
+FR-05 & The system shall offer the 14 enhancement techniques through \texttt{/\allowbreak{}api/\allowbreak{}enhance} for side-by-side viewing. & Should & TC-E-01 (parametrised ×14) \\
+\end{longtable}
+
+\subsection{Module Group 2: Screening, Explanation and Referral (M3, M4, M5)}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.0891}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.4653}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1089}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3366}}@{}}
+\caption{Functional requirements: Module Group 2: Screening, Explanation and Referral (M3, M4, M5)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Requirement
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Priority
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Acceptance test
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Functional requirements: Module Group 2: Screening, Explanation and Referral (M3, M4, M5) (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Requirement
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Priority
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Acceptance test
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+FR-06 & The system shall accept optional patient details (age 0--120, sex, region, Fitzpatrick type 1--6, 6 symptoms, history) and reject out-of-range values. & Must & TC-M-02, TC-API-05 \\
+FR-07 & The system shall return probabilities for ACK, BCC, MEL, NEV, SCC and SEK that sum to 1 (±0.001). & Must & TC-API-02 \\
+FR-08 & The system shall return a Grad-CAM overlay for the SCC class. & Must & TC-API-02 \\
+FR-09 & The system shall output exactly one referral level from \{RETAKE, HIGH, UNCERTAIN, LOW\} with ≥1 written reason. & Must & TC-R-01..06 \\
+FR-10 & HIGH shall be given when P(SCC) ≥ 0.20, or P(SCC+BCC+MEL) ≥ 0.40, or the top class is ACK. & Must & TC-R-03, TC-R-04 \\
+FR-11 & Every result shall include the disclaimer that the system does not diagnose. & Must & TC-API-02 \\
+\end{longtable}
+
+\subsection{Module Group 3: Reports, API and Operations (M6, M7, M8)}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.0891}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.4653}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1089}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3366}}@{}}
+\caption{Functional requirements: Module Group 3: Reports, API and Operations (M6, M7, M8)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Requirement
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Priority
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Acceptance test
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Functional requirements: Module Group 3: Reports, API and Operations (M6, M7, M8) (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Requirement
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Priority
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Acceptance test
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+FR-12 & The system shall store reports without the image, name or any ID, and allow listing, viewing and deleting them. & Must & TC-API-02 (get + delete), TC-API-08 (list, unknown id → 404) \\
+FR-13 & The system shall list which patient fields were not given. & Should & TC-M-01 \\
+FR-14 & \texttt{/\allowbreak{}api/\allowbreak{}health} shall report the model name and whether trained weights are loaded. & Must & TC-API-01 \\
+FR-15 & The interface shall take a photo with the device camera (front/back switch, capture, retake), show live light and focus hints, and fall back to file upload when the camera is refused or the page is not https/localhost. & Should & TC-UI-01, TC-UI-07, browser run \\
+FR-16 & The user shall be able to crop and zoom the photo and record the body site on a body map before screening. & Should & TC-UI-08, browser run \\
+FR-17 & The result shall show the original and enhanced photo side by side and the heat map with an adjustable strength, and can be saved as a PDF made on the device, printed, shared or copied. & Should & TC-UI-09, TC-UI-11 \\
+FR-18 & With the user's consent, scans shall be kept only on the device, grouped by lesion, and two scans of one lesion can be compared. & Could & TC-UI-10, browser run \\
+FR-19 & The interface shall offer English and Urdu, larger text, keyboard use with labelled controls, and an About panel with the measured performance and limits. & Should & TC-UI-04..06 \\
+\end{longtable}
+
+
+\section{Non-Functional Requirements}\label{non-functional-requirements}
+
+\subsection{Reliability}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1010}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1717}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.4040}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3232}}@{}}
+\caption{Non-functional requirements: Reliability}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Attribute
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Requirement (measurable)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+How we check
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Non-functional requirements: Reliability (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Attribute
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Requirement (measurable)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+How we check
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+NFR-R1 & Reliability & Any internal error returns JSON with an HTTP code, never a stack trace & TC-API-04/05/07/08 \\
+\end{longtable}
+
+\subsection{Usability}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1010}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1717}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.4040}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3232}}@{}}
+\caption{Non-functional requirements: Usability}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Attribute
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Requirement (measurable)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+How we check
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Non-functional requirements: Usability (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Attribute
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Requirement (measurable)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+How we check
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+NFR-U1 & Usability & Works on 360 px wide phone screens; full flow ≤ 4 taps after the photo & Manual test on 2 Android phones + 1 iPhone \\
+NFR-U2 & Usability & Installable page shell that opens offline; results always come from the server, never from a cache & TC-UI-02, TC-UI-03, browser run \\
+\end{longtable}
+
+\subsection{Performance}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1010}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1717}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.4040}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3232}}@{}}
+\caption{Non-functional requirements: Performance}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Attribute
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Requirement (measurable)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+How we check
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Non-functional requirements: Performance (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Attribute
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Requirement (measurable)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+How we check
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+NFR-P1 & Performance & \texttt{/\allowbreak{}api/\allowbreak{}screen} p95 latency ≤ 3 s on a 2-vCPU CPU server for a 12 MP photo & Timing script (Final-1); model-only CPU times in 6.7 \\
+NFR-P2 & Performance & Quality check ≤ 300 ms & pytest timing \\
+\end{longtable}
+
+\subsection{Security and Privacy}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1010}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1717}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.4040}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3232}}@{}}
+\caption{Non-functional requirements: Security and Privacy}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Attribute
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Requirement (measurable)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+How we check
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Non-functional requirements: Security and Privacy (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Attribute
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Requirement (measurable)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+How we check
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+NFR-S1 & Security & HTTPS only in deployment; max upload 10 MB & Render HTTPS + TC-API-07 \\
+NFR-S2 & Privacy & No image, name or ID persisted; DB contains only probabilities, flags, level & Code review + TC-API-02 \\
+NFR-S3 & Privacy & User can delete any report & TC-API-02 \\
+NFR-S4 & Safety wording & No response contains the words ``you have cancer'' or ``diagnosis:''; disclaimer always present & TC-API-02 \\
+\end{longtable}
+
+\subsection{Accuracy and Photo Quality}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1010}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1717}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.4040}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3232}}@{}}
+\caption{Non-functional requirements: Accuracy and Photo Quality}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Attribute
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Requirement (measurable)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+How we check
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Non-functional requirements: Accuracy and Photo Quality (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Attribute
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Requirement (measurable)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+How we check
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+NFR-A1 & Accuracy (safety) & On patient-level CV, SCC sensitivity of the \textbf{referral rule} (HIGH or UNCERTAIN) ≥ 0.90 & 6.9 threshold study \\
+NFR-A2 & Accuracy & Balanced accuracy ≥ published fine-tuned baseline − 0.05 (≥ 0.72) by Final-1 & Colab notebook (6.10: 0.680 image-only, 0.725 with metadata) \\
+NFR-Q1 & Quality gate & Rejects ≥ 95\% of synthetically blurred photos (σ=4) and ≤ 1\% of real PAD photos & 6.3 quality calibration \\
+\end{longtable}
+
+\subsection{Maintainability}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1010}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1717}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.4040}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3232}}@{}}
+\caption{Non-functional requirements: Maintainability}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Attribute
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Requirement (measurable)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+How we check
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Non-functional requirements: Maintainability (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Attribute
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Requirement (measurable)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+How we check
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+NFR-M1 & Maintainability & CI runs lint + all tests on every push; main is merge-only through a green PR & GitHub Actions history \\
+\end{longtable}
+
+
+\section{Acceptance Criteria}\label{acceptance-criteria}
+
+A requirement is accepted when its acceptance test (last column of 4.4 and 4.5) passes in CI and, for the core use case, when it can be shown on the live app. The core acceptance checks for UC-03 are:
+\textbar{} Check \textbar{} Pass condition \textbar{} How shown \textbar{}
+\textbar----------------------\textbar-----------------------------------------------\textbar--------------------------------\textbar{}
+\textbar{} AC-1 Valid photo \textbar{} 200 with 6 probabilities summing to 1, a level, ≥1 reason, Grad-CAM, disclaimer, report id \textbar{} TC-API-02; live demo with \texttt{demo\_\allowbreak{}images/\allowbreak{}} \textbar{}
+\textbar{} AC-2 Unusable photo \textbar{} RETAKE with advice, no probabilities \textbar{} TC-API-03; live demo with a blurred photo \textbar{}
+\textbar{} AC-3 Wrong input \textbar{} 415 (not an image), 413 (\textgreater{} 10 MB), 422 (bad patient field) \textbar{} TC-API-04/05/07 \textbar{}
+\textbar{} AC-4 Safety \textbar{} SCC referral rate of the rule ≥ 0.90 on patient-level CV \textbar{} 6.9 (97.4\%) \textbar{}
+\textbar{} AC-5 Privacy \textbar{} Stored report has no image, name or id; can be deleted \textbar{} TC-API-02, ERD-01 \textbar{}
+
+Every test case with its steps and result is in Appendix C.
+
+\section{Requirements Traceability (Opened at Mid-1)}\label{requirements-traceability-opened-at-mid-1}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.1212}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.1212}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.1616}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.3939}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2020}}@{}}
+\caption{Requirements traceability (opened at Mid-1)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Req
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Use case
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Design element
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Code
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Test
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Requirements traceability (opened at Mid-1) (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Req
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Use case
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Design element
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Code
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Test
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+FR-01 & UC-01 & SD-01, SD-08 & \texttt{main.\allowbreak{}\_\allowbreak{}decode} & TC-API-04, TC-API-07 \\
+FR-02 & UC-02 & SD-01 & \texttt{quality.\allowbreak{}check} & TC-Q-01..05 \\
+FR-03 & UC-02/03 & SD-02 alt & \texttt{main.\allowbreak{}api\_\allowbreak{}screen} & TC-API-03 \\
+FR-04/05 & UC-03 & SD-02 & \texttt{enhance.\allowbreak{}apply} & TC-E-01..03 \\
+FR-06/13 & UC-04 & SSD-02, SD-08 & \texttt{metadata.\allowbreak{}PatientInfo} & TC-M-01..03, TC-API-05 \\
+FR-07 & UC-03 & SD-02 & \texttt{onnx\_\allowbreak{}model.\allowbreak{}OnnxClassifier.\allowbreak{}predict} (torch \texttt{model.\allowbreak{}Classifier} for training/export) & TC-API-02 \\
+FR-08 & UC-05 & SD-03 & \texttt{onnx\_\allowbreak{}model.\allowbreak{}OnnxClassifier.\allowbreak{}gradcam} & TC-API-02 \\
+FR-09/10 & UC-03 & SD-04, ACT-01 & \texttt{referral.\allowbreak{}decide} & TC-R-01..06 \\
+FR-11 & UC-03 & SD-02 & \texttt{main.\allowbreak{}DISCLAIMER} & TC-API-02 \\
+FR-12 & UC-06 & SD-05, ERD-01 & \texttt{reports.\allowbreak{}*} & TC-API-02, TC-API-08 \\
+FR-14 & UC-08 & SD-07, ARCH-01 & \texttt{main.\allowbreak{}health} & TC-API-01, TC-DEMO-01 \\
+FR-15--19 & UC-01, UC-03, UC-06 & SSD-01, SSD-03 & \texttt{frontend/\allowbreak{}*.js} & TC-UI-01..11, \texttt{tools/\allowbreak{}ui\_\allowbreak{}smoke.\allowbreak{}py} \\
+\end{longtable}
+

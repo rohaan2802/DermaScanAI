@@ -1,0 +1,236 @@
+\chapter{Repository and Contribution Evidence}\label{appendix-d-repository-and-contribution-evidence}
+
+\textbf{Repository:} \texttt{rohaan2802/\allowbreak{}DermaScanAI} on GitHub. \textbf{Live app:} https://dermascanai-heea.onrender.com.
+
+\textbf{Evidence shown.} The history, branches, tags and CI/CD files below are taken from the team's local clone of the repository.
+
+\section{Branches and Tags (Local Clone)}\label{d.1-branches-and-tags-local-clone}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\caption{Branches and tags (local clone)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Ref
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Commit
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Branches and tags (local clone) (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Ref
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Commit
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{main} & \texttt{c2c7a63} (local; the last pushed \texttt{main} was \texttt{05589da}) \\
+\texttt{develop} & \texttt{eeecb0b} \\
+\texttt{feature/\allowbreak{}quality-gate} & \texttt{bb85a47} \\
+\texttt{feature/\allowbreak{}enhancement-study} & \texttt{cbb7a5d} \\
+\texttt{feature/\allowbreak{}classifier-gradcam} & \texttt{b299442} \\
+\texttt{feature/\allowbreak{}referral-reports} & \texttt{e2f635f} \\
+\texttt{feature/\allowbreak{}web-ui} & \texttt{38e89e4} \\
+\texttt{feature/\allowbreak{}ci-cd} & \texttt{26ed80e} \\
+tag \texttt{v0.\allowbreak{}1-proposal-poc} & \texttt{fedc576} \\
+tag \texttt{v0.\allowbreak{}2-mid1} & \texttt{8677646} \\
+tag \texttt{models-v1} (Release: model.onnx, head.npz, model.pt) & \texttt{8cc4938} \\
+tag \texttt{project-files-v1} (Release: project archive) & \texttt{fc5049a} \\
+\end{longtable}
+
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/git_branches_tags.png}
+\caption{Branches and tags in the local clone (\texttt{git branch -a}, \texttt{git tag -n1}), 20 Oct 2026}
+\label{fig:git-branches-tags}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/git_cicd.png}
+\caption{CI/CD files under version control and their commit history (local clone), 20 Oct 2026}
+\label{fig:git-cicd}
+\end{figure}
+
+\section{Commit History (Oldest First; 55 ``Archive'' Commits That Only Add the Project-Folder Backup Are Left Out)}\label{d.2-commit-history-oldest-first-55-archive-commits-that-only-add-the-project-folder-backup-are-left-out}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.1881}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.1980}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.6139}}@{}}
+\caption{Commit history (oldest first; 55 ``archive'' commits that only add the project-folder backup are left out)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Commit
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Date
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Message
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Commit history (oldest first; 55 ``archive'' commits that only add the project-folder backup are left out) (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Commit
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Date
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Message
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{bb85a47} & 2026-10-14 & feat(quality): calibrated blur/exposure/resolution gate with retake advice \\
+\texttt{cbb7a5d} & 2026-10-14 & feat(enhance): 14 enhancement techniques + patient-level comparison study \\
+\texttt{c480bba} & 2026-10-14 & Merge feature/quality-gate into develop \\
+\texttt{b299442} & 2026-10-14 & feat(model): 8-backbone comparison, ConvNeXt live model export, Grad-CAM \\
+\texttt{5586f89} & 2026-10-14 & Merge feature/enhancement-study into develop \\
+\texttt{e2f635f} & 2026-10-14 & feat(referral): recall-first referral rule, patient info validation, de-identified reports \\
+\texttt{f65bd91} & 2026-10-14 & Merge feature/classifier-gradcam into develop \\
+\texttt{03195d0} & 2026-10-14 & Merge feature/referral-reports into develop \\
+\texttt{fedc576} & 2026-10-14 & chore: project skeleton, gitignore, README \\
+\texttt{38e89e4} & 2026-10-14 & feat(api,ui): FastAPI endpoints and mobile-first web UI \\
+\texttt{26ed80e} & 2026-10-14 & ci: lint+pytest+docker smoke test; CD to Hugging Face Space \\
+\texttt{ba2d27a} & 2026-10-14 & Merge feature/web-ui into develop \\
+\texttt{92f4361} & 2026-10-14 & Merge feature/ci-cd into develop \\
+\texttt{eeecb0b} & 2026-10-14 & docs: mid-1 report, literature review, draw.io diagrams \\
+\texttt{8677646} & 2026-10-14 & Release v0.2-mid1 \\
+\texttt{02fdfb3} & 2026-10-14 & docs: fix duplicate section heading in report \\
+\texttt{81d9543} & 2026-10-14 & docs: regenerate report docx \\
+\texttt{92f82bd} & 2026-10-14 & colab: self-contained ConvNeXt-Tiny + SoG + fusion training, app-compatible export \\
+\texttt{32c68d2} & 2026-10-14 & ci: skip HF deploy until HF\_TOKEN/HF\_SPACE are configured \\
+\texttt{bc861f9} & 2026-10-14 & ci: fix docker smoke test container name, print logs on failure \\
+\texttt{19c0973} & 2026-10-14 & feat: demo mode when model weights are missing; HF Space metadata \\
+\texttt{20ee782} & 2026-10-14 & deploy: Render blueprint, torch-free ONNX runtime image, lazy model load, Render deploy hook in CD \\
+\texttt{81f383b} & 2026-10-14 & results: first Colab fine-tuning run (Final-1), report 6.7, notebook uses last-epoch selection \\
+\texttt{8cc4938} & 2026-10-14 & results: unbiased Colab fine-tuning run (12 ep, last epoch) as headline in report 6.7 \\
+\texttt{fc5049a} & 2026-10-14 & deploy: model from GitHub Release (models-v1), export-onnx workflow \\
+\texttt{cdee34f} & 2026-10-15 & manifest: app/.git folder (35 files) archived as release asset; full folder verified (6693 files) \\
+\texttt{05589da} & 2026-10-15 & add chat export snapshot to docs; manifest: Drive zip as whole release asset, totals 6695 \\
+\texttt{1d3c74e} & 2026-10-15 & Clean up project folder: remove duplicate copies, run logs and drafts; tidy docs and report \\
+\texttt{c2c7a63} & 2026-10-15 & ml: use paths relative to the project folder (DERMASCAN\_BASE to override) \\
+\end{longtable}
+
+Commits made after this report was written (local) are visible with \texttt{git\ log} in the project folder.
+
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/git_graph.png}
+\caption{Recent commit graph (\texttt{git log -{}-graph -{}-oneline -{}-decorate -{}-all}), local clone, 20 Oct 2026}
+\label{fig:git-graph}
+\end{figure}
+
+\section{Member Evidence}\label{d.3-member-evidence}
+
+The commits are on Mohammad Rohaan's account (\texttt{rohaan2802}). Per-member work is shown through the module ownership (1.7, 8.3), one feature branch per module, the meeting log (Appendix F) and each member's live explanation of their module.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/git_log_rohaan.png}
+\caption{Commits on Mohammad Rohaan's account (\texttt{git log -{}-author=rohaan2802}), local clone, 19 Oct 2026}
+\label{fig:git-log-rohaan}
+\end{figure}
+
+
+\section{Per-Member Commit Summary}\label{d.4-per-member-commit-summary}
+
+Each member makes their own commits on a feature branch in a clone made from a git bundle and sends the branch back as a bundle; the branches are merged into the local repository (procedure in \texttt{docs/\allowbreak{}demo/\allowbreak{}CONTRIBUTION\_GUIDE.pdf}). Figure~\ref{fig:git-shortlog} shows the output of \texttt{git shortlog -sne -{}-all} on the local repository (20 Oct 2026), after Umer Mahmood's branch \texttt{umer/\allowbreak{}frontend} and Saifullah Imran's branch \texttt{saif/\allowbreak{}research} were each merged into \texttt{main} with a merge commit (Figure~\ref{fig:git-graph}). Figures~\ref{fig:git-log-umer} and~\ref{fig:git-log-saif} show their commits (\texttt{git log -{}-author=...}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\linewidth]{figures/git_shortlog.png}
+\caption{Commits per member (\texttt{git shortlog -sne -{}-all}), local clone, 20 Oct 2026}
+\label{fig:git-shortlog}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\linewidth]{figures/git_log_umer.png}
+\caption{Umer Mahmood's commit on branch \texttt{umer/\allowbreak{}frontend} (\texttt{git log -{}-author="Umer Mahmood"}), local clone, 20 Oct 2026}
+\label{fig:git-log-umer}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\linewidth]{figures/git_log_saif.png}
+\caption{Saifullah Imran's commit on branch \texttt{saif/\allowbreak{}research} (\texttt{git log -{}-author="Saifullah Imran"}), local clone, 20 Oct 2026}
+\label{fig:git-log-saif}
+\end{figure}
+
+\section{Umer Mahmood's Separate Desktop Prototype (0mer16/dermascan-ai)}\label{d.5-umer-desktop-prototype}
+
+\texttt{0mer16/\allowbreak{}dermascan-ai} is a separate repository on Umer Mahmood's own GitHub account. In it he explored a Windows desktop variant of the screening app and a CI and release workflow (GitHub Actions). It is not the main DermaScanAI repository described in this report; the screenshots below (taken 19--20 Oct 2026) are included as evidence of his own commits and CI/CD work.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/umer_repo_commits_main.jpg}
+\caption{0mer16/dermascan-ai: Commits on \texttt{main} (16 Oct 2026)}
+\label{fig:umer-repo-commits-main}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/umer_repo_commits_scc_model.jpg}
+\caption{0mer16/dermascan-ai: Commits on \texttt{feature/scc-model} (16 and 19 Oct 2026)}
+\label{fig:umer-repo-commits-scc-model}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/umer_repo_commits_screening_service.jpg}
+\caption{0mer16/dermascan-ai: Commits on \texttt{feature/screening-service} (16 Oct 2026)}
+\label{fig:umer-repo-commits-screening-service}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/umer_repo_commits_ci_pipeline.jpg}
+\caption{0mer16/dermascan-ai: Commits on \texttt{feature/ci-pipeline} (16 Oct 2026)}
+\label{fig:umer-repo-commits-ci-pipeline}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/umer_repo_actions_runs.jpg}
+\caption{0mer16/dermascan-ai: GitHub Actions: all workflow runs, latest Release v0.2.0 run}
+\label{fig:umer-repo-actions-runs}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/umer_repo_release_workflow.jpg}
+\caption{0mer16/dermascan-ai: GitHub Actions: Release workflow (\texttt{release.yml}), one successful run}
+\label{fig:umer-repo-release-workflow}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/umer_repo_ci_runs.jpg}
+\caption{0mer16/dermascan-ai: GitHub Actions: CI runs \#1--\#5 on feature branches and \texttt{develop}}
+\label{fig:umer-repo-ci-runs}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/umer_repo_tags.jpg}
+\caption{0mer16/dermascan-ai: Tags \texttt{v0.1.0-poc} and \texttt{v0.2.0-mid}}
+\label{fig:umer-repo-tags}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/umer_repo_release.jpg}
+\caption{0mer16/dermascan-ai: Pre-release DermaScanAI v0.2.0-mid with the Windows build}
+\label{fig:umer-repo-release}
+\end{figure}
+
+\clearpage

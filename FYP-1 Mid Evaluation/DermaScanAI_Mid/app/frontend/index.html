@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="DermaScanAI: screening support for skin lesion photos. It does not diagnose.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f5f7fa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1720" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="DermaScanAI">
+<title>DermaScanAI - skin lesion screening support</title>
+<script>
+  (function () {
+    var d = document.documentElement, t = null, big = null;
+    try { t = localStorage.getItem('theme'); big = localStorage.getItem('largeText'); } catch (e) {}
+    if (t !== 'light' && t !== 'dark') t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    d.setAttribute('data-theme', t);
+    if (big === '1') d.classList.add('large-text');
+  })();
+</script>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/static/icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="/static/icons/icon-192.png">
+<link rel="stylesheet" href="/static/style.css?v=20261020b">
+</head>
+<body>
+<a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14"/><circle cx="16" cy="16" r="6" class="logo-dot"/></svg>
+      <span class="brand-name">DermaScanAI</span>
+    </div>
+    <div class="topbar-right">
+      <span id="model" class="pill" role="status" aria-live="polite"><span class="dot"></span><span id="model-text">Connecting...</span></span>
+      <button id="install" class="icon-btn" type="button" aria-label="Install app" title="Install app" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+      </button>
+      <button id="lang" class="icon-btn txt-btn" type="button" aria-label="Switch language to Urdu" title="English / اردو" lang="ur">اردو</button>
+      <button id="text-size" class="icon-btn txt-btn" type="button" aria-pressed="false" aria-label="Larger text" title="Larger text">A<span aria-hidden="true">+</span></button>
+      <button id="about-btn" class="icon-btn" type="button" aria-label="About the model" title="About the model">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>
+      </button>
+      <button id="theme" class="icon-btn" type="button" aria-label="Switch to dark theme" title="Switch theme">
+        <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v2.5M12 20v2.5M1.5 12H4M20 12h2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <p class="banner" role="note"><strong data-i18n="disclaimer_short">Screening support, not a diagnosis.</strong> <span data-i18n="banner">DermaScanAI does not diagnose and does not replace a dermatologist.</span></p>
+
+  <div class="grid">
+    <div class="col">
+      <section class="card" aria-labelledby="h-photo">
+        <h2 id="h-photo"><span class="step" aria-hidden="true">1</span> <span data-i18n="step1">Lesion photo</span></h2>
+
+        <div class="src-actions" role="group" aria-label="Add a photo">
+          <button id="tab-camera" class="btn btn-primary src-btn" type="button" aria-pressed="true" aria-controls="panel-camera"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg><span data-i18n="tab_camera">Take photo</span></button>
+          <button id="tab-upload" class="btn btn-ghost src-btn" type="button" aria-pressed="false" aria-controls="panel-upload"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0l-5 5m5-5l5 5M4 20h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="tab_upload">Upload photo</span></button>
+        </div>
+
+        <div id="panel-camera" role="region" aria-labelledby="tab-camera">
+          <div id="cam-stage" class="cam-stage">
+            <video id="cam-video" class="cam-video" playsinline muted aria-label="Live camera preview"></video>
+            <img id="cam-still" class="cam-video" alt="Captured photo, not yet used" hidden>
+            <div class="cam-guide" aria-hidden="true"></div>
+            <div id="cam-idle" class="cam-idle">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/></svg>
+              <p id="cam-msg" class="small">Press Take photo (or Start camera) for the live camera with a photo-quality check, or use Upload photo.</p>
+            </div>
+          </div>
+          <div id="cam-meters" class="meters" hidden>
+            <p class="meters-title small"><span data-i18n="cam_hint_title">Live photo check</span> <button type="button" class="tip" aria-label="About the live check" data-tip="Estimated in your browser with the same measures and thresholds as the server check (brightness and variance of the Laplacian at 256 px). The server check after capture is the one that counts."></button></p>
+            <div class="meter">
+              <span class="meter-name" data-i18n="light">Light</span>
+              <span class="meter-track" role="meter" id="m-light" aria-label="Light level" aria-valuemin="0" aria-valuemax="255" aria-valuenow="0"><span class="meter-fill"></span></span>
+              <span class="badge" id="m-light-s">-</span>
+            </div>
+            <div class="meter">
+              <span class="meter-name" data-i18n="focus">Focus</span>
+              <span class="meter-track" role="meter" id="m-focus" aria-label="Focus (sharpness)" aria-valuemin="0" aria-valuemax="40" aria-valuenow="0"><span class="meter-fill"></span></span>
+              <span class="badge" id="m-focus-s">-</span>
+            </div>
+            <p id="m-advice" class="small muted" aria-live="polite"></p>
+          </div>
+          <div class="btn-row">
+            <button id="cam-start" class="btn btn-ghost" type="button" data-i18n="cam_start">Start camera</button>
+            <button id="cam-capture" class="btn btn-primary btn-inline" type="button" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg><span data-i18n="cam_capture">Capture</span>
+            </button>
+            <button id="cam-switch" class="btn btn-ghost" type="button" aria-label="Switch between front and back camera" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><path d="M9 13a3 3 0 0 1 5-2.2M15 13a3 3 0 0 1-5 2.2"/></svg><span data-i18n="cam_switch">Switch camera</span>
+            </button>
+            <button id="cam-retake" class="btn btn-ghost" type="button" hidden data-i18n="cam_retake">Retake</button>
+            <button id="cam-use" class="btn btn-primary btn-inline" type="button" hidden data-i18n="cam_use">Use this photo</button>
+            <button id="cam-stop" class="btn btn-ghost" type="button" hidden data-i18n="cam_stop">Stop camera</button>
+          </div>
+          <div id="cam-fallback" class="fallback" role="status" hidden>
+            <p id="cam-fallback-text" class="small"></p>
+            <div class="btn-row">
+              <label class="btn btn-ghost" for="camera"><span data-i18n="phone_camera">Phone camera app</span></label>
+              <label class="btn btn-ghost" for="photo"><span data-i18n="choose_file">Choose file</span></label>
+            </div>
+          </div>
+        </div>
+
+        <div id="panel-upload" role="region" aria-labelledby="tab-upload" hidden>
+          <div id="drop" class="drop" tabindex="0" role="button" aria-label="Choose a photo, or drop one here" aria-describedby="drop-help">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>
+            <p class="drop-title" data-i18n="drop_title">Drop a photo here or tap to choose</p>
+            <p id="drop-help" class="muted small">JPG or PNG, up to 10 MB. Hold the phone about 15 cm away, in even daylight, with the lesion in focus.</p>
+          </div>
+          <div class="btn-row">
+            <label class="btn btn-ghost" for="photo"><span data-i18n="choose_file">Choose file</span></label>
+            <label class="btn btn-ghost" for="camera"><span data-i18n="phone_camera">Phone camera app</span></label>
+          </div>
+        </div>
+        <input type="file" id="camera" class="vh" accept="image/*" capture="environment" tabindex="-1" aria-label="Take a photo with the phone camera app">
+        <input type="file" id="photo" class="vh" accept="image/*" tabindex="-1" aria-label="Choose a photo file">
+
+        <figure id="preview-box" class="preview" hidden>
+          <img id="preview" alt="Selected lesion photo">
+          <figcaption>
+            <span id="file-name" class="small"></span>
+            <span class="cap-actions">
+              <button id="crop-open" type="button" class="link-btn" data-i18n="crop_open">Crop / zoom</button>
+              <button id="clear" type="button" class="link-btn" data-i18n="remove">Remove</button>
+            </span>
+          </figcaption>
+        </figure>
+
+        <div id="crop-box" class="crop" hidden>
+          <h3 class="crop-title" data-i18n="crop_title">Crop and zoom to the lesion</h3>
+          <canvas id="crop-canvas" class="crop-canvas" tabindex="0" role="img" aria-label="Crop area. Drag or use the arrow keys to move, plus and minus to zoom, 0 to reset." aria-describedby="crop-info"></canvas>
+          <div class="crop-zoom">
+            <label for="crop-zoom" data-i18n="zoom">Zoom</label>
+            <input id="crop-zoom" type="range" min="1" max="6" step="0.05" value="1" aria-describedby="crop-info">
+          </div>
+          <p id="crop-info" class="small muted" aria-live="polite"></p>
+          <div class="btn-row">
+            <button id="crop-apply" class="btn btn-primary btn-inline" type="button" data-i18n="crop_apply">Use cropped photo</button>
+            <button id="crop-reset" class="btn btn-ghost" type="button" data-i18n="crop_reset">Reset</button>
+            <button id="crop-cancel" class="btn btn-ghost" type="button" data-i18n="close">Close</button>
+          </div>
+        </div>
+
+        <div id="quality" class="quality" aria-live="polite"></div>
+      </section>
+
+      <section class="card" aria-labelledby="h-details">
+        <h2 id="h-details"><span class="step" aria-hidden="true">2</span> <span data-i18n="step2">Patient details</span> <span class="muted small" data-i18n="optional">(optional)</span></h2>
+        <p class="muted small">These are shown as risk flags next to the result. The image model does not use them yet.</p>
+        <form id="pform" novalidate>
+          <div class="fields">
+            <div class="field">
+              <label for="age"><span data-i18n="age">Age</span> <button type="button" class="tip" aria-label="About age" data-tip="Age in years (0 to 120). SCC and AK are much more common after 60."></button></label>
+              <input id="age" name="age" type="number" inputmode="numeric" min="0" max="120" placeholder="e.g. 64">
+            </div>
+            <div class="field">
+              <label for="gender" data-i18n="sex">Sex</label>
+              <select id="gender" name="gender"><option value="">Not given</option><option value="MALE">Male</option><option value="FEMALE">Female</option></select>
+            </div>
+            <div class="field">
+              <label for="fitzpatrick"><span data-i18n="skin_type">Skin type</span> <button type="button" class="tip" aria-label="About skin type" data-tip="Fitzpatrick scale: I always burns, never tans; VI never burns, deeply pigmented. Our training data has very few type V and VI photos."></button></label>
+              <select id="fitzpatrick" name="fitzpatrick">
+                <option value="">Not given</option>
+                <option value="1">I - always burns</option><option value="2">II - usually burns</option><option value="3">III - sometimes burns</option>
+                <option value="4">IV - rarely burns</option><option value="5">V - very rarely burns</option><option value="6">VI - never burns</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="lesion"><span data-i18n="lesion_name">Lesion name (this device only)</span> <button type="button" class="tip" aria-label="About the lesion name" data-tip="A short name such as 'left forearm spot', used to group scans of the same lesion on this device so you can compare them over time. It is never sent to the server."></button></label>
+              <input id="lesion" name="lesion" type="text" maxlength="40" autocomplete="off" list="lesion-names" placeholder="e.g. left cheek spot">
+              <datalist id="lesion-names"></datalist>
+            </div>
+          </div>
+
+          <div class="field site">
+            <label for="region"><span data-i18n="body_site">Body site</span> <button type="button" class="tip" aria-label="About body site" data-tip="Where the lesion is. Face, nose, lip, ear, scalp, neck, forearm and hand are sun-exposed sites, where SCC is most common. Tap the body map or use the list."></button></label>
+            <div class="site-row">
+              <div class="bodymap-wrap">
+                <div class="seg seg-sm" role="group" aria-label="Body map view">
+                  <button id="map-front" type="button" aria-pressed="true" data-i18n="front">Front</button>
+                  <button id="map-back" type="button" aria-pressed="false" data-i18n="back">Back</button>
+                </div>
+                <svg id="bodymap" class="bodymap" viewBox="0 0 200 370" role="group" aria-label="Body map: choose where the lesion is">
+                  <g class="v-front">
+                    <circle class="part" data-region="SCALP" cx="100" cy="36" r="26"><title>Scalp</title></circle>
+                    <ellipse class="part" data-region="FACE" cx="100" cy="46" rx="19" ry="18"><title>Face</title></ellipse>
+                    <ellipse class="part" data-region="NOSE" cx="100" cy="45" rx="4.5" ry="7"><title>Nose</title></ellipse>
+                    <ellipse class="part" data-region="LIP" cx="100" cy="58" rx="8" ry="3.4"><title>Lip</title></ellipse>
+                    <ellipse class="part" data-region="EAR" cx="74" cy="42" rx="4.5" ry="8"><title>Ear</title></ellipse>
+                    <ellipse class="part" data-region="EAR" cx="126" cy="42" rx="4.5" ry="8"><title>Ear</title></ellipse>
+                    <rect class="part" data-region="NECK" x="89" y="62" width="22" height="16" rx="4"><title>Neck</title></rect>
+                    <rect class="part" data-region="CHEST" x="64" y="78" width="72" height="54" rx="12"><title>Chest</title></rect>
+                    <rect class="part" data-region="ABDOMEN" x="68" y="132" width="64" height="46" rx="8"><title>Abdomen</title></rect>
+                  </g>
+                  <g class="v-back" hidden>
+                    <circle class="part" data-region="SCALP" cx="100" cy="38" r="26"><title>Scalp</title></circle>
+                    <ellipse class="part" data-region="EAR" cx="74" cy="42" rx="4.5" ry="8"><title>Ear</title></ellipse>
+                    <ellipse class="part" data-region="EAR" cx="126" cy="42" rx="4.5" ry="8"><title>Ear</title></ellipse>
+                    <rect class="part" data-region="NECK" x="89" y="62" width="22" height="16" rx="4"><title>Neck</title></rect>
+                    <rect class="part" data-region="BACK" x="64" y="78" width="72" height="100" rx="12"><title>Back</title></rect>
+                  </g>
+                  <rect class="part" data-region="ARM" x="42" y="82" width="20" height="56" rx="9"><title>Arm</title></rect>
+                  <rect class="part" data-region="ARM" x="138" y="82" width="20" height="56" rx="9"><title>Arm</title></rect>
+                  <rect class="part" data-region="FOREARM" x="38" y="140" width="20" height="54" rx="9"><title>Forearm</title></rect>
+                  <rect class="part" data-region="FOREARM" x="142" y="140" width="20" height="54" rx="9"><title>Forearm</title></rect>
+                  <ellipse class="part" data-region="HAND" cx="47" cy="208" rx="11" ry="13"><title>Hand</title></ellipse>
+                  <ellipse class="part" data-region="HAND" cx="153" cy="208" rx="11" ry="13"><title>Hand</title></ellipse>
+                  <rect class="part" data-region="THIGH" x="70" y="180" width="28" height="150" rx="12"><title>Thigh / leg</title></rect>
+                  <rect class="part" data-region="THIGH" x="102" y="180" width="28" height="150" rx="12"><title>Thigh / leg</title></rect>
+                  <ellipse class="part" data-region="FOOT" cx="82" cy="344" rx="15" ry="9"><title>Foot</title></ellipse>
+                  <ellipse class="part" data-region="FOOT" cx="118" cy="344" rx="15" ry="9"><title>Foot</title></ellipse>
+                </svg>
+              </div>
+              <div class="site-side">
+                <select id="region" name="region" aria-describedby="site-chosen">
+                  <option value="">Not given</option>
+                  <option value="FACE">Face</option><option value="NOSE">Nose</option><option value="LIP">Lip</option><option value="EAR">Ear</option>
+                  <option value="SCALP">Scalp</option><option value="NECK">Neck</option><option value="FOREARM">Forearm</option><option value="ARM">Arm</option>
+                  <option value="HAND">Hand</option><option value="CHEST">Chest</option><option value="BACK">Back</option><option value="ABDOMEN">Abdomen</option>
+                  <option value="THIGH">Thigh</option><option value="FOOT">Foot</option>
+                </select>
+                <p id="site-chosen" class="small muted" aria-live="polite">No site chosen.</p>
+              </div>
+            </div>
+          </div>
+
+          <fieldset class="chips">
+            <legend data-i18n="has_lesion">Has the lesion...</legend>
+            <label class="chip"><input type="checkbox" name="bleed"><span>bled</span></label>
+            <label class="chip"><input type="checkbox" name="grew"><span>grown</span></label>
+            <label class="chip"><input type="checkbox" name="changed"><span>changed</span></label>
+            <label class="chip"><input type="checkbox" name="itch"><span>itched</span></label>
+            <label class="chip"><input type="checkbox" name="hurt"><span>hurt</span></label>
+            <label class="chip"><input type="checkbox" name="elevation"><span>become raised</span></label>
+          </fieldset>
+        </form>
+      </section>
+
+      <div class="run-bar">
+        <label class="check"><input type="checkbox" id="save" checked> <span data-i18n="save_server">Save a de-identified report on the server</span> <button type="button" class="tip" aria-label="About saving on the server" data-tip="Only the result is stored (level, probabilities, flags). The photo, heat map, name and ID are never stored on the server. You can delete it below."></button></label>
+        <label class="check"><input type="checkbox" id="save-local" checked> <span data-i18n="save_local">Keep this scan on this device for tracking</span> <button type="button" class="tip" aria-label="About saving on this device" data-tip="Stores the result and a small copy of the photo in this browser only (IndexedDB), so you can compare scans of the same lesion over time. Use Clear all to remove them."></button></label>
+        <button id="run" class="btn btn-primary" type="button" disabled data-i18n="run">Run screening</button>
+        <p id="run-hint" class="muted small" aria-live="polite">Add a photo to start.</p>
+      </div>
+    </div>
+
+    <div class="col">
+      <section id="result" class="card result" aria-labelledby="h-result" aria-live="polite" aria-busy="false">
+        <h2 id="h-result"><span class="step" aria-hidden="true">3</span> <span data-i18n="step3">Result</span></h2>
+        <div id="result-body">
+          <p class="muted empty" data-i18n="result_empty">The result appears here: a referral level with reasons, the probability of each class and a heat map of where the model looked.</p>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="h-local">
+        <div class="card-head">
+          <h2 id="h-local" data-i18n="local_history">Scans on this device</h2>
+          <span class="head-actions">
+            <button id="compare" type="button" class="link-btn" disabled data-i18n="compare">Compare selected</button>
+            <button id="clear-local" type="button" class="link-btn danger" data-i18n="clear_all">Clear all</button>
+          </span>
+        </div>
+        <p class="muted small">Select two scans of the same lesion to compare them. Stored in this browser only.</p>
+        <div id="local-list" class="local-list"></div>
+        <div id="compare-out" class="compare-out" aria-live="polite"></div>
+      </section>
+
+      <section class="card" aria-labelledby="h-history">
+        <div class="card-head">
+          <h2 id="h-history" data-i18n="server_history">Saved reports (server)</h2>
+          <button id="refresh" type="button" class="link-btn" data-i18n="refresh">Refresh</button>
+        </div>
+        <ul id="history" class="history"></ul>
+      </section>
+
+      <details class="card help">
+        <summary data-i18n="levels">What do the levels mean?</summary>
+        <dl>
+          <dt><span class="badge HIGH">HIGH</span></dt><dd>See a dermatologist soon. Given when SCC is at least 20%, all cancers together at least 40%, or the photo looks like actinic keratosis (an SCC precursor).</dd>
+          <dt><span class="badge UNCERTAIN">UNCERTAIN</span></dt><dd>The model is not confident (top class below 50%) or the photo is borderline. Get it checked.</dd>
+          <dt><span class="badge LOW">LOW</span></dt><dd>No high-risk pattern found. Keep watching the lesion and see a doctor if it changes, bleeds or grows.</dd>
+          <dt><span class="badge RETAKE">RETAKE</span></dt><dd>The photo is too blurry, dark, bright or small. Nothing is analysed or saved.</dd>
+        </dl>
+      </details>
+    </div>
+  </div>
+</main>
+
+<footer class="wrap footer muted small">
+  <p data-i18n="footer">F26-056, FAST School of Computing, Islamabad. Research prototype trained on PAD-UFES-20. Only a doctor, usually with a biopsy, can confirm skin cancer.</p>
+  <p><button id="about-link" type="button" class="link-btn" data-i18n="about">About the model</button></p>
+</footer>
+
+<dialog id="about" class="dialog" aria-labelledby="about-title">
+  <div class="dialog-head">
+    <h2 id="about-title" data-i18n="about">About the model</h2>
+    <button id="about-close" type="button" class="icon-btn" aria-label="Close">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="dialog-body">
+    <p><strong>What runs here.</strong> ConvNeXt-Tiny fine-tuned on PAD-UFES-20 (2,298 smartphone photos, 6 classes) after Shades-of-Gray colour correction. It uses the image only; patient details are shown as flags but are not used by the model. The live model was trained on folds 1-4; fold 0 was held out.</p>
+    <h3>Measured results (Report 6.9, 6.10 and 7.6)</h3>
+    <div class="table-wrap">
+      <table class="metrics">
+        <caption class="small muted">Patient-level 5-fold cross-validation, out-of-fold, image only</caption>
+        <thead><tr><th scope="col">Measure</th><th scope="col">Value</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Balanced accuracy (6 classes)</th><td>0.680</td></tr>
+          <tr><th scope="row">SCC AUC</th><td>0.797</td></tr>
+          <tr><th scope="row">Macro AUC</th><td>0.917</td></tr>
+          <tr><th scope="row">SCC recall as the top class</th><td>0.349</td></tr>
+          <tr><th scope="row">Cancer recall (SCC, BCC, MEL)</th><td>0.849</td></tr>
+        </tbody>
+      </table>
+      <table class="metrics">
+        <caption class="small muted">Referral rule on out-of-fold ConvNeXt probabilities (CPU study, Report 6.9)</caption>
+        <tbody>
+          <tr><th scope="row">SCC referred (HIGH or UNCERTAIN)</th><td>97.4%</td></tr>
+          <tr><th scope="row">All cancers referred</th><td>95.4%</td></tr>
+          <tr><th scope="row">Benign NEV/SEK given LOW</th><td>73.1%</td></tr>
+          <tr><th scope="row">All images referred</th><td>81.2%</td></tr>
+        </tbody>
+      </table>
+      <table class="metrics">
+        <caption class="small muted">Live app on the held-out fold 0 (460 photos, Report 7.6)</caption>
+        <tbody>
+          <tr><th scope="row">SCC photos given HIGH</th><td>39 of 39</td></tr>
+          <tr><th scope="row">SCC, BCC or MEL given HIGH</th><td>217 of 218 (1 BCC UNCERTAIN)</td></tr>
+          <tr><th scope="row">AK given HIGH</th><td>143 of 146</td></tr>
+          <tr><th scope="row">SEK / NEV given HIGH</th><td>1 of 47 / 0 of 49</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">SCC is the hard class: the model often ranks SCC as BCC or AK. That is why referral uses thresholds (SCC at least 20%, all cancers at least 40%, AK always HIGH) instead of the top class.</p>
+    <h3>Limitations</h3>
+    <ul class="small">
+      <li>One dataset, from Brazil, mostly Fitzpatrick skin types II-III. Results on darker skin are not known.</li>
+      <li>Most benign labels are not biopsy-proven. These are dataset numbers, not clinical ones.</li>
+      <li>There is no skin / not-skin check yet: a photo of an object can still get a result.</li>
+      <li>The heat map (Grad-CAM) shows where the model looked, not that it is right.</li>
+      <li>The live photo hints are an estimate; the server check after capture decides.</li>
+      <li>Not a medical device. It does not diagnose. Only a doctor, usually with a biopsy, can confirm skin cancer.</li>
+    </ul>
+  </div>
+</dialog>
+
+<div id="toast" class="toast" role="alert" hidden></div>
+<div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+<script src="/static/i18n.js?v=20261020b"></script>
+<script src="/static/camera.js?v=20261020b"></script>
+<script src="/static/crop.js?v=20261020b"></script>
+<script src="/static/store.js?v=20261020b"></script>
+<script src="/static/pdf.js?v=20261020b"></script>
+<script src="/static/app.js?v=20261020b"></script>
+</body>
+</html>

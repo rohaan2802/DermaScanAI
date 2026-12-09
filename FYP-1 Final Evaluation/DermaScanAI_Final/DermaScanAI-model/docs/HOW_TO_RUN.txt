@@ -1,0 +1,38 @@
+DermaScanAI - research prototype
+FYP, FAST School of Computing, Islamabad
+Team: Saifullah Imran, Umer Mahmood, Mohammad Rohaan  |  Supervisor: Dr. Labiba Fahad
+==============================================================================
+
+HOW TO RUN
+
+1. Extract the WHOLE zip to a folder (right-click -> Extract All). Keep every
+   file together: the app needs _internal, model_cache, models and samples.
+2. Double-click DermaScanAI.exe
+3. If Windows shows "Windows protected your PC" (the app is not code-signed),
+   click "More info", then "Run anyway".
+4. Wait until the top-right corner reads "Model ready" (10-30 seconds).
+
+Needs Windows 10 or 11, 64-bit. No internet, Python or installation needed.
+
+
+WHAT TO TRY
+
+1. Sample menu -> "Quality test: blurred photo": the photo is rejected.
+2. Sample menu -> an SCC sample, then Continue -> Continue -> Run screening.
+3. "Report history" in the sidebar lists every screening.
+The sample photos come from patients the model never saw during training.
+
+
+THE MODEL
+
+Our classifier, trained on PAD-UFES-20 (2,298 smartphone photos) on top of
+a public, frozen image encoder. Its results on held-out patients are in
+MODEL_CARD.md next to this file, including its mistakes.
+
+
+IMPORTANT
+
+Research prototype for an academic demonstration. Screening support only -
+NOT a diagnosis and NOT a medical device. Anyone concerned about a skin
+lesion should see a doctor. Reports are saved only on this computer, in the
+"reports" folder next to the app; no names or contact details are collected.

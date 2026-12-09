@@ -1,0 +1,21 @@
+DermaScanAI - model and app (v0.3.0)
+Group F26-056, FAST School of Computing, NUCES Islamabad
+
+WHAT IS IN THIS ZIP
+  models\scc_head.json   our trained classifier (logistic regression, 6 classes + SCC alert)
+  model_cache\           the public ViT-B/16 image encoder (frozen), so it runs offline
+  src\                   the app: web page, desktop app, command line
+  samples\               test photos (SCC, AK, BCC, naevus, ... and two quality-test photos)
+
+HOW TO RUN (Windows, Python 3.11 or newer)
+  1. Extract the whole zip to a folder, keep the folders together.
+  2. Open PowerShell in that folder and run, once:
+       pip install torch --index-url https://download.pytorch.org/whl/cpu
+       pip install -e ".[ml,web]"
+  3. Start the web page:
+       dermascan web
+     then open http://127.0.0.1:8000  (the first start takes about 30 seconds)
+  4. Try samples\scc_1.jpg, and samples\quality_test_blurred.jpg (it is rejected).
+
+Command line:  dermascan screen samples\scc_1.jpg --age 53 --region Face
+This is a screening aid for a referral decision. It does not diagnose.

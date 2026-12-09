@@ -1,0 +1,235 @@
+\chapter{System Design}\label{chapter-5-system-design}
+
+\section{System Architecture}\label{system-architecture}
+
+We use a \textbf{layered client--server architecture} (Figure 5.1):
+- \textbf{Presentation:} a mobile-first web page (HTML/JS, served by the API). The camera opens through \texttt{\textless{}input\ type="file"\ accept="image/*"\ capture="environment"\textgreater{}}.
+- \textbf{API layer:} FastAPI controllers for screening, quality, enhancement, reports and health (\texttt{main.\allowbreak{}py}).
+- \textbf{Processing layer:} \texttt{quality}, \texttt{enhance} and \texttt{metadata} modules. These are pure functions, so they are easy to unit test.
+- \textbf{AI layer:} \texttt{onnx\_\allowbreak{}model.\allowbreak{}OnnxClassifier} (ConvNeXt-Tiny features through ONNX Runtime, a NumPy head and analytic Grad-CAM) and the \texttt{referral} rules.
+- \textbf{Storage:} SQLite \texttt{reports} table (de-identified). Model files (\texttt{model.\allowbreak{}onnx}, \texttt{head.\allowbreak{}npz}) come from the GitHub Release \texttt{models-v1} and are baked into the Docker image at build time.
+- \textbf{Offline research pipeline:} \texttt{ml/\allowbreak{}} scripts and the Colab notebook. These are not on the user path.
+
+\begin{figure}
+\centering
+\includegraphics{figures/ARCH-01_architecture_deployment.png}
+\caption{Layered architecture and deployment as running at Mid-1 (ARCH-01).}
+\end{figure}
+
+\section{Architectural Components}\label{architectural-components}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.1700}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3900}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.4400}}@{}}
+\caption{Architectural components}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Layer
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Component
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Responsibility
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Architectural components (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Layer
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Component
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Responsibility
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Presentation & \texttt{frontend/\allowbreak{}index.\allowbreak{}html}, \texttt{app.\allowbreak{}js}, \texttt{style.\allowbreak{}css} & Capture/upload, patient form, show level, reasons, probabilities, heat map, history \\
+API & \texttt{main.\allowbreak{}py} & Validate input, orchestrate the pipeline, map errors to HTTP codes \\
+Processing & \texttt{quality.\allowbreak{}py}, \texttt{enhance.\allowbreak{}py}, \texttt{metadata.\allowbreak{}py} & Quality gate, colour constancy and 13 other techniques, patient-detail validation \\
+AI & \texttt{onnx\_\allowbreak{}model.\allowbreak{}py} (live), \texttt{model.\allowbreak{}py} (training/export), \texttt{referral.\allowbreak{}py} & Probabilities, Grad-CAM, referral level \\
+Storage & \texttt{reports.\allowbreak{}py} & Save, list, get and delete de-identified reports \\
+Delivery & \texttt{Dockerfile}, \texttt{render.\allowbreak{}yaml}, \texttt{.\allowbreak{}github/\allowbreak{}workflows/\allowbreak{}} & Build, test, deploy \\
+\end{longtable}
+
+\section{Interfaces and Dependencies}\label{interfaces-and-dependencies}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.5400}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.2300}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.2300}}@{}}
+\caption{Interfaces and dependencies}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Component
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Interface (contract)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Depends on
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Interfaces and dependencies (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Component
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Interface (contract)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Depends on
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{quality.check(img:\ ndarray\ BGR)\ -\textgreater{}\ \{overall,\ checks\{sharpness,exposure,resolution\}\{value,status\},\ advice{[}{]}\}} & Pure function & OpenCV \\
+\texttt{enhance.apply(name:\ str,\ img)\ -\textgreater{}\ img} (same shape, uint8); raises \texttt{ValueError} for an unknown name & Pure function & OpenCV, NumPy \\
+\texttt{metadata.\allowbreak{}PatientInfo} (pydantic): validates ranges; \texttt{missing\_\allowbreak{}fields()}, \texttt{risk\_\allowbreak{}flags()} & Data class & pydantic \\
+\texttt{onnx\_model.OnnxClassifier.predict(img)\ -\textgreater{}\ \{class:\ prob\}}; \texttt{.gradcam(img,\ target)\ -\textgreater{}\ img} & Object, loaded once & ONNX Runtime, NumPy \\
+\texttt{referral.decide(probs,\ quality\_overall)\ -\textgreater{}\ \{level,\ message,\ reasons{[}{]}\}} & Pure function & None \\
+\texttt{reports.\allowbreak{}save/\allowbreak{}list\_\allowbreak{}reports/\allowbreak{}get/\allowbreak{}delete} & SQLite DAO & sqlite3 \\
+REST: \texttt{POST\ /\allowbreak{}api/\allowbreak{}screen} multipart(\texttt{image}, \texttt{patient} JSON, \texttt{save} bool) → 200 report / 413 / 415 / 422 & HTTP & All of the above \\
+REST: \texttt{GET\ /\allowbreak{}api/\allowbreak{}health}, \texttt{POST\ /\allowbreak{}api/\allowbreak{}quality}, \texttt{POST\ /\allowbreak{}api/\allowbreak{}enhance}, \texttt{GET/DELETE\ /api/reports{[}/\{id\}{]}} & HTTP & As above \\
+\end{longtable}
+
+\section{Architecture Decisions and Rationale}\label{architecture-decisions-and-rationale}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1200}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2700}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3600}}@{}}
+\caption{Architecture decisions and rationale}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Decision
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Options considered
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Chosen
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Why
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Architecture decisions and rationale (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Decision
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Options considered
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Chosen
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Why
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Platform & Desktop Tkinter (POC), native Android, web/PWA & Web + API & Phone camera, no install, real CD, one model for all users \\
+Backend & Flask, FastAPI, Django & FastAPI & Typed validation (pydantic) and automatic OpenAPI docs; async uploads \\
+Model serving & PyTorch in-process, TorchServe, ONNX Runtime (server), ONNX Runtime Web & ONNX Runtime on the server (Mid-1); ONNX Web planned for FYP-2 & PyTorch did not fit the 512 MB free server; ONNX Runtime uses about a quarter of the RAM; \texttt{test\_\allowbreak{}onnx} checks it matches PyTorch \\
+Hosting & Hugging Face Space, Render, own VM & Render (Docker, free plan) & Docker blueprint (\texttt{render.\allowbreak{}yaml}), health check, auto-deploy from \texttt{main} \\
+Weights storage & Git LFS, git, GitHub Release & GitHub Release \texttt{models-v1} & 111 MB is over GitHub's file limit; Release assets are versioned and downloaded at build \\
+Enhancement & 14 candidates & Shades-of-Gray (p=6) & Only method with a significant SCC-AUC gain (6.6) \\
+Live classifier & 8 backbones, frozen vs.~fine-tuned & ConvNeXt-Tiny, fine-tuned on Colab & Best frozen backbone (6.7); fine-tuning added +0.07 balanced accuracy (6.10) \\
+Storage & Store images, store nothing & Store only results & Privacy (NFR-S2) \\
+\end{longtable}
+
+\section{Design Evolution (Proposal → Mid-1)}\label{design-evolution-proposal-mid-1}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  The ``fusion head'' is \textbf{not} in the live path yet. Our experiment found a metadata shortcut (6.8), so fusion moves to Final-1, using leak-free fields only.
+\item
+  ``Encrypted storage'' became ``store nothing identifying'' (simpler and safer).
+\item
+  The Tkinter desktop POC became a web app + API with a deployment layer (Docker + CI/CD).
+\item
+  The stand-in HAM10000 ViT was replaced by our own ConvNeXt-Tiny trained on PAD-UFES-20.
+\item
+  Deployment moved from a planned Hugging Face Space to Render, and the runtime moved from PyTorch to ONNX Runtime with weights from a GitHub Release (3.8).
+\item
+  The POC enhancement chain (SoG + CLAHE + NLM) was cut to Shades-of-Gray only, because our study showed the chain hurts SCC AUC (6.6).
+\end{enumerate}
+
+\section{Domain Model}\label{domain-model}
+
+The main concepts and how they relate: a \textbf{Photo} gets one \textbf{QualityResult} (overall + three \textbf{Checks}). If usable, it is enhanced and gets one \textbf{Prediction} (6 class probabilities + a Grad-CAM map). The Prediction and the QualityResult decide one \textbf{Referral} (level, message, reasons). Optional \textbf{PatientInfo} adds flags and missing fields. A \textbf{Report} bundles all of these except the photo and the heat map, and is the only thing stored.
+
+\section{Data Design}\label{data-design}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Report record} (\texttt{reports} table, Figure 5.2): \texttt{id\ TEXT\ PK} (random 12 hex), \texttt{created\ REAL} (unix time), \texttt{level\ TEXT}, \texttt{body\ TEXT} (JSON: quality, enhancement, probabilities, top\_class, referral, patient\_flags, missing\_fields, model, disclaimer). There are \textbf{no} image, name, phone or patient-ID fields.
+\item
+  \textbf{Training data} (offline only): \texttt{meta\_\allowbreak{}folds.\allowbreak{}csv} = PAD-UFES-20 metadata plus \texttt{fold} (0--4, grouped by \texttt{patient\_\allowbreak{}id}).
+\item
+  On Render the database lives in \texttt{/\allowbreak{}tmp/\allowbreak{}reports.\allowbreak{}db} and is wiped when the service restarts. This is accepted for Mid-1; persistent storage is a Final-1 item.
+\end{itemize}
+
+\begin{figure}
+\centering
+\includegraphics[width=0.85\textwidth,height=\textheight]{figures/ERD-01_reports_data_model.png}
+\caption{Data design: the reports table and the JSON report body (ERD-01).}
+\end{figure}
+
+\section{Process / Behavior Design}\label{process-behavior-design}
+
+The screening process is shown as an activity diagram (Figure 5.3). It follows \texttt{main.\allowbreak{}api\_\allowbreak{}screen} and \texttt{referral.\allowbreak{}decide} exactly: bad input stops with an HTTP error, a failed quality check stops with RETAKE before the model is called, and the referral checks run in the same order as in the code.
+
+\begin{figure}
+\centering
+\includegraphics[width=0.7\textwidth,height=\textheight]{figures/ACT-01_screening_referral_activity.png}
+\caption{Activity diagram of screening and referral (ACT-01).}
+\end{figure}
+
+Behaviour is also modelled per use case:
+- \textbf{System sequence diagrams:} SSD-01 capture/quality, SSD-02 patient details, SSD-03 run screening, SSD-04 history, SSD-05 researcher experiments, SSD-06 CI/CD.
+- \textbf{Sequence diagrams:} SD-01 quality gate, SD-02 screening end to end, SD-03 Grad-CAM, SD-04 referral logic, SD-05 report history, SD-06 experiment pipeline, SD-07 CI/CD pipeline, SD-08 invalid input handling.
+
+All diagrams are in \texttt{docs/\allowbreak{}diagrams/\allowbreak{}*.\allowbreak{}drawio}, with PNGs in \texttt{docs/\allowbreak{}diagrams/\allowbreak{}png/\allowbreak{}}. Each is shown with a short explanation in Appendix E and matches a function that exists in the code (traceability 4.7).
+
+\section{Deployment Topology}\label{deployment-topology}
+
+GitHub (\texttt{main}) → GitHub Actions CI (ruff, pytest, Docker build, container smoke test) → Render (auto-deploy from \texttt{main}; the CD workflow can also call a Render deploy hook) → Docker build downloads \texttt{model.\allowbreak{}onnx} + \texttt{head.\allowbreak{}npz} from Release \texttt{models-v1} → the service at https://dermascanai-heea.onrender.com, reached by the user's phone browser over HTTPS. The free plan sleeps when idle, so the first request after a pause takes about 24 s (cold start).
+
+\section{Failure Handling}\label{failure-handling}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.2900}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.7100}}@{}}
+\caption{Failure handling}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Failure
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Behaviour
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Failure handling (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Failure
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Behaviour
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Not an image / too big & 415 / 413 JSON error, UI alert \\
+Bad patient field & 422 naming the field \\
+Blurry/dark/tiny photo & RETAKE with advice; model never called \\
+No model files & App still starts in demo mode; \texttt{/\allowbreak{}api/\allowbreak{}health} says \texttt{trained:false}; screening returns \texttt{MODEL\_\allowbreak{}NOT\_\allowbreak{}LOADED} instead of a guess (TC-DEMO-01) \\
+Model unsure & UNCERTAIN level (never a false LOW) \\
+Unknown report id & 404 \\
+\end{longtable}
+

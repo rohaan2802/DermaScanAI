@@ -1,0 +1,110 @@
+Design guidelines are given here: https://bit.ly/F26Poster
+
+Also, refer to the FYP Handbook for additional guidelines.
+
+Please make sure to name your file as: FYPPoster-YourProjectID-YourProjectShortName.pdf
+
+E.g., if your project ID is F26-001-xyz, then your file name should be:
+FYPPoster-F26-001-xyz.pdf, where xyz is the short project name.
+
+
+=================================================
+
+FYP Poster Submission Guidelines
+
+
+●      The FYP poster is a condensed representation of an FYP.
+
+●      It should be neat, attractive, and very inviting. Posters are evaluated during the Mid Term Evaluation by the faculty panel.
+
+●      The following is a list of recommended poster guidelines:
+
+○      Poster size must be 22.5'' x 34.5''.
+
+○      The orientation of the poster should be Portrait.
+
+○      Don't use too much text - just highlight your major points.
+
+○      Use bullets whenever possible.
+
+○      Make sure that the font is large enough for people to see it from a meter away.
+
+Poster Content
+●      You have to design your FYP poster that mainly contains the following components;
+
+ 
+
+○      Project Name, Design logo for your FYP
+
+○      Objective (better to be one-liner, precise and complete)
+
+○      Conceptual high level project architecture OR Problem Overview through a picture or a flow diagram
+
+○      Project Plan and the list of tentative deliverables/iterations
+
+■      Iterative timeline (Every iteration will be generating a developed outcome, not waterfall)
+
+○      Team (Names of the group members and the Supervisor(s))
+
+■      (Do not include Sir or ma'am before supervisor's name rather, write Mr./Ms./Dr., Team members are to be ordered by roll number)
+
+■      Co Supervisor (if any)
+
+○      Tools & Technologies
+
+○      University name: FAST NUCES, Islamabad Campus and Industry partner logo (if any)
+
+ 
+
+●      Illustrations and visualizations of concepts (maps, pictures, photos, design drawings, diagrams, tables, charts, graphs, "screen captures") look nice and can often say more than words.
+
+●      Make sure you spell check! (Also, note that capitalized words are often skipped by most spell checkers)
+
+●      While staying within these guidelines, there is plenty of scope for an individual creativity through the use of different fonts, colors, backgrounds and graphics.
+
+●      Do not include too much information. Too much text may obscure the main message of the poster. Limit the information to the key information; rely on answering questions and on your project summary to get across the details.
+
+●      Use original & elegant graphics where appropriate.
+
+                
+
+Further Design Principles to take into  consideration
+ 
+
+Design Rationale:
+
+You must fulfill design principles and cognitive aspects as mentioned below:
+
+ 
+
+- Visibility
+
+- Make relevant information visible to capture attention
+
+- Borders or spacing are effective ways to make relevant information visible and distinct
+
+ 
+
+- Design consistency and conformance
+
+- Make design choices smooth and consistent throughout
+
+- Order and grouping of information must be logical
+
+- Font size, text alignment and images must be coherent
+
+ 
+
+- Attention
+
+- Make information salient when it needs attending to
+
+- Use techniques that make things stand out like color, ordering, spacing, sequencing and animations
+
+ 
+
+- Perception
+
+- Icons or images should enable user to readily distinguish relevant meaning
+
+- Text should be legible and distinguishable from background

@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DermaScanAI</title>
+<style>
+  :root {
+    --bg: #F4F7F8; --surface: #FFFFFF; --band: #EEF6F8; --navy: #0D243A;
+    --teal: #2297A9; --teal-dark: #1B7A89; --ink: #121820; --grey: #4C5763;
+    --muted: #7A8692; --rule: #D2DEE4; --img: #E7EEF1;
+    --low: #1D7F6B; --low-bg: #DDF1EC; --rev: #8A5A0E; --rev-bg: #FDF3E1;
+    --high: #B23A2E; --high-bg: #F8E1DE;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.5 "Segoe UI", system-ui, -apple-system, Arial, sans-serif; }
+  header { background: var(--navy); color: #fff; padding: 14px 20px;
+           display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  header h1 { font-size: 19px; margin: 0; letter-spacing: .2px; }
+  header .sub { color: #C9DAE6; font-size: 13px; }
+  header nav { margin-left: auto; display: flex; gap: 6px; }
+  header nav button { background: transparent; color: #C9DAE6; border: 1px solid #2c4560;
+                      border-radius: 6px; padding: 6px 12px; cursor: pointer; font: inherit; }
+  header nav button.on { background: var(--teal); border-color: var(--teal); color: #fff; }
+  .status { font-size: 13px; color: #C9DAE6; display: flex; align-items: center; gap: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #F5B549; }
+  .dot.ok { background: #5FD3A0; } .dot.bad { background: #F08A80; }
+  main { max-width: 1040px; margin: 0 auto; padding: 18px; }
+  .card { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px;
+          padding: 18px; margin-bottom: 16px; }
+  .card h2 { font-size: 16px; margin: 0 0 10px; color: var(--navy); }
+  .step { display: inline-block; width: 22px; height: 22px; border-radius: 50%;
+          background: var(--teal); color: #fff; text-align: center; font-size: 13px;
+          line-height: 22px; margin-right: 8px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .row { display: flex; gap: 16px; flex-wrap: wrap; }
+  .col { flex: 1 1 300px; min-width: 0; }
+  .drop { border: 2px dashed var(--rule); border-radius: 10px; padding: 26px; text-align: center;
+          background: var(--band); cursor: pointer; }
+  .drop.over { border-color: var(--teal); }
+  .btn { background: var(--teal); color: #fff; border: 0; border-radius: 7px; padding: 10px 18px;
+         font: 600 15px/1 inherit; cursor: pointer; }
+  .btn:hover { background: var(--teal-dark); }
+  .btn:disabled { background: #9fb4bb; cursor: default; }
+  .btn.ghost { background: transparent; color: var(--teal-dark); border: 1px solid var(--rule); }
+  figure { margin: 0; }
+  figure img { width: 100%; border-radius: 8px; background: var(--img); display: block; }
+  figcaption { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .checks { display: grid; gap: 6px; margin-top: 10px; }
+  .chk { display: flex; gap: 10px; align-items: baseline; font-size: 14px; }
+  .pill { font: 600 11px/1 inherit; padding: 4px 7px; border-radius: 10px; min-width: 44px;
+          text-align: center; }
+  .PASS { background: #DCEFE3; color: #2C7A52; } .WARN { background: var(--rev-bg); color: var(--rev); }
+  .FAIL { background: #F7DEDB; color: #AB362D; }
+  label.f { display: block; font-size: 13px; color: var(--grey); margin: 8px 0 4px; }
+  input[type=number], select { font: inherit; padding: 7px 9px; border: 1px solid var(--rule);
+          border-radius: 6px; background: #fff; width: 100%; max-width: 240px; }
+  .sym { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center;
+         margin-top: 6px; }
+  .seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 7px; overflow: hidden; }
+  .seg button { border: 0; background: #fff; padding: 6px 11px; font: 13px inherit; cursor: pointer;
+                color: var(--grey); }
+  .seg button + button { border-left: 1px solid var(--rule); }
+  .seg button.on { background: var(--teal); color: #fff; }
+  details { margin-top: 12px; } summary { cursor: pointer; color: var(--grey); font-size: 14px; }
+  .level { border-radius: 10px; padding: 16px 18px; margin-bottom: 12px; }
+  .level .tag { font: 700 12px/1 inherit; letter-spacing: .6px; text-transform: uppercase; }
+  .level h3 { margin: 6px 0 4px; font-size: 21px; }
+  .lvl-low { background: var(--low-bg); color: var(--low); }
+  .lvl-rev { background: var(--rev-bg); color: var(--rev); }
+  .lvl-high { background: var(--high-bg); color: var(--high); }
+  .level p { color: var(--ink); margin: 4px 0 0; }
+  ul.reasons { margin: 6px 0 0; padding-left: 18px; color: var(--grey); font-size: 14px; }
+  .bar { display: grid; grid-template-columns: 170px 1fr 52px; gap: 8px; align-items: center;
+         font-size: 13px; margin: 5px 0; }
+  .track { height: 9px; background: var(--img); border-radius: 5px; overflow: hidden; }
+  .fill { height: 100%; background: var(--teal); border-radius: 5px; }
+  .fill.cancer { background: var(--high); } .fill.precancer { background: #D9962B; }
+  .scc { position: relative; height: 12px; background: var(--img); border-radius: 6px; margin: 8px 0 2px; }
+  .scc .fill { position: absolute; left: 0; top: 0; }
+  .scc .thr { position: absolute; top: -4px; width: 2px; height: 20px; background: var(--navy); }
+  .err { background: #F7DEDB; color: #7d2820; border-radius: 8px; padding: 10px 12px; margin-top: 10px; }
+  .disclaimer { font-size: 12px; color: var(--muted); text-align: center; margin: 8px 0 20px; }
+  table.hist { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table.hist th, table.hist td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--rule); vertical-align: middle; }
+  table.hist img { width: 56px; height: 56px; object-fit: cover; border-radius: 6px; }
+  .hidden { display: none !important; }
+  @media (max-width: 560px) { .bar { grid-template-columns: 110px 1fr 46px; } header nav { margin-left: 0; } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>DermaScanAI</h1>
+    <div class="sub">SCC-focused skin lesion screening support</div>
+  </div>
+  <div class="status"><span id="dot" class="dot"></span><span id="status">Loading model…</span></div>
+  <nav>
+    <button id="tab-screen" class="on" type="button">Screen</button>
+    <button id="tab-history" type="button">History</button>
+  </nav>
+</header>
+
+<main>
+  <section id="view-screen">
+    <div class="card">
+      <h2><span class="step">1</span>Photo</h2>
+      <div id="drop" class="drop" tabindex="0">
+        <strong>Choose or take a photo of the lesion</strong><br>
+        <span class="muted">Close up, in focus, in daylight, lesion in the middle. JPG, PNG, BMP or WebP.</span><br><br>
+        <button class="btn" type="button" id="pick">Choose photo</button>
+        <input id="file" type="file" accept="image/*" capture="environment" class="hidden">
+      </div>
+      <div id="photo-area" class="row hidden" style="margin-top:14px">
+        <figure class="col"><img id="img-orig" alt="Uploaded photo"><figcaption>Your photo (the model sees this)</figcaption></figure>
+        <figure class="col"><img id="img-enh" alt="Enhanced photo"><figcaption>Enhanced for viewing: colour balance, contrast, noise</figcaption></figure>
+      </div>
+      <div id="checks" class="checks"></div>
+      <div id="photo-err" class="err hidden"></div>
+    </div>
+
+    <div class="card" id="questions">
+      <h2><span class="step">2</span>A few questions <span class="muted">(all optional)</span></h2>
+      <div class="row">
+        <div class="col">
+          <label class="f" for="age">Age (years)</label>
+          <input id="age" type="number" min="0" max="120" placeholder="Not answered">
+          <label class="f" for="region">Where on the body?</label>
+          <select id="region"></select>
+        </div>
+        <div class="col">
+          <label class="f">Has the lesion…</label>
+          <div id="symptoms" class="sym"></div>
+        </div>
+      </div>
+      <details>
+        <summary>For fairness checks only (not used by the model)</summary>
+        <div class="row">
+          <div class="col"><label class="f" for="sex">Sex</label><select id="sex"></select></div>
+          <div class="col"><label class="f" for="fitz">Skin type (Fitzpatrick)</label><select id="fitz"></select></div>
+        </div>
+      </details>
+      <div style="margin-top:16px; display:flex; gap:10px; align-items:center; flex-wrap:wrap">
+        <button class="btn" type="button" id="go" disabled>Screen this photo</button>
+        <span id="go-note" class="muted">Choose a usable photo first.</span>
+      </div>
+      <div id="form-err" class="err hidden"></div>
+    </div>
+
+    <div class="card hidden" id="result">
+      <h2><span class="step">3</span>Result</h2>
+      <div id="level" class="level"></div>
+      <div class="row">
+        <div class="col">
+          <strong>Why</strong>
+          <ul id="reasons" class="reasons"></ul>
+          <div style="margin-top:14px"><strong>SCC alert</strong>
+            <div class="scc"><div id="scc-fill" class="fill cancer"></div><div id="scc-thr" class="thr"></div></div>
+            <div id="scc-text" class="muted"></div>
+          </div>
+          <div style="margin-top:14px"><strong>All six classes</strong><div id="probs"></div></div>
+        </div>
+        <div class="col">
+          <div class="seg" style="margin-bottom:8px">
+            <button id="show-heat" class="on" type="button">Heatmap</button><button id="show-photo" type="button">Photo</button>
+          </div>
+          <figure><img id="res-img" alt="Result image"><figcaption id="res-cap"></figcaption></figure>
+        </div>
+      </div>
+      <p id="saved" class="muted"></p>
+      <button class="btn ghost" type="button" id="again">Screen another photo</button>
+    </div>
+  </section>
+
+  <section id="view-history" class="hidden">
+    <div class="card">
+      <h2>Past screenings on this computer</h2>
+      <p class="muted">Stored only on this computer, without names or IDs.</p>
+      <table class="hist"><thead><tr><th></th><th>Date</th><th>Result</th><th>Details given</th></tr></thead>
+        <tbody id="hist-body"></tbody></table>
+    </div>
+  </section>
+
+  <p class="disclaimer">Screening support only. This is not a diagnosis and not a medical device. Only a clinician can confirm what a lesion is.</p>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let opts = null, imageData = null, usable = false, lastResult = null;
+const answers = {};
+
+async function api(path, body) {
+  const r = await fetch(path, body ? {method: "POST", headers: {"Content-Type": "application/json"},
+                                      body: JSON.stringify(body)} : {});
+  let data = null; try { data = await r.json(); } catch (_) {}
+  if (!r.ok) { const e = new Error("request failed"); e.status = r.status; e.detail = data && data.detail; throw e; }
+  return data;
+}
+
+function option(sel, values, blank) {
+  sel.innerHTML = "";
+  if (blank) sel.add(new Option(blank, "Unknown"));
+  values.forEach(v => sel.add(new Option(v, v)));
+}
+
+async function init() {
+  opts = await api("/api/options");
+  option($("region"), opts.regions, "Not answered");
+  option($("sex"), opts.sexes, "Not answered");
+  option($("fitz"), opts.fitzpatrick, "Not answered");
+  const box = $("symptoms");
+  opts.symptoms.forEach(s => {
+    answers[s.key] = "Unknown";
+    const lab = document.createElement("span"); lab.textContent = s.label;
+    const seg = document.createElement("div"); seg.className = "seg";
+    ["Yes", "No", "Unknown"].forEach(a => {
+      const b = document.createElement("button"); b.type = "button";
+      b.textContent = a === "Unknown" ? "Don't know" : a;
+      if (a === "Unknown") b.classList.add("on");
+      b.onclick = () => { answers[s.key] = a; [...seg.children].forEach(c => c.classList.remove("on")); b.classList.add("on"); };
+      seg.appendChild(b);
+    });
+    box.append(lab, seg);
+  });
+  pollHealth();
+}
+
+async function pollHealth() {
+  try {
+    const h = await api("/api/health");
+    if (h.ready) { $("dot").className = "dot ok"; $("status").textContent = "Ready · model " + h.model_version; refreshGo(); return; }
+    if (h.error) { $("dot").className = "dot bad"; $("status").textContent = "Model failed to load"; return; }
+  } catch (_) {}
+  setTimeout(pollHealth, 1500);
+}
+
+function refreshGo() {
+  const ready = $("dot").classList.contains("ok");
+  $("go").disabled = !(ready && usable);
+  $("go-note").textContent = !usable ? "Choose a usable photo first." : !ready ? "Waiting for the model to load…" : "";
+}
+
+function showChecks(q) {
+  $("checks").innerHTML = q.checks.map(c =>
+    `<div class="chk"><span class="pill ${c.status}">${c.status}</span><span><b>${c.name}</b> ${c.advice ? "– " + c.advice : ""}</span></div>`).join("");
+}
+
+function readFile(file) {
+  if (!file) return;
+  const fr = new FileReader();
+  fr.onload = async () => {
+    imageData = fr.result; usable = false; refreshGo();
+    $("photo-err").classList.add("hidden"); $("result").classList.add("hidden");
+    try {
+      const q = await api("/api/quality", {image: imageData});
+      $("img-orig").src = q.photo; $("img-enh").src = q.enhanced;
+      $("photo-area").classList.remove("hidden");
+      showChecks(q.quality); usable = q.usable;
+      if (!q.usable) showError("photo-err", "This photo cannot be used. Please retake it using the advice above.");
+    } catch (e) { showError("photo-err", (e.detail && (e.detail.message || e.detail)) || "Could not read this file."); }
+    refreshGo();
+  };
+  fr.readAsDataURL(file);
+}
+
+function showError(id, text) { const el = $(id); el.textContent = text; el.classList.remove("hidden"); }
+
+function form() {
+  const ageTxt = $("age").value.trim();
+  return { age: ageTxt === "" ? null : Number(ageTxt), region: $("region").value,
+           symptoms: {...answers}, sex: $("sex").value, fitzpatrick: $("fitz").value, diameter_mm: null };
+}
+
+const LVL = {"Low risk": "lvl-low", "Needs review": "lvl-rev", "High risk": "lvl-high"};
+
+function showResult(r) {
+  lastResult = r;
+  $("level").className = "level " + (LVL[r.level] || "");
+  $("level").innerHTML = `<div class="tag">${r.level}</div><h3></h3><p></p>`;
+  $("level").querySelector("h3").textContent = r.headline;
+  $("level").querySelector("p").textContent = r.advice;
+  $("reasons").innerHTML = ""; r.reasons.forEach(t => { const li = document.createElement("li"); li.textContent = t; $("reasons").appendChild(li); });
+  const scc = Math.round(r.scc_probability * 100), thr = Math.round(r.scc_threshold * 100);
+  $("scc-fill").style.width = Math.max(scc, 1) + "%"; $("scc-thr").style.left = thr + "%";
+  $("scc-text").textContent = `SCC probability ${scc}% · alert at ${thr}% (set so that at least 90% of SCCs in validation reached it)`;
+  $("probs").innerHTML = r.probabilities.map(p => `<div class="bar"><span>${p.name}</span>
+     <div class="track"><div class="fill ${p.group}" style="width:${(p.p * 100).toFixed(1)}%"></div></div>
+     <span>${(p.p * 100).toFixed(1)}%</span></div>`).join("");
+  setImage(true);
+  $("saved").textContent = (r.report_id ? `Saved as ${r.report_id}. ` : "") + `Took ${r.seconds} s.` +
+    (r.missing_answers ? ` ${r.missing_answers} question(s) left unanswered.` : "");
+  $("result").classList.remove("hidden");
+  $("result").scrollIntoView({behavior: "smooth"});
+}
+
+function setImage(heat) {
+  if (!lastResult) return;
+  const hasHeat = !!lastResult.heatmap;
+  heat = heat && hasHeat;
+  $("res-img").src = heat ? lastResult.heatmap : lastResult.photo;
+  $("res-cap").textContent = heat ? `Where the model looked for "${lastResult.heatmap_class}". It shows attention, not proof.` : "Photo as screened";
+  $("show-heat").classList.toggle("on", heat); $("show-photo").classList.toggle("on", !heat);
+}
+
+async function go() {
+  $("form-err").classList.add("hidden"); $("go").disabled = true; $("go").textContent = "Screening…";
+  try { showResult(await api("/api/screen", {image: imageData, form: form()})); }
+  catch (e) {
+    const d = e.detail || {};
+    if (d.kind === "form") showError("form-err", d.problems.join(" "));
+    else if (d.kind === "photo") { showChecks(d.quality); showError("photo-err", "Photo rejected. Please retake it."); }
+    else showError("form-err", typeof d === "string" ? d : "Something went wrong. Please try again.");
+  }
+  $("go").textContent = "Screen this photo"; refreshGo();
+}
+
+async function history() {
+  const rows = await api("/api/reports");
+  $("hist-body").innerHTML = rows.length ? "" : `<tr><td colspan="4" class="muted">No screenings yet.</td></tr>`;
+  rows.forEach(r => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td><img alt="" src="/api/reports/${encodeURIComponent(r.id)}/thumbnail"></td><td></td><td></td><td class="muted"></td>`;
+    tr.children[1].textContent = (r.created || "").replace("T", " ");
+    tr.children[2].innerHTML = `<span class="pill ${r.level === "High risk" ? "FAIL" : r.level === "Low risk" ? "PASS" : "WARN"}"></span> `;
+    tr.children[2].firstChild.textContent = r.level;
+    tr.children[2].append(r.headline || "");
+    tr.children[3].textContent = r.details_summary || "";
+    $("hist-body").appendChild(tr);
+  });
+}
+
+function tab(name) {
+  $("view-screen").classList.toggle("hidden", name !== "screen");
+  $("view-history").classList.toggle("hidden", name !== "history");
+  $("tab-screen").classList.toggle("on", name === "screen");
+  $("tab-history").classList.toggle("on", name === "history");
+  if (name === "history") history();
+}
+
+$("pick").onclick = (e) => { e.stopPropagation(); $("file").click(); };
+$("drop").onclick = () => $("file").click();
+$("file").onchange = (e) => readFile(e.target.files[0]);
+$("drop").ondragover = (e) => { e.preventDefault(); $("drop").classList.add("over"); };
+$("drop").ondragleave = () => $("drop").classList.remove("over");
+$("drop").ondrop = (e) => { e.preventDefault(); $("drop").classList.remove("over"); readFile(e.dataTransfer.files[0]); };
+$("go").onclick = go;
+$("again").onclick = () => { $("result").classList.add("hidden"); $("file").value = ""; window.scrollTo({top: 0, behavior: "smooth"}); };
+$("show-heat").onclick = () => setImage(true);
+$("show-photo").onclick = () => setImage(false);
+$("tab-screen").onclick = () => tab("screen");
+$("tab-history").onclick = () => tab("history");
+init();
+</script>
+</body>
+</html>

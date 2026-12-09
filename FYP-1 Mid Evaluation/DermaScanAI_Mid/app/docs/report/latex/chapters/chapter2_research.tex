@@ -1,0 +1,344 @@
+\chapter{Research and Existing Solutions}\label{chapter-2-research-and-existing-solutions}
+
+\emph{Reference numbers match \texttt{docs/\allowbreak{}research/\allowbreak{}REFERENCES.\allowbreak{}pdf} and the References section. Every number quoted from a paper was checked against the paper's abstract or tables. Our own numbers are in Chapter 6 and in \texttt{ml/\allowbreak{}results/\allowbreak{}}.}
+
+\section{Research Method / Approach}\label{research-method-approach}
+
+We did not want to ``summarise papers'', because the panel told us our background study was weak. So we did three things:
+1. Read the main papers on PAD-UFES-20 and on the separate pieces of our pipeline (enhancement, backbones, metadata fusion, explainability).
+2. Read the evaluations of real skin-cancer apps, not just their marketing pages.
+3. Tested the most common claims ourselves on PAD-UFES-20 (Chapter 6).
+
+Search terms used on Google Scholar, PubMed and arXiv: ``PAD-UFES-20'', ``smartphone skin lesion classification'', ``squamous cell carcinoma deep learning'', ``colour constancy dermoscopy'', ``skin cancer app diagnostic accuracy''. Papers were kept if they reported per-class results or used clinical (non-dermoscopic) images.
+
+\section{Domain Background: What SCC Is and Why It Is Hard}\label{domain-background-what-scc-is-and-why-it-is-hard}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Cutaneous SCC} is the second most common skin cancer after BCC. It grows mainly on sun-exposed skin of older people (head, neck, forearms, hands) {[}26{]}.
+\item
+  \textbf{Actinic keratosis (AK)} is a rough, scaly patch caused by sun damage, and it is a precursor of SCC. In the VA trial cohort, 65\% of SCCs arose in lesions previously diagnosed as AK {[}27{]}.
+\item
+  \textbf{Bowen's disease} is SCC \emph{in situ}. PAD-UFES-20 counts it under SCC {[}1{]}.
+\item
+  \textbf{The AK vs.~SCC problem is the clinical core of our project.} Both are red, scaly, keratotic lesions on the same body sites in the same age group. Our defense POC showed a HAM10000 model calling all three biopsy-proven SCCs ``AK'' with 93--97\% confidence.
+\item
+  \textbf{Biopsy and histopathology are the ground truth.} A dermatologist decides to biopsy from the clinical look, the history (growth, bleeding, pain) and the risk factors. A photo app cannot do that. It can only help decide \textbf{who should be seen sooner}. This is why DermaScanAI outputs a referral level and never a diagnosis (panel comments A5/A6).
+\item
+  \textbf{Dermoscopic vs.~clinical images.} A dermatoscope gives a magnified, evenly lit, glare-free picture. A smartphone gives a normal photo with uneven light, colour cast, blur and background. Most published models (HAM10000, ISIC) are trained on dermoscopy {[}2{]}{[}3{]}{[}4{]}. PAD-UFES-20 is one of very few public smartphone datasets {[}1{]}.
+\item
+  \textbf{Fitzpatrick skin type (I--VI)} describes skin tone. Models trained on light skin perform worse on dark skin: on DDI, ROC-AUC dropped by 27--36\% compared with the models' original test results {[}21{]}.
+\end{itemize}
+
+\section{Datasets}\label{datasets}
+
+Our full dataset comparison is in \texttt{docs/\allowbreak{}research/\allowbreak{}DATASET\_\allowbreak{}COMPARISON.\allowbreak{}pdf}.
+- \textbf{Our choice: PAD-UFES-20} {[}1{]}. 2,298 images, 1,373 patients and 1,641 lesions, with 26 metadata columns and six classes.
+
+\begin{longtable}[]{@{}lll@{}}
+\caption{Datasets}\tabularnewline
+\toprule\noalign{}
+Class & Images & Share \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Datasets (continued)}\tabularnewline
+\toprule\noalign{}
+Class & Images & Share \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+BCC & 845 & 36.8\% \\
+ACK & 730 & 31.8\% \\
+NEV & 244 & 10.6\% \\
+SEK & 235 & 10.2\% \\
+SCC & 192 & 8.4\% \\
+MEL & 52 & 2.3\% \\
+\end{longtable}
+
+\begin{itemize}
+\tightlist
+\item
+  Every BCC, MEL and SCC is biopsy-proven, but only 24.4\% of ACK, 24.6\% of NEV and 6.4\% of SEK are (our analysis of \texttt{biopsed}).
+\item
+  35\% of rows have no metadata at all.
+\item
+  Only 11 images are Fitzpatrick V--VI.
+\end{itemize}
+
+These three facts shape our design (Section 2.7).
+- \textbf{Not chosen:} ISIC 2019 (25,331 dermoscopy images, 628 SCC) {[}3{]}{[}4{]} has the wrong modality. MRA-MIDAS {[}22{]} (iPhone clinical plus dermoscopy, 71 SCC and 53 SCCIS lesions, biopsy-proven) and DDI {[}21{]} are planned as external test sets in FYP-2.
+
+\begin{figure}
+\centering
+\includegraphics[width=0.75\textwidth,height=\textheight]{figures/class_counts.png}
+\caption{PAD-UFES-20 images per class. SCC is 8.4\% and MEL 2.3\% of the data.}
+\end{figure}
+
+\begin{figure}
+\centering
+\includegraphics[width=0.75\textwidth,height=\textheight]{figures/age_by_class.png}
+\caption{Patient age by class. SCC, BCC and ACK patients are older than NEV patients, so age is a real clinical signal.}
+\end{figure}
+
+\begin{figure}
+\centering
+\includegraphics[width=0.8\textwidth,height=\textheight]{figures/region_by_class.png}
+\caption{Body region by class. SCC and ACK concentrate on sun-exposed sites (face, forearm, hand).}
+\end{figure}
+
+\begin{figure}
+\centering
+\includegraphics[width=0.8\textwidth,height=\textheight]{figures/missing.png}
+\caption{Missing metadata per field. Thirteen lifestyle and clinical fields are missing for about 35\% of rows; age, region and the six symptoms are always present. The missing rows are all ACK/NEV/SEK, never BCC/MEL/SCC (the shortcut in 6.8).}
+\end{figure}
+
+\begin{figure}
+\centering
+\includegraphics[width=0.65\textwidth,height=\textheight]{figures/fitzpatrick.png}
+\caption{Fitzpatrick skin types in PAD-UFES-20. Only 11 images are type V--VI.}
+\end{figure}
+
+\needspace{12\baselineskip}
+\section{Existing Solutions / Products and Their Comparison}\label{existing-solutions-products}
+
+\subsection{Existing Solutions / Products}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1400}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3800}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2800}}@{}}
+\caption{Existing solutions / products}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+App
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What it does
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Published evidence
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Gap relevant to us
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Existing solutions / products (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+App
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What it does
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Published evidence
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Gap relevant to us
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+SkinVision (NL, CE marked) & Phone photo → low/medium/high risk & 95.1\% sensitivity and 78.3\% specificity for (pre)malignant lesions on 285 biopsy cases plus 6,000 benign {[}29{]}. Independent review: 80\% sensitivity, 78\% specificity across 3 small studies {[}30{]}. & Closed model; no per-class (SCC vs.~AK) results; no explanation shown; specificity means many false alarms \\
+Google DermAssist & 3 photos + questions → list of 288 possible conditions & CE Class I (self-certified) in 2021; built on Liu et al.~{[}31{]}. Google says it is no longer in development. & Not a risk or referral tool; never released widely; no SCC-specific evaluation \\
+Miiskin & Mole mapping and change tracking over time & Monitoring app; we found no peer-reviewed accuracy study of an AI classifier & No automated risk output for keratinocyte cancers \\
+DermaSensor (FDA 2024) & Spectroscopy device for primary care & Device, not a phone app & Needs hardware; not for patients \\
+FotoFinder & Clinic dermoscopy and total-body mapping & Clinic systems & Needs a dermatoscope and a clinic \\
+\end{longtable}
+
+\subsection{Comparison of Existing Solutions}
+
+Table~\ref{tab:solution-compare} puts the same questions to each product and to our system. ``Not reported'' means we found no published statement either way; it is not a claim that the feature is missing.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{1.8cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{2.6cm}@{}}
+\toprule
+Product & Input & Photo quality feedback & SCC result reported separately & Explanation of the result & Evaluation we could read \\
+\midrule
+SkinVision & Phone photo & Not reported & No (grouped as (pre)malignant) & No & Biopsy study {[}29{]} \\
+Google DermAssist & Phone photos + questions & Not reported & No (list of conditions) & No heat map & Model paper {[}31{]} \\
+Miiskin & Phone photo & Not reported & No AI risk output & No & None found \\
+DermaSensor & Spectroscopy device & Device only & No & No & Device trials \\
+FotoFinder & Dermatoscope & Clinic set-up & Not reported & Not reported & Clinic systems \\
+DermaScanAI (ours) & Phone photo & PASS/WARN/FAIL with advice (FR-02, FR-03) & Yes, SCC row and SCC referral rate (6.7, 6.9) & Grad-CAM for SCC and written reasons (FR-08, FR-09) & Patient-level CV on PAD-UFES-20; no external test yet \\
+\bottomrule
+\end{tabular}
+\caption{Comparison of existing solutions with DermaScanAI}\label{tab:solution-compare}
+\end{table}
+
+The BMJ systematic review {[}30{]} concluded that current apps ``cannot be relied on to detect all cases of melanoma or other skin cancers'', that the studies used clinician-taken photos rather than user photos, and that ``high rates of unevaluable images'' were common.
+
+\textbf{From this we take four application gaps:}
+1. \textbf{No transparent quality gate.} Apps reject photos silently or not at all; the BMJ review lists unevaluable images as a major problem.
+2. \textbf{No class-wise honesty.} No app reports SCC recall separately or how it handles AK.
+3. \textbf{No explanation of why} a result was given.
+4. \textbf{Evaluated on dermoscopy or clinician photos}, not on phone photos taken by the intended user.
+
+\section{Comparison of Enhancement Techniques (Literature)}\label{comparison-of-enhancement-techniques-literature}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1919}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2929}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2525}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2626}}@{}}
+\caption{Comparison of enhancement techniques (literature)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Technique
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+How it works
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What the literature found
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Expected behaviour on phone photos
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Comparison of enhancement techniques (literature) (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Technique
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+How it works
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What the literature found
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Expected behaviour on phone photos
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Gray-World / Shades-of-Gray colour constancy {[}9{]} & Estimates the light colour as the (Minkowski p-norm) mean of each channel and divides it out & Improved dermoscopy classification {[}8{]}. Used by several ISIC 2018--2019 winning teams. & Should help: phone photos have strong yellow/blue casts from room lights. \\
+Global histogram equalisation & Spreads the grey-level histogram over 0--255 & Classic. Known to over-amplify noise and wash out regions {[}11{]}. & Likely harmful: the image is mostly skin and background, so the lesion gets stretched badly. \\
+CLAHE {[}11{]}{[}12{]} & HE in tiles with a clip limit, interpolated between tiles. We apply it on the LAB L channel so hue is not changed. & Widely used for dermoscopy contrast & Mild help or neutral. Pretrained CNNs already normalise contrast. \\
+Gamma correction & Power-law mapping of intensity & Simple exposure fix & Only helps under- or over-exposed photos. Changes texture statistics. \\
+Unsharp masking & Adds back the high-pass detail & Sharpens edges & Also sharpens sensor noise and JPEG blocks. \\
+Bilateral {[}14{]} / Non-local means {[}13{]} denoise & Edge-preserving smoothing & Removes noise & Can erase the scale and keratin texture that separates SCC from AK. \\
+DullRazor {[}10{]} & Black-hat morphology finds dark thin hairs, then inpainting & Built for dermoscopy hair & Phone photos of the face and forearm have less dense hair; may inpaint real dark structures. \\
+MSRCR (Retinex) {[}15{]} & Log of image minus log of multi-scale Gaussian surround, plus colour restoration & Strong dynamic-range compression & Large, unnatural colour changes, far from ImageNet statistics. \\
+\end{longtable}
+
+\textbf{Gap found:} almost all of these comparisons were done on \textbf{dermoscopy}. We found no study that compares many enhancement methods on \textbf{smartphone clinical images} with a \textbf{patient-level split} and \textbf{SCC-specific metrics}. Section 6.6 does this.
+
+\section{Deep Learning Models}\label{deep-learning-models}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{CNNs:}
+
+  \begin{itemize}
+  \tightlist
+  \item
+    ResNet {[}16{]}: residual connections, strong baseline
+  \item
+    DenseNet {[}17{]}: feature reuse, good on small data
+  \item
+    EfficientNet {[}18{]}: compound scaling, best accuracy per FLOP
+  \item
+    MobileNetV3 {[}19{]}: built for phones, about 5M parameters
+  \item
+    ConvNeXt {[}20{]}: a CNN modernised with transformer design choices
+  \end{itemize}
+\item
+  \textbf{Transformers:}
+
+  \begin{itemize}
+  \tightlist
+  \item
+    ViT {[}23{]} splits the image into 16×16 patches and uses global self-attention. It needs large pre-training data and is weak on small datasets unless pretrained on ImageNet-21k.
+  \item
+    Swin {[}24{]} uses windowed attention with a hierarchy, which gives it a more CNN-like inductive bias.
+  \end{itemize}
+\item
+  \textbf{On PAD-UFES-20 specifically:}
+
+  \begin{itemize}
+  \tightlist
+  \item
+    Pacheco \& Krohling {[}5{]} showed that metadata improves balanced accuracy.
+  \item
+    MetaBlock {[}6{]} (EfficientNet-B4 with attention-style metadata gating) reached \textbf{0.770 ± 0.016 balanced accuracy}. Simple concatenation reached 0.758 ± 0.012 with \textbf{AUC 0.945} {[}6{]}{[}7{]}.
+  \item
+    de Lima \& Krohling {[}7{]} compared many CNNs and transformers. The best balanced accuracy was \textbf{0.800 ± 0.006} (PiT-S with MetaBlock).
+  \item
+    These are full fine-tuning results, with lesion-level folds in the original work. Our frozen-feature CPU baselines (6.7) are lower, as expected. Our GPU fine-tuned ConvNeXt-Tiny on patient-level folds reaches 0.680, and 0.725 with leak-free metadata (6.10). The splits differ, so the numbers are close to, but not directly comparable with, the published ones.
+  \end{itemize}
+\item
+  \textbf{Explainability:} Grad-CAM {[}25{]} weights the last convolutional feature maps by the gradient of the class score. It is cheap and works on any CNN.
+\item
+  \textbf{Calibration:} modern networks are over-confident {[}28{]}. Our POC finding (wrong at 93--97\% confidence) is exactly this, so a confidence gate alone is not safe.
+\end{itemize}
+
+\section{Limitations and Gaps (and What Is Not a Gap)}\label{limitations-and-research-gaps-and-what-is-not-a-gap}
+
+We avoid saying ``nobody has done skin cancer AI''. A lot exists. Our gaps are narrow and testable:
+- \textbf{G1. Enhancement on smartphone images is untested in a leakage-free, SCC-focused way.} Most enhancement papers use dermoscopy and report overall accuracy. \emph{Our test:} 14 techniques × patient-level 5-fold CV × SCC recall and AUC (Section 6.6).
+- \textbf{G2. AK↔SCC confusion is hidden by overall accuracy.} Papers report 6-class balanced accuracy, but not how many SCCs are sent to the ``AK'' bin. \emph{Our test:} report the SCC row of the confusion matrix and a referral rule that treats AK-like results as refer.
+- \textbf{G3. Patient-level leakage.} PAD-UFES-20 has 1.67 images per patient on average (up to 10). Random image splits put the same patient in train and test. \emph{Our test:} StratifiedGroupKFold on \texttt{patient\_\allowbreak{}id}; we report the leaky vs.~grouped difference (Section 6.5).
+- \textbf{G4. Biased labels for benign classes.} Only 6--25\% of benign/ACK labels are biopsy-proven. Models may learn ``what experts think AK looks like'', not the truth. We report this as a limitation and a future-work test.
+- \textbf{G5. Metadata is 35\% missing}, and most fusion papers drop or impute it silently. Our encoding keeps explicit ``unknown'' flags.
+- \textbf{G6. Skin-tone coverage:} only 11 of 2,298 images are Fitzpatrick V--VI, so the model cannot be claimed for dark skin. This matters for Pakistan (mostly types III--V). We plan DDI and MRA-MIDAS external tests (FYP-2).
+
+\section{Proposed Solution}\label{proposed-solution}
+
+We combine the pieces the literature shows separately into one tested pipeline for smartphone photos (Figure 2.6): a calibrated quality gate (answers app gap 1), Shades-of-Gray colour constancy chosen by our own comparison (G1), a ConvNeXt-Tiny classifier fine-tuned on patient-level folds (G3) and reported with SCC-specific metrics (G2), Grad-CAM (app gap 3), and a recall-first referral rule that treats AK-like results as ``refer'' (G2, A6). Metadata fusion uses only fields the app always collects (G5).
+
+\begin{figure}
+\centering
+\includegraphics{figures/PIPE-01_end_to_end_pipeline.png}
+\caption{End-to-end pipeline, from offline research and training to the live screening path (PIPE-01).}
+\end{figure}
+
+\section{Complex Computing Problem and Technical Challenges}\label{complex-computing-problem-and-technical-challenges}
+
+\subsection{Complex Computing Problem}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Conflicting requirements:}
+
+  \begin{itemize}
+  \tightlist
+  \item
+    High SCC recall versus false alarms that waste clinic time (our threshold study, Section 6.9).
+  \item
+    Privacy versus storing history.
+  \item
+    Small model for phones versus accuracy.
+  \end{itemize}
+\item
+  \textbf{Depth of analysis:} there is no single right enhancement. A method can raise image-quality metrics and still lower the classifier score (our finding F2).
+\item
+  \textbf{Interdependence:} the enhancement used in training must match the one used at inference. In the POC, changing it flipped the risk level on 5 of 12 images.
+\item
+  \textbf{Ill-defined requirements:} what counts as ``too blurry'' for a skin photo has no standard, so we calibrated it on data (Section 6.3, quality module).
+\item
+  \textbf{Stakeholders:} patients, GPs, dermatologists, the university and dataset owners (licence).
+\item
+  \textbf{Consequences:} a false ``LOW'' on an SCC delays treatment, so the design is recall-first.
+\end{itemize}
+
+\subsection{Technical Challenges}
+
+\textbf{Technical challenges we met:} a small, imbalanced priority class (192 SCC images); label noise in benign classes; a metadata shortcut (6.8); no GPU (solved with Colab); a 512 MB free server, which forced us to drop PyTorch from the live image and serve the model through ONNX Runtime (6.3).
+
+\section{Research Findings and Design Decisions}\label{research-findings-and-design-decisions}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Enhancement:} colour constancy (Shades-of-Gray) is the only enhancement that significantly helps SCC detection on smartphone photos. Denoising and histogram equalisation hurt. Image-quality metrics such as contrast do not predict which methods help (6.6).
+\item
+  \textbf{Pretraining data matters more than model size:} ImageNet-22k pretrained models beat larger ImageNet-1k CNNs (6.7).
+\item
+  \textbf{Metadata shortcut:} in PAD-UFES-20, metadata missingness depends on the diagnosis. This inflates fusion results by about 0.04 balanced accuracy. We have not found this documented in the reviewed papers (6.8).
+\item
+  \textbf{Error pattern:} most SCC errors fall into BCC/AK, so a recall-first referral rule reaches 97\% SCC referral even with a weak classifier (6.9).
+\end{enumerate}
+

@@ -1,0 +1,102 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,booktabs,enumitem,xcolor,hyperref}
+\usepackage{listings}
+\lstset{basicstyle=\ttfamily\small,backgroundcolor=\color{black!5},frame=single,rulecolor=\color{black!25},columns=fullflexible,keepspaces=true,breaklines=true,aboveskip=6pt,belowskip=8pt}
+\hypersetup{colorlinks=true,linkcolor=black,urlcolor=blue!50!black}
+\setlength{\parskip}{4pt}\setlength{\parindent}{0pt}
+\title{DermaScanAI (F26-056)\\[2pt]\large Contribution Guide: Commits Through a Git Bundle}
+\author{For Saifullah Imran (22I-1310) and Umer Mahmood (21I-0683)}
+\date{October 2026}
+\begin{document}
+\maketitle
+
+\section*{Why we are doing this}
+For the Mid evaluation we work from a local repository and do not push to GitHub (\texttt{rohaan2802/DermaScanAI}). The Mid evaluation still asks for commit evidence from every member. So we pass the repository around as a \emph{git bundle}: a single file that holds the full history and works like a remote.
+
+\textbf{Ground rule:} only commit work you actually did yourself, from your module. No empty or cosmetic commits made just to raise the count, and no backdated commits. The panel can ask you to explain any commit with your name on it.
+
+\section{Set your own identity}
+Use the same name and e-mail as your own GitHub account, so the commits link to your profile once we push.
+\begin{lstlisting}
+git config --global user.name  "Your Name"
+git config --global user.email "you@example.com"
+git config --global --list        # check
+\end{lstlisting}
+If you use GitHub's private e-mail, it looks like \texttt{12345678+username@users.noreply.github.com} (GitHub, Settings, Emails).
+
+\section{Clone from the bundle}
+Rohaan shares \texttt{app\_repo.bundle} (it sits in \texttt{app\textbackslash docs\textbackslash demo\textbackslash} in the project folder). Copy it to your computer (about 115 MB, since it carries the full history), then:
+\begin{lstlisting}
+git clone -b main app_repo.bundle DermaScanAI
+cd DermaScanAI
+git log --oneline -5
+\end{lstlisting}
+
+\section{Work on your own feature branch}
+Branch from \texttt{main}. Pick the branch name from your module in the ownership table (report sections 1.7 and 8.3):
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Member & Area & Example branch \\
+\midrule
+Saifullah Imran & problem, datasets, research docs & \texttt{feature/research-dataset-docs} \\
+Umer Mahmood & workflow, system design, frontend/app & \texttt{feature/frontend-app} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{lstlisting}
+git switch -c feature/research-dataset-docs     # use your own branch name
+# ... edit files ...
+git status
+git add <files you changed>
+git commit -m "docs(dataset): explain patient-level fold split and class counts"
+\end{lstlisting}
+Examples of real work that fits: Saifullah, dataset notes in \texttt{docs/research/}, literature table updates, the problem statement; Umer, frontend fixes in \texttt{frontend/}, workflow/sequence diagram updates in \texttt{docs/diagrams/}, UI tests. Commit in small steps, one change per commit, with a message that says what changed and why (\texttt{type(scope): summary}, for example \texttt{feat(ui):}, \texttt{fix(ui):}, \texttt{docs(research):}).
+
+If you touch the app code, run the tests before you commit:
+\begin{lstlisting}
+cd backend
+python -m pytest -q
+\end{lstlisting}
+
+\section{Send your branch back}
+Bundle only your branch and send the file to Rohaan (USB, Drive or WhatsApp):
+\begin{lstlisting}
+git bundle create saifullah.bundle feature/research-dataset-docs
+git bundle verify saifullah.bundle
+\end{lstlisting}
+
+\section{How we merge it}
+Rohaan fetches your branch from the bundle into the main local repository and merges it with a merge commit, so your commits keep your name, e-mail and dates:
+\begin{lstlisting}
+git fetch saifullah.bundle feature/research-dataset-docs:feature/research-dataset-docs
+git switch main
+git merge --no-ff feature/research-dataset-docs
+git shortlog -sne --all
+\end{lstlisting}
+After the merge, \texttt{git shortlog -sne} lists all three of us. A fresh \texttt{app\_repo.bundle} is made after each round of merges; clone it again (or \texttt{git pull ../app\_repo.bundle main}) before starting new work.
+
+When we next push to GitHub, the merged history is pushed to the repository, and you also push your own branches from your own accounts.
+
+\section{Screenshots for Appendix D}
+Appendix D of the report has a placeholder (Figure D.1) for the commit summary. After the merge, in the main repository:
+\begin{lstlisting}
+git shortlog -sne --all
+git log --author="Saifullah" --oneline --date=short --format="%h %ad %s"
+git log --author="Umer" --oneline --date=short --format="%h %ad %s"
+\end{lstlisting}
+Take a screenshot of the terminal (Windows: \texttt{Win+Shift+S}), and save the shortlog one as \texttt{docs/report/latex/figures/git\_shortlog.png}. Rebuilding the report then puts it in Figure D.1 automatically. Each member keeps the screenshot of their own \texttt{git log --author} output for the defense.
+
+\section*{Quick checklist}
+\begin{enumerate}[nosep]
+\item \texttt{git config user.name / user.email} set to your GitHub identity.
+\item Cloned from \texttt{app\_repo.bundle}; working on your own feature branch.
+\item Real changes only, small commits, clear messages, tests pass.
+\item \texttt{git bundle create <name>.bundle <branch>} sent back.
+\item Screenshot of \texttt{git log --author} saved after the merge.
+\end{enumerate}
+\end{document}

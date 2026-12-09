@@ -1,0 +1,44 @@
+PASS health pill shows model ready
+PASS two separate buttons: Take photo and Upload photo
+PASS Take photo starts the live camera
+PASS live light meter updates
+PASS one fake camera: switch button hidden (expected for a single camera)
+PASS capture shows Retake and Use this photo
+PASS retake restarts the live camera
+PASS captured photo goes to the preview and server quality check
+PASS Upload photo opens the file picker
+PASS drop zone opens the file picker
+PASS Choose file opens the file picker
+PASS demo image 02 passes the quality check
+PASS crop shows the output size
+PASS cropped photo re-checked by the server
+PASS body map click sets the body-site dropdown
+PASS dropdown highlights the body map
+PASS image 02 gives HIGH as in the verified demo set (got HIGH)
+PASS referral guidance with dermatologist search link
+PASS Grad-CAM opacity slider changes the overlay
+PASS downloaded PDF contains level, site and disclaimer
+PASS copy puts a summary on the clipboard
+PASS image 08 gives LOW
+PASS compare enabled with two scans selected
+PASS comparison shows time and probability change
+PASS local scans survive a reload (IndexedDB)
+PASS Escape closes the About dialog
+PASS Urdu toggle translates key labels
+PASS larger text toggle
+PASS dark theme toggle
+PASS keyboard Tab reaches the camera controls
+PASS body map works with the keyboard
+PASS offline: the app shell still loads from the service worker
+PASS mobile: no horizontal scroll
+PASS mobile: image 07 (AK) gives HIGH
+PASS mobile result: no horizontal scroll
+PASS mobile dark theme
+PASS permission denied shows the fallback (Camera permission was denied. You can allow it in the browse)
+PASS fallback offers Choose file
+PASS file input works after denial
+PASS insecure origin opens on the Upload tab
+PASS insecure origin: Take photo opens the native camera / file picker instead
+PASS Start camera hidden where the live camera cannot work
+PASS http on a LAN address: secure-context fallback, Upload tab selected
+PASS no console errors

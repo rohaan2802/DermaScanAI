@@ -1,0 +1,281 @@
+\chapter{Project Management and Development Evidence}\label{chapter-8-project-management-and-development-evidence}
+
+\section{Work Completed}\label{work-completed}
+
+Core module M1--M8 live with CI/CD; research experiments (dataset analysis, 14 enhancement techniques, 8 backbones, metadata shortcut, referral threshold study); GPU fine-tuning; SRS/SDS and diagrams; this report.
+
+\section{Work Remaining}\label{work-remaining}
+
+Iteration 2 items in 3.5 and the FYP-2 items in Chapter 9.
+
+\section{Individual Responsibilities (Iteration 1)}\label{individual-responsibilities-iteration-1}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.1900}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.4600}}@{}}
+\caption{Individual responsibilities (Iteration 1)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Member
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Owns
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Must be able to explain without notes
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Individual responsibilities (Iteration 1) (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Member
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Owns
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Must be able to explain without notes
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Saifullah Imran & Dataset analysis, enhancement study, literature review & Each enhancement's mechanism and why Shades-of-Gray won; PAD-UFES-20 classes and biopsy rates \\
+Umer Mahmood & FastAPI backend, web UI, quality gate, Grad-CAM, Docker & Every endpoint, the Grad-CAM maths, threshold calibration \\
+Mohammad Rohaan & Model comparison, referral rules, tests, CI/CD, report & Why balanced accuracy and SCC recall; threshold choice; CI/CD pipeline \\
+\end{longtable}
+
+\section{Contribution of Each Team Member}\label{contribution-of-each-team-member}
+
+Module ownership is in 1.7 and 8.3. The repository history is on Mohammad Rohaan's GitHub account (\texttt{rohaan2802}). Ownership is shown through the feature branches (one per module, Appendix D) and through each member demonstrating and explaining their own module (\texttt{docs/\allowbreak{}demo/\allowbreak{}DEMO\_\allowbreak{}SCRIPT.\allowbreak{}pdf}, per-member checklist).
+
+\section{Repository and Version Control Evidence}\label{repository-and-version-control-evidence}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Branches:} \texttt{main}, \texttt{develop}, \texttt{feature/\allowbreak{}quality-gate}, \texttt{feature/\allowbreak{}enhancement-study}, \texttt{feature/\allowbreak{}classifier-gradcam}, \texttt{feature/\allowbreak{}referral-reports}, \texttt{feature/\allowbreak{}web-ui}, \texttt{feature/\allowbreak{}ci-cd}.
+\item
+  \textbf{Tags:} \texttt{v0.\allowbreak{}1-proposal-poc}, \texttt{v0.\allowbreak{}2-mid1}; release tags \texttt{models-v1} (model files) and \texttt{project-files-v1} (project archive).
+\item
+  \textbf{Rules:} PRs into \texttt{develop} need one review from another member; \texttt{main} only takes merges from \texttt{develop} after CI is green.
+\item
+  \textbf{CI:} \texttt{ci.\allowbreak{}yml} (ruff, pytest with JUnit report, Docker build + container smoke test) on every push to \texttt{main}, \texttt{develop} and \texttt{feature/\allowbreak{}**} and on PRs. \textbf{CD:} Render auto-deploys \texttt{main} (\texttt{render.\allowbreak{}yaml}), and \texttt{cd.\allowbreak{}yml} triggers the Render deploy hook after a green CI run on \texttt{main}.
+\item
+  \textbf{Evidence:} Appendix D shows the history, branches, tags and CI/CD files from the local clone.
+\end{itemize}
+
+\section{Milestones and Commit Evidence}\label{milestones-and-commit-evidence}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.4000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3900}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.2100}}@{}}
+\caption{Milestones and commit evidence}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Milestone
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Commit / tag (local clone)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Date
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Milestones and commit evidence (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Milestone
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Commit / tag (local clone)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Date
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Project skeleton (proposal POC baseline) & \texttt{fedc576}, tag \texttt{v0.\allowbreak{}1-proposal-poc} & 14 Oct 2026 \\
+Quality gate & \texttt{bb85a47} (feature/quality-gate) & 14 Oct 2026 \\
+Enhancement study & \texttt{cbb7a5d} (feature/enhancement-study) & 14 Oct 2026 \\
+Model comparison + Grad-CAM & \texttt{b299442} (feature/classifier-gradcam) & 14 Oct 2026 \\
+Referral, patient info, reports & \texttt{e2f635f} (feature/referral-reports) & 14 Oct 2026 \\
+API + web UI & \texttt{38e89e4} (feature/web-ui) & 14 Oct 2026 \\
+CI/CD & \texttt{26ed80e} (feature/ci-cd) & 14 Oct 2026 \\
+Mid-1 release & \texttt{8677646}, tag \texttt{v0.\allowbreak{}2-mid1} & 14 Oct 2026 \\
+Render + ONNX deployment & \texttt{20ee782}, \texttt{fc5049a}, tag \texttt{models-v1} & 14 Oct 2026 \\
+\end{longtable}
+
+All the dates are the dates of the commits in the repository; the work itself was done during weeks 4--8 (3.7). The repository was assembled and pushed in one batch, so the commit dates do not show the week-by-week progress. The meeting log (Appendix F) is the place to record it.
+
+\section{Tools and Tool-Assisted Development (Disclosure)}\label{tools-and-tool-assisted-development-disclosure}
+
+We used an AI assistant during Iteration 1, and we disclose it here.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.1800}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3700}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.4500}}@{}}
+\caption{Tools and tool-assisted development (disclosure)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Tool
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What we used it for
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+How we checked it
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Tools and tool-assisted development (disclosure) (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Tool
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What we used it for
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+How we checked it
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+AI assistant (Grok-based chat assistant) & Coding help: suggestions and first drafts for parts of the FastAPI backend, the tests, the Dockerfile, the GitHub Actions workflows and the experiment scripts in \texttt{ml/\allowbreak{}} & We ran everything under our tests and ruff, fixed what failed (for example the Grad-CAM in-place bug and the Docker memory limit) and rewrote parts we could not explain. Every number in this report comes from running the scripts ourselves (\texttt{ml/\allowbreak{}results/\allowbreak{}}). \\
+Same assistant & Planning: breaking the Mid-1 work into tasks, checking our plan against the evaluation guidelines & The plan, the design decisions and the task split were decided by us in our meetings (Appendix F). \\
+draw.io & All UML and architecture diagrams, made by the team (no AI) & Checked against the code (traceability 4.7) \\
+Google Colab (T4 GPU) & Fine-tuning & Notebook and outputs versioned in the repo \\
+GitHub Actions, Render & CI/CD and hosting & Workflow files and the live service \\
+\end{longtable}
+
+We reviewed all of this output and we own it: we decided the design, ran the experiments, and are responsible for every line of code and every claim in this report.
+
+\section{External Components and Dependencies (Third-Party Register)}\label{external-components-and-dependencies-third-party-register}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.1500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.1600}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2400}}@{}}
+\caption{External components and dependencies (third-party register)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Component
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Version
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Licence
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Category (FAST guide)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Note
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{External components and dependencies (third-party register) (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Component
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Version
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Licence
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Category (FAST guide)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Note
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+PAD-UFES-20 dataset & v1 (2020) & CC BY 4.0 & Core-assist (data) & Cite Pacheco et al.~2020 \\
+timm pretrained ImageNet weights (ConvNeXt-Tiny IN-22k) & 1.0.x & Apache-2.0 (weights per model card) & Core-assist & We fine-tune; the classifier is replaceable \\
+PyTorch & 2.5 (CPU) & BSD-3 & Support & Training and ONNX export only \\
+ONNX / ONNX Runtime & 1.x & Apache-2.0 / MIT & Support & Live inference \\
+OpenCV & 4.10 & Apache-2.0 & Support & Enhancement implemented by us on OpenCV primitives \\
+FastAPI / pydantic / uvicorn & 0.115 / 2.x / 0.32 & MIT / MIT / BSD & Support & \\
+scikit-learn, scikit-image & 1.x & BSD & Support & Research scripts \\
+Render (free web service) & -- & Service ToS & Support (hosting) & Docker, 512 MB, sleeps when idle \\
+Google Colab & -- & Service ToS & Support (training) & Free T4 GPU \\
+draw.io & 24 & Apache-2.0 & Support & \\
+\end{longtable}
+
+The defense stand-in model (Anwarkh1 HAM10000 ViT) was \textbf{removed}. Our own trained model replaces it, as promised at the defense.
+
+\section{Risks and Mitigation}\label{risks-and-mitigation}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2727}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1616}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.0808}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.4848}}@{}}
+\caption{Risks and mitigation}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Risk
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Likelihood
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Impact
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Mitigation
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Risks and mitigation (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Risk
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Likelihood
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Impact
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Mitigation
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+SCC recall stays low (small class, AK look-alike) & High & High & Recall-first referral rule; GPU fine-tune; class-balanced sampling; AK → refer \\
+Metadata shortcut inflates results & Found & High & Use only always-collected fields; test on the complete-metadata subset (6.4) \\
+No GPU & Certain & Medium & Colab T4 fine-tuning (done, 6.10) \\
+Dark skin under-represented (11 images) & Certain & High & Say so in the UI and the report; DDI/MIDAS external test in FYP-2 \\
+Users read the result as a diagnosis & Medium & High & Wording rules (NFR-S4), disclaimer on every screen \\
+Free hosting cold starts (about 24 s) and \texttt{/\allowbreak{}tmp} reset & Certain & Low & ONNX model (small RAM); open the app before the demo; persistent DB in Final-1 \\
+Uneven team contribution flagged & Medium & High & Module ownership table; meeting log with owners (Appendix F); every member demos and explains their own part \\
+\end{longtable}
+
+\section{Security and Privacy Considerations}\label{security-and-privacy-considerations}
+
+\begin{itemize}
+\tightlist
+\item
+  No accounts are needed.
+\item
+  Images are processed in memory and never written to disk.
+\item
+  Reports hold no identifiers and can be deleted.
+\item
+  HTTPS is provided by the hosting.
+\item
+  Wording is ``HIPAA-inspired''. We do not claim legal compliance.
+\end{itemize}
+
+\section{Current Limitations}\label{current-limitations}
+
+\begin{itemize}
+\tightlist
+\item
+  The live model (fine-tuned ConvNeXt-Tiny, image only) has out-of-fold balanced accuracy 0.680 and SCC recall 0.349 as the top class. It is below the published fine-tuned results with metadata (0.77--0.80); the referral rule, not the top class, is what keeps SCC referral high.
+\item
+  Grad-CAM shows where the model looked, not that it is right.
+\item
+  There is no external validation yet: one dataset, from Brazil, mostly Fitzpatrick II--III.
+\item
+  Benign labels are mostly not biopsy-proven.
+\item
+  Reports are lost when the free server restarts.
+\item
+  There is no skin / not-skin check: a non-skin photo that passes the quality gate is classified and gets UNCERTAIN (demo image 21, Section 7.6).
+\end{itemize}
+

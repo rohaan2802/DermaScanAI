@@ -1,0 +1,84 @@
+\chapter{Detailed Test Cases}\label{appendix-c-test-cases}
+
+\texttt{pytest\ -q} in \texttt{backend/\allowbreak{}} on 16 Oct 2026: \textbf{43 passed}; on 20 Oct 2026, after the interface upgrade: \textbf{54 passed} (the 11 new cases, TC-UI-01..11 at the end of this table, are in \texttt{test\_\allowbreak{}frontend\_\allowbreak{}upgrade.\allowbreak{}py}). \texttt{ruff\ check\ app\ tests}: clean.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.1200}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2600}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2400}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.3000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.0800}}@{}}
+\caption{Test Cases}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+pytest function (file)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Input / steps
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Expected
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Result
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Test Cases (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+pytest function (file)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Input / steps
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Expected
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Result
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+TC-Q-01 & \texttt{test\_\allowbreak{}sharp\_\allowbreak{}photo\_\allowbreak{}passes} (test\_quality.py) & Sharp sample photo & sharpness PASS/WARN & Pass \\
+TC-Q-02 & \texttt{test\_\allowbreak{}heavy\_\allowbreak{}blur\_\allowbreak{}fails} & Gaussian blur σ=12 & sharpness FAIL, overall FAIL, ``steady'' advice & Pass \\
+TC-Q-03 & \texttt{test\_\allowbreak{}dark\_\allowbreak{}photo\_\allowbreak{}fails} & Brightness × 0.1 & exposure FAIL & Pass \\
+TC-Q-04 & \texttt{test\_\allowbreak{}overexposed\_\allowbreak{}photo} & All-white 250 & exposure FAIL & Pass \\
+TC-Q-05 & \texttt{test\_\allowbreak{}tiny\_\allowbreak{}image\_\allowbreak{}fails\_\allowbreak{}resolution} & Resize to 100×100 & resolution FAIL & Pass \\
+TC-E-01 (×14) & \texttt{test\_\allowbreak{}every\_\allowbreak{}technique\_\allowbreak{}keeps\_\allowbreak{}shape\_\allowbreak{}and\_\allowbreak{}dtype} (test\_enhance.py) & Each of the 14 techniques & same shape, uint8 & Pass \\
+TC-E-02 & \texttt{test\_\allowbreak{}shades\_\allowbreak{}of\_\allowbreak{}gray\_\allowbreak{}removes\_\allowbreak{}colour\_\allowbreak{}cast} & Red-cast image & channel spread reduced & Pass \\
+TC-E-03 & \texttt{test\_\allowbreak{}unknown\_\allowbreak{}technique} & Name ``magic'' & ValueError & Pass \\
+TC-R-01 & \texttt{test\_\allowbreak{}failed\_\allowbreak{}quality\_\allowbreak{}means\_\allowbreak{}retake} (test\_referral.py) & Quality FAIL & RETAKE & Pass \\
+TC-R-02 & \texttt{test\_\allowbreak{}confident\_\allowbreak{}benign\_\allowbreak{}is\_\allowbreak{}low} & NEV 0.80 & LOW & Pass \\
+TC-R-03 & \texttt{test\_\allowbreak{}scc\_\allowbreak{}above\_\allowbreak{}threshold\_\allowbreak{}is\_\allowbreak{}high\_\allowbreak{}even\_\allowbreak{}if\_\allowbreak{}not\_\allowbreak{}top} & SCC 0.25, not top & HIGH & Pass \\
+TC-R-04 & \texttt{test\_\allowbreak{}ack\_\allowbreak{}top\_\allowbreak{}is\_\allowbreak{}always\_\allowbreak{}referred} & ACK top & HIGH & Pass \\
+TC-R-05 & \texttt{test\_\allowbreak{}low\_\allowbreak{}confidence\_\allowbreak{}is\_\allowbreak{}uncertain} & Top prob 0.35 & UNCERTAIN & Pass \\
+TC-R-06 & \texttt{test\_\allowbreak{}warn\_\allowbreak{}quality\_\allowbreak{}never\_\allowbreak{}gives\_\allowbreak{}low} & Quality WARN, benign probabilities & UNCERTAIN (never LOW) & Pass \\
+TC-M-01 & \texttt{test\_\allowbreak{}missing\_\allowbreak{}fields\_\allowbreak{}listed} (test\_metadata.py) & No details given & \texttt{age} listed as missing & Pass \\
+TC-M-02 & \texttt{test\_\allowbreak{}invalid\_\allowbreak{}age\_\allowbreak{}rejected} & age 200 & ValidationError & Pass \\
+TC-M-03 & \texttt{test\_\allowbreak{}flags} & age 70, bleeding, face & flags listed & Pass \\
+TC-API-01 & \texttt{test\_\allowbreak{}health} (test\_api.py) & GET /api/health & 200, status ok & Pass \\
+TC-API-02 & \texttt{test\_\allowbreak{}screen\_\allowbreak{}full\_\allowbreak{}flow} & Photo + patient JSON; then GET and DELETE the report & probs sum to 1; level valid; Grad-CAM; disclaimer; report retrievable and deletable & Pass \\
+TC-API-03 & \texttt{test\_\allowbreak{}blurred\_\allowbreak{}photo\_\allowbreak{}is\_\allowbreak{}rejected\_\allowbreak{}before\_\allowbreak{}model} & Blurred photo & RETAKE, no probabilities & Pass \\
+TC-API-04 & \texttt{test\_\allowbreak{}not\_\allowbreak{}an\_\allowbreak{}image} & Text file & 415 & Pass \\
+TC-API-05 & \texttt{test\_\allowbreak{}bad\_\allowbreak{}patient\_\allowbreak{}json} & age −5 & 422 & Pass \\
+TC-API-06 & \texttt{test\_\allowbreak{}enhance\_\allowbreak{}endpoint} & /api/enhance clahe / unknown & 200 / 400 & Pass \\
+TC-API-07 & \texttt{test\_\allowbreak{}too\_\allowbreak{}large\_\allowbreak{}upload} & 10 MB + 1 byte & 413 & Pass \\
+TC-API-08 & \texttt{test\_\allowbreak{}report\_\allowbreak{}list\_\allowbreak{}and\_\allowbreak{}unknown\_\allowbreak{}id} & GET list; GET/DELETE unknown id & 200; 404; 404 & Pass \\
+TC-ONNX-01 & \texttt{test\_\allowbreak{}onnx\_\allowbreak{}matches\_\allowbreak{}torch} (test\_onnx.py) & Same image through ONNX and PyTorch & probabilities match & Pass \\
+TC-DEMO-01 & \texttt{test\_\allowbreak{}demo\_\allowbreak{}mode\_\allowbreak{}without\_\allowbreak{}weights} (test\_demo\_mode.py) & No weights & trained false; MODEL\_NOT\_LOADED; no probabilities & Pass \\
+TC-UI-01 & \texttt{test\_\allowbreak{}all\_\allowbreak{}scripts\_\allowbreak{}are\_\allowbreak{}served\_\allowbreak{}and\_\allowbreak{}ids\_\allowbreak{}exist} & Load page and six scripts & 200; every id used exists & Pass \\
+TC-UI-02 & \texttt{test\_\allowbreak{}manifest\_\allowbreak{}is\_\allowbreak{}served\_\allowbreak{}and\_\allowbreak{}icons\_\allowbreak{}exist} & GET manifest, icons & Valid JSON; icons 192/512 & Pass \\
+TC-UI-03 & \texttt{test\_\allowbreak{}service\_\allowbreak{}worker\_\allowbreak{}scope\_\allowbreak{}and\_\allowbreak{}no\_\allowbreak{}api\_\allowbreak{}caching} & GET /sw.js & Scope header; /api/ never cached & Pass \\
+TC-UI-04 & \texttt{test\_\allowbreak{}every\_\allowbreak{}translation\_\allowbreak{}key\_\allowbreak{}exists\_\allowbreak{}in\_\allowbreak{}both\_\allowbreak{}languages} & Compare EN/UR keys & Same 71 keys & Pass \\
+TC-UI-05 & \texttt{test\_\allowbreak{}every\_\allowbreak{}control\_\allowbreak{}has\_\allowbreak{}an\_\allowbreak{}accessible\_\allowbreak{}name} & Parse index.html & Each control labelled & Pass \\
+TC-UI-06 & \texttt{test\_\allowbreak{}about\_\allowbreak{}panel\_\allowbreak{}uses\_\allowbreak{}only\_\allowbreak{}the\_\allowbreak{}report\_\allowbreak{}metrics} & Read About panel & Only report values & Pass \\
+TC-UI-07 & \texttt{test\_\allowbreak{}live\_\allowbreak{}quality\_\allowbreak{}estimate\_\allowbreak{}matches\_\allowbreak{}the\_\allowbreak{}server\_\allowbreak{}measure} & Same images in JS and quality.py & Same values and thresholds & Pass \\
+TC-UI-08 & \texttt{test\_\allowbreak{}crop\_\allowbreak{}region\_\allowbreak{}stays\_\allowbreak{}inside\_\allowbreak{}the\_\allowbreak{}image} & Zoom/centre grid & Region inside image & Pass \\
+TC-UI-09 & \texttt{test\_\allowbreak{}client\_\allowbreak{}pdf\_\allowbreak{}report\_\allowbreak{}is\_\allowbreak{}a\_\allowbreak{}valid\_\allowbreak{}pdf} & Build PDF in Node & pypdf opens it; text present & Pass \\
+TC-UI-10 & \texttt{test\_\allowbreak{}lesion\_\allowbreak{}comparison\_\allowbreak{}and\_\allowbreak{}grouping} & Two scans of one lesion & Grouped; P(SCC) change & Pass \\
+TC-UI-11 & \texttt{test\_\allowbreak{}screen\_\allowbreak{}returns\_\allowbreak{}enhanced\_\allowbreak{}image\_\allowbreak{}but\_\allowbreak{}never\_\allowbreak{}stores\_\allowbreak{}images} & POST /api/screen, GET report & Enhanced image returned; not stored & Pass \\
+\end{longtable}
+
+\textbf{Manual live checks (15 Oct 2026):} held-out ACK → HIGH; NEV → LOW; SCC → HIGH; blurred → RETAKE; text file → 415 (6.12).
+

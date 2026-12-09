@@ -1,0 +1,11 @@
+group,images,scc_images,scc_recall
+Sex = FEMALE,151,21,0.23809523809523808
+Sex = MALE,157,18,0.6111111111111112
+Sex = not recorded,152,0,
+Fitzpatrick = 1.0,31,1,0.0
+Fitzpatrick = 2.0,199,24,0.4166666666666667
+Fitzpatrick = 3.0,65,13,0.46153846153846156
+Fitzpatrick = 4.0,11,0,
+Fitzpatrick = 5.0,1,1,0.0
+Fitzpatrick = 6.0,1,0,
+Fitzpatrick = not recorded,152,0,

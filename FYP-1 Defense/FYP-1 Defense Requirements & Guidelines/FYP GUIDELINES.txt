@@ -1,0 +1,72 @@
+Final Year Project (FYP) – Important Announcement
+
+Dear
+Final Year Project Students,
+
+The Final Year Project (FYP) process has been revamped by the School of Computing to align with the evolving landscape of computing. The revised process incorporates the latest tools, emerging technologies, and contemporary coding and development trends to ensure that your FYP experience reflects current industry and academic practices. To help you clearly understand the revised process and the expectations associated with your FYP, a Reference Document has been prepared and attached to this announcement. All students are required to carefully review this document before finalizing and registering their
+projects.
+
+Emphasis on Complex Computing Problems
+
+One of the key additions to the revamped FYP process is the explicit incorporation of the concept of a Complex Computing Problem. The reference document provides detailed guidelines regarding what constitutes a complex computing problem and
+how your project should address the relevant characteristics. Therefore, students are required to define and structure their proposed FYP in accordance with the guidelines provided in the reference document. Please make sure that your project idea, problem statement, scope, and proposed solution are aligned with these requirements before proceeding with registration.
+
+FYP Orientation –21 August 2026
+
+An FYP Process Orientation Session will be conducted on:
+
+Date: Friday, 21 August 2026
+Venue: TBD
+Time: TBD
+
+The orientation will provide further guidance regarding the revamped FYP process, expectations, and registration procedure.
+
+FYP Registration Window
+
+The FYP registration process will open immediately after the orientation on 21 August 2026 and will remain open for a strictly limited period:
+
+Registration Window:
+21–23 August 2026
+
+Students are strongly advised to expedite the process of finalizing their project ideas in accordance with the attached reference document so that they can complete their registration within the designated window. Please note that registration
+must be completed within the specified period. Several subsequent processes, including the arrangements and scheduling for the proposal defense, are dependent on the completion of registration. Therefore, delays in registration may affect your progression through the subsequent FYP stages.
+
+Proposal Defense – 28 August 2026
+
+The FYP Proposal Defense is scheduled for:
+
+Date: Friday, 28 August 2026
+Time: TBD
+
+Please treat the above dates and registration deadline as important and plan accordingly.
+
+Thank you,
+
+Postponement of FYP-1 proposal defense, Distribution of weights, PoC in FYP Proposal Defense
+
+The FYP-1 proposal defense will be conducted on Friday of 4th week (11th September).
+
+The PoC (Proof of Concept) is being evaluated at the time of proposal defense. PoC is a high-fidelity functional prototype. It is an interactive highly detailed model that closely mirrors the visual design and behavior of a finished product. In other words, it is a skeleton of the finished product without actual implementation of the functionality behind the interface.
+
+Following is the tentative weight distribution of grade in different assessments:
+- FYP-1 Proposal Defense: 30%
+- FYP-1 Mid Supervisory Evaluation: 20%
+       -- Supervisor's evaluation of FYP-1 mid report and implementation of at least one core use-case
+- FYP-1 Final Evaluation: 50%
+
+A group whose FYP proposal defense is not cleared will appear for redefense in the 6th week (after first sessional exams). There will be some penalty of marks on clearing the proposal defense on the second attempt.
+ 
+
+Regards
+FYP Committee
+
+Dear Students
+
+Please follow the following slide structure to prepare for your proposal defense presentation. given or attched proposal.png
+
+Dear Students,
+
+Please find the draft FYP Handbook 2026 attached. We will release the final version of the handbook in a few days.
+
+Please thoroughly go through the handbook (especially, see the requirements and evaluation criteria related to proposal and its defense). If you notice any discrepancies in the draft, please notify the FYP Committee.
+

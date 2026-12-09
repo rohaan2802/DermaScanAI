@@ -1,0 +1,33 @@
+# regenerable
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+*.db
+*.log
+*.aux
+*.out
+*.toc
+*.lof
+*.lot
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+test-results.xml
+Thumbs.db
+desktop.ini
+
+# over 100 MB or build output: upload as whole files to a GitHub Release instead
+**/backend/weights/*.onnx
+**/backend/weights/*.pt
+**/backend/weights/*.npz
+**/model_cache/
+**/colab_outputs/
+**/_internal/
+**/.demo-deps/
+*.bundle
+*.tar
+**/DermaScanAI-model.zip
+**/DermaScanAI__Defense_Prototype/DermaScanAI.exe

@@ -1,0 +1,108 @@
+\chapter{Detailed Requirements}\label{appendix-b-detailed-requirements}
+
+\section{Use Case Specifications}\label{b.1-use-case-specifications}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1100}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1200}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.0900}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.3100}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1400}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.0800}}@{}}
+\caption{Use case specifications}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+UC
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Actor
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Pre-condition
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Main flow
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Alternatives
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Post-condition
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Requirements
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Use case specifications (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+UC
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Actor
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Pre-condition
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Main flow
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Alternatives
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Post-condition
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Requirements
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+UC-01 Capture/upload photo & Patient/GP & App open & 1. Tap the camera/upload button. 2. Take or pick a photo. 3. The preview is shown. & Not an image → 415; \textgreater{} 10 MB → 413 & Photo ready for checking & FR-01 \\
+UC-02 Check photo quality & Patient/GP (included by UC-03) & Photo selected & 1. System measures sharpness, brightness and size. 2. Shows PASS/WARN/FAIL per check with advice. & FAIL → Run is blocked until a new photo is taken & Quality verdict shown & FR-02, FR-03 \\
+UC-03 Run screening & Patient/GP & Photo selected & See 4.3 & See 4.3 & Report id returned & FR-03..FR-11 \\
+UC-04 Enter patient details & Patient/GP (extends UC-03) & Form open & 1. Enter any of age, sex, site, skin type, symptoms, history. 2. System validates. & Out-of-range value → 422 naming the field & Details accepted; missing fields listed & FR-06, FR-13 \\
+UC-05 View explanation & Patient/GP (extends UC-03) & Screening done & 1. Open the heat map tab. 2. System shows the Grad-CAM overlay for SCC with the caption ``where the model looked''. & -- & Overlay shown & FR-08 \\
+UC-06 View/delete history & Patient/GP & -- & 1. Open history (the app lists date, level and id). 2. Open a report by id. 3. Optionally delete it. At Mid-1, steps 2--3 use the API (\texttt{GET}/\texttt{DELETE\ /\allowbreak{}api/\allowbreak{}reports/\allowbreak{}\{id\}}); buttons in the UI are a Final-1 item. & Unknown id → 404 & Report shown or deleted & FR-12 \\
+UC-07 Run experiment & Researcher & Dataset downloaded & 1. Run an \texttt{ml/\allowbreak{}} script. 2. Script builds patient-level folds, runs the comparison and writes JSON/CSV/figures. & Missing data path → error naming \texttt{DERMASCAN\_\allowbreak{}BASE} & Results in \texttt{ml/\allowbreak{}results/\allowbreak{}} & NFR-A1, NFR-A2 \\
+UC-08 Deploy new version & Developer, GitHub Actions & PR approved & 1. Merge into \texttt{main}. 2. CI runs lint, tests, Docker smoke test. 3. Render deploys. 4. \texttt{/\allowbreak{}api/\allowbreak{}health} shows the model. & CI fails → no deploy & New version live & FR-14, NFR-M1 \\
+\end{longtable}
+
+\section{Requirement Attributes}\label{b.2-requirement-attributes}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1800}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3200}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\caption{Requirement attributes}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Source
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Rationale
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Verification
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Requirement attributes (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Source
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Rationale
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Verification
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+FR-01..03 & Defense POC lessons; BMJ review (unevaluable photos) & Bad photos must not be scored & Test (TC-Q, TC-API-03/04/07) \\
+FR-04..05 & Our enhancement study (6.6) & Training and inference must match & Test (TC-E) \\
+FR-06, FR-13 & PAD-UFES-20 metadata; shortcut finding (6.8) & Validated, explicit ``unknown'' & Test (TC-M, TC-API-05) \\
+FR-07..10 & Panel comments A1, A6 & Exact, recall-first output & Test (TC-R, TC-API-02) \\
+FR-11, NFR-S4 & Panel comment A5 & Never a diagnosis & Test (TC-API-02) + review \\
+FR-12, NFR-S2/S3 & Privacy & Store nothing identifying & Test (TC-API-02/08) + code review \\
+FR-14 & Operations & Know which model is live & Test (TC-API-01, TC-DEMO-01) \\
+NFR-A1/A2 & Safety, literature baselines & Measurable model targets & CV analysis (6.9, 6.10) \\
+NFR-P1/P2, NFR-U1 & Phone use, free hosting & Usable speed and layout & Planned measurements (7.8) \\
+\end{longtable}
+

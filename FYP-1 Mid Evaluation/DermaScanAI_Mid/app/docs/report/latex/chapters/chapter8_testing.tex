@@ -1,0 +1,181 @@
+\chapter{Testing and Early Validation}\label{chapter-7-testing-and-early-validation}
+
+\section{Testing Strategy}\label{testing-strategy}
+
+We test the pure modules in isolation, the API end to end, and the model statistically. Everything that can be automated runs in CI on every push and pull request; model validation is run by the \texttt{ml/\allowbreak{}} scripts and the Colab notebook and its outputs are versioned in \texttt{ml/\allowbreak{}results/\allowbreak{}}.
+
+\section{Test Levels and Techniques}\label{test-levels-and-techniques}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Unit tests} for quality, enhancement, referral and metadata (equivalence classes and boundaries, e.g.~SCC exactly above the threshold, quality WARN).
+\item
+  \textbf{API tests} with FastAPI's TestClient: the full screening flow plus the error paths (415, 413, 422, 404, RETAKE).
+\item
+  \textbf{Model tests:} ONNX vs.~PyTorch equivalence (\texttt{test\_\allowbreak{}onnx}), and demo mode without weights (\texttt{test\_\allowbreak{}demo\_\allowbreak{}mode}).
+\item
+  \textbf{Model validation:} patient-level 5-fold CV with balanced accuracy, SCC recall, SCC AUC and the confusion matrix.
+\item
+  \textbf{Deployment smoke test:} CI builds the Docker image, starts it and calls \texttt{/\allowbreak{}api/\allowbreak{}health}.
+\end{enumerate}
+
+\section{Test Cases}\label{test-cases}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1515}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3838}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3636}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1010}}@{}}
+\caption{Test cases}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Test
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Expected
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Result
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Test cases (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Test
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Expected
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Result
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+TC-Q-01..05 & Sharp photo; blur σ=12; brightness ×0.1; all-white; 100×100 & PASS/WARN; FAIL with advice; exposure FAIL; exposure FAIL; resolution FAIL & Pass \\
+TC-E-01 (×14) & Every technique & same shape, uint8 & Pass \\
+TC-E-02 / 03 & Red cast + Shades-of-Gray / unknown technique & spread reduced / ValueError & Pass \\
+TC-R-01..06 & FAIL; confident NEV; SCC 0.25 not top; ACK top; top 0.35; WARN & RETAKE; LOW; HIGH; HIGH; UNCERTAIN; never LOW & Pass \\
+TC-M-01..03 & Missing fields; age 200; risk flags & listed; rejected; flags given & Pass \\
+TC-API-01..08 & health; full flow; blurred; text file; age −5; enhance; \textgreater{} 10 MB; list + unknown id & 200; valid report; RETAKE; 415; 422; 200/400; 413; 200/404 & Pass \\
+TC-ONNX-01 & ONNX vs.~PyTorch on the same image & same probabilities & Pass \\
+TC-DEMO-01 & No weights & \texttt{trained:false}, \texttt{MODEL\_\allowbreak{}NOT\_\allowbreak{}LOADED}, no probabilities & Pass \\
+\end{longtable}
+
+The full list with the matching pytest function for each case is in Appendix C.
+
+\section{Test Results}\label{test-results}
+
+\texttt{pytest\ -q} on 16 Oct 2026, and again on 20 Oct 2026 after merging \texttt{umer/\allowbreak{}frontend} and \texttt{saif/\allowbreak{}research}: \textbf{43 passed} (30 test functions, 43 cases with parametrisation), \texttt{ruff\ check} clean. The newest cases (TC-API-07 upload over 10 MB, TC-API-08 report list and unknown id, and three frontend smoke tests in \texttt{test\_\allowbreak{}frontend.\allowbreak{}py}) were added in this revision; the other 38 also ran in GitHub Actions while the repository was reachable. The web UI was also checked in a headless browser at widths from 320 to 1920 px, portrait and landscape, in the light and dark themes: no horizontal scrolling, touch targets of at least 44 px, no console errors, and the same results as the live API for the three demo photos.
+
+\textbf{Interface upgrade (20 Oct 2026).} After the new interface was added, \texttt{pytest\ -q} gives \textbf{54 passed} (the 43 above plus 11 in \texttt{test\_\allowbreak{}frontend\_\allowbreak{}upgrade.\allowbreak{}py}) and \texttt{ruff\ check} is clean. The new tests check that every script is served and every element id it uses exists, the manifest and icons, that the service worker never caches \texttt{/\allowbreak{}api/}, that English and Urdu have the same keys, that every control has an accessible name, that the About panel shows only metrics from this report, that the in-browser quality hints give the same numbers as \texttt{quality.\allowbreak{}py} with the same thresholds, the crop geometry, that the PDF made in the browser is valid, the lesion comparison, and that the enhanced image is returned but never stored. A scripted browser run (\texttt{backend/\allowbreak{}tools/\allowbreak{}ui\_\allowbreak{}smoke.\allowbreak{}py}, Playwright with headless Chrome and a fake camera, against the local server) passed \textbf{38 of 38} checks at 1366 px and 390 px: camera start, hints, switch, capture, retake and use; crop; body map by click, list and keyboard; demo photos 02 and 07 give HIGH and 08 gives LOW, as on the live API; the heat-map slider, PDF download, copy; comparing two scans and keeping them after a reload; About, Urdu, larger text, dark theme and keyboard-only use; the offline shell; no horizontal scroll on the phone; and the fallback to file upload both when camera permission is refused and when the page is opened over plain http. Screenshots are in \texttt{docs/\allowbreak{}demo/\allowbreak{}ui\_\allowbreak{}screenshots/} (Figures~\ref{fig:ui-result} and~\ref{fig:ui-camera}). Not yet done: the same checks on real phones, and on the deployed site, because this interface has not been deployed yet.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/UI-01_result_desktop_mobile.png}
+\caption{Upgraded interface: result with original and enhanced photo (1366 px, left) and body-site picker on a phone (390 px, right).}\label{fig:ui-result}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/UI-02_camera_crop_fallback.png}
+\caption{Live camera with light and focus hints (phone), crop and zoom (desktop), and the fallback to file upload after camera permission is refused (phone).}\label{fig:ui-camera}
+\end{figure}
+
+\section{Acceptance Testing / Validation}\label{acceptance-testing-validation}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{NFR-A1 (safety):} the referral rule sends 97.4\% of SCC to HIGH/UNCERTAIN on patient-level CV (target ≥ 0.90) (6.9).
+\item
+  \textbf{NFR-Q1 (quality gate):} rejects 100\% of σ=4 blurred copies and 0\% of real photos (6.3).
+\item
+  \textbf{Model:} fine-tuned balanced accuracy 0.680, SCC AUC 0.797 out-of-fold (6.10); NFR-A2 (≥ 0.72) is met only with metadata (0.725), so it stays open for the image-only path.
+\item
+  \textbf{Live acceptance:} AC-1 to AC-3 (4.6) checked on the live app on 15 Oct 2026 (6.12).
+\end{itemize}
+
+\section{Edge and Failure Cases}\label{edge-and-failure-cases}
+
+Blurred, dark, over-exposed and tiny photos (RETAKE); non-image and oversized files (415/413); invalid patient fields (422); unknown report id (404); missing model files (demo mode, never a guessed result); low-confidence predictions (UNCERTAIN, never LOW).
+
+\textbf{Demo image set (20 Oct 2026).} \texttt{demo\_\allowbreak{}images/} holds 21 photos for the live demo, listed in \texttt{demo\_\allowbreak{}images/\allowbreak{}DEMO\_\allowbreak{}IMAGES\_\allowbreak{}INDEX.\allowbreak{}pdf}. Images 01--16 are unmodified PAD-UFES-20 photos from fold 0, which the live model never saw in training. Images 17--20 are degraded copies of image 02 made with OpenCV (blur, darkening, over-exposure, down-scaling). Image 21 is a coffee-cup photo from the scikit-image sample data, used as a non-skin input. Every image was run through \texttt{POST /api/screen} on the local app with the same \texttt{model.\allowbreak{}onnx}. Table~\ref{tab:demo-set} shows the outcome; ``Expected'' is the clinically correct behaviour, not the model's.
+
+\begin{longtable}[]{@{}p{0.5cm}p{5.2cm}p{2.4cm}p{4.3cm}p{0.9cm}@{}}
+\caption{Demo image set: expected and actual app output (local run, 20 Oct 2026)}\label{tab:demo-set}\tabularnewline
+\toprule
+No. & Image (true label, case) & Expected & Actual output & Match \\
+\midrule
+\endfirsthead
+\caption[]{Demo image set (continued)}\tabularnewline
+\toprule
+No. & Image (true label, case) & Expected & Actual output & Match \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+01 & \texttt{SCC\_\allowbreak{}clear\_\allowbreak{}high\_\allowbreak{}fold0\_\allowbreak{}PAT\_\allowbreak{}360\_\allowbreak{}742\_\allowbreak{}782} & HIGH & HIGH, top SCC 0.93, P(SCC) 0.93 & Yes \\
+02 & \texttt{SCC\_\allowbreak{}correct\_\allowbreak{}referred\_\allowbreak{}fold0\_\allowbreak{}PAT\_\allowbreak{}882\_\allowbreak{}1677\_\allowbreak{}789} & HIGH & HIGH, top SCC 0.64, P(SCC) 0.64 & Yes \\
+03 & \texttt{SCC\_\allowbreak{}misclassified\_\allowbreak{}as\_\allowbreak{}BCC\_\allowbreak{}still\_\allowbreak{}referred\_\allowbreak{}fold0\_\allowbreak{}PAT\_\allowbreak{}770\_\allowbreak{}1451\_\allowbreak{}136} & HIGH (cancer) & HIGH, top BCC 0.94, P(SCC) 0.01 & Yes \\
+04 & \texttt{SCC\_\allowbreak{}misclassified\_\allowbreak{}as\_\allowbreak{}ACK\_\allowbreak{}still\_\allowbreak{}referred\_\allowbreak{}fold0\_\allowbreak{}PAT\_\allowbreak{}974\_\allowbreak{}1842\_\allowbreak{}574} & HIGH (cancer) & HIGH, top ACK 0.84, P(SCC) 0.04 & Yes \\
+05 & \texttt{SCC\_\allowbreak{}borderline\_\allowbreak{}threshold\_\allowbreak{}fold0\_\allowbreak{}PAT\_\allowbreak{}664\_\allowbreak{}1263\_\allowbreak{}781} & HIGH & HIGH, top BCC 0.52, P(SCC) 0.36 & Yes \\
+06 & \texttt{BCC\_\allowbreak{}correct\_\allowbreak{}fold0\_\allowbreak{}PAT\_\allowbreak{}760\_\allowbreak{}1456\_\allowbreak{}878} & HIGH & HIGH, top BCC 0.94, P(SCC) 0.01 & Yes \\
+07 & \texttt{ACK\_\allowbreak{}correct\_\allowbreak{}fold0\_\allowbreak{}PAT\_\allowbreak{}359\_\allowbreak{}4450\_\allowbreak{}86} & HIGH (SCC precursor) & HIGH, top ACK 0.94, P(SCC) 0.01 & Yes \\
+08 & \texttt{NEV\_\allowbreak{}clear\_\allowbreak{}low\_\allowbreak{}fold0\_\allowbreak{}PAT\_\allowbreak{}1603\_\allowbreak{}2704\_\allowbreak{}969} & LOW & LOW, top NEV 0.98, P(SCC) 0.00 & Yes \\
+09 & \texttt{NEV\_\allowbreak{}low\_\allowbreak{}fold0\_\allowbreak{}PAT\_\allowbreak{}1453\_\allowbreak{}1567\_\allowbreak{}250} & LOW & LOW, top NEV 0.91, P(SCC) 0.02 & Yes \\
+10 & \texttt{MEL\_\allowbreak{}correct\_\allowbreak{}fold0\_\allowbreak{}PAT\_\allowbreak{}233\_\allowbreak{}354\_\allowbreak{}828} & HIGH & HIGH, top MEL 0.96, P(SCC) 0.00 & Yes \\
+11 & \texttt{SEK\_\allowbreak{}clear\_\allowbreak{}low\_\allowbreak{}fold0\_\allowbreak{}PAT\_\allowbreak{}1653\_\allowbreak{}2916\_\allowbreak{}994} & LOW & LOW, top SEK 0.97, P(SCC) 0.00 & Yes \\
+12 & \texttt{SEK\_\allowbreak{}false\_\allowbreak{}positive\_\allowbreak{}high\_\allowbreak{}fold0\_\allowbreak{}PAT\_\allowbreak{}107\_\allowbreak{}160\_\allowbreak{}609} & LOW (benign) & HIGH, top ACK 0.51, P(SCC) 0.37 & No \\
+13 & \texttt{ACK\_\allowbreak{}borderline\_\allowbreak{}uncertain\_\allowbreak{}fold0\_\allowbreak{}PAT\_\allowbreak{}236\_\allowbreak{}361\_\allowbreak{}180} & HIGH (SCC precursor) & UNCERTAIN, top NEV 0.43, P(SCC) 0.16 & No \\
+14 & \texttt{BCC\_\allowbreak{}missed\_\allowbreak{}uncertain\_\allowbreak{}fold0\_\allowbreak{}PAT\_\allowbreak{}841\_\allowbreak{}1603\_\allowbreak{}667} & HIGH (cancer) & UNCERTAIN, top NEV 0.36, P(SCC) 0.02 & No \\
+15 & \texttt{NEV\_\allowbreak{}borderline\_\allowbreak{}quality\_\allowbreak{}warn\_\allowbreak{}fold0\_\allowbreak{}PAT\_\allowbreak{}1940\_\allowbreak{}3901\_\allowbreak{}900} & UNCERTAIN (borderline photo) & UNCERTAIN, top NEV 0.98, P(SCC) 0.01 & Yes \\
+16 & \texttt{NEV\_\allowbreak{}natural\_\allowbreak{}quality\_\allowbreak{}fail\_\allowbreak{}fold0\_\allowbreak{}PAT\_\allowbreak{}1588\_\allowbreak{}2629\_\allowbreak{}296} & RETAKE & RETAKE, resolution fail & Yes \\
+17 & \texttt{quality\_\allowbreak{}blurred\_\allowbreak{}from\_\allowbreak{}PAT\_\allowbreak{}882\_\allowbreak{}1677\_\allowbreak{}789} & RETAKE & RETAKE, sharpness fail & Yes \\
+18 & \texttt{quality\_\allowbreak{}too\_\allowbreak{}dark\_\allowbreak{}from\_\allowbreak{}PAT\_\allowbreak{}882\_\allowbreak{}1677\_\allowbreak{}789} & RETAKE & RETAKE, sharpness warn, exposure fail & Yes \\
+19 & \texttt{quality\_\allowbreak{}overexposed\_\allowbreak{}from\_\allowbreak{}PAT\_\allowbreak{}882\_\allowbreak{}1677\_\allowbreak{}789} & RETAKE & RETAKE, exposure fail & Yes \\
+20 & \texttt{quality\_\allowbreak{}too\_\allowbreak{}small\_\allowbreak{}from\_\allowbreak{}PAT\_\allowbreak{}882\_\allowbreak{}1677\_\allowbreak{}789} & RETAKE & RETAKE, resolution fail & Yes \\
+21 & \texttt{non\_\allowbreak{}skin\_\allowbreak{}coffee\_\allowbreak{}cup\_\allowbreak{}skimage} & Reject as not skin & UNCERTAIN, top NEV 0.49, P(SCC) 0.10 & No \\
+\end{longtable}
+
+The four mismatches are kept on purpose because they are real failure cases. Image 12 (seborrhoeic keratosis) is a false alarm. Images 13 (AK) and 14 (BCC) get UNCERTAIN instead of HIGH; the user is still told to see a doctor, but the referral is weaker than it should be. Image 21 shows that the app has no skin detector: a coffee cup passes the quality gate and gets UNCERTAIN. A skin / not-skin check is added to the plan (Chapter 9, M1).
+
+\textbf{All of fold 0.} We ran the same local path on all 460 fold-0 photos. No SCC, BCC or MEL photo was given LOW: 217 of 218 were HIGH and one BCC was UNCERTAIN. All 39 SCC photos were HIGH. Of the 242 benign or precursor photos, 143 of 146 AK and 1 of 47 SEK were HIGH; no NEV was HIGH. One NEV photo failed the quality gate (too small).
+
+
+\section{Defects and Corrective Actions}\label{defects-and-corrective-actions}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Grad-CAM crashed} with ``output modified by an inplace operation'' when we used a full backward hook on the last conv layer. EfficientNet uses in-place activations. We fixed it by hooking the tensor that enters global pooling. This also makes it work for every timm CNN, not just one architecture.
+\item
+  \textbf{MobileNetV3's ``last Conv2d'' is after pooling} (1×1 spatial), which gives a flat heat map. The same fix solved it.
+\item
+  \textbf{Quality thresholds from the POC were wrong} after we resized to 256 px. We recalibrated them on data (6.3).
+\item
+  \textbf{Some real PAD photos are tiny:} the smallest side is 147 px, and 0.65\% of photos are under 224 px. These are now rejected with ``move closer'' advice instead of being scored badly.
+\item
+  \textbf{Optimistic first Colab run:} it kept the best epoch measured on the test fold. We changed the notebook to keep the last epoch and report the fixed run (6.10).
+\item
+  \textbf{PyTorch did not fit the free server:} moved inference to ONNX Runtime with an analytic Grad-CAM, verified by TC-ONNX-01.
+\end{itemize}
+
+\section{Current Validation Status (Still to Test)}\label{current-validation-status-still-to-test}
+
+\begin{itemize}
+\tightlist
+\item
+  Latency on the deployed service under load (NFR-P1) and quality-check timing (NFR-P2).
+\item
+  Manual usability on 3 phones (NFR-U1).
+\item
+  Tests of the fusion model once it is in the live path.
+\item
+  External validation on MRA-MIDAS / DDI (FYP-2).
+\end{itemize}
+

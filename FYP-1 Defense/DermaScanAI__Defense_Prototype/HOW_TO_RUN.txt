@@ -1,0 +1,53 @@
+DermaScanAI - Proof of Concept
+FYP-1 proposal defence, FAST School of Computing
+Team: Saifullah Imran, Umer Mahmood, Mohammad Rohaan  |  Supervisor: Dr. Labiba Fahad
+==============================================================================
+
+HOW TO RUN
+
+1. Extract the WHOLE zip to a folder (right-click the zip -> Extract All).
+   Do not run the app from inside the zip, and keep every file together:
+   the app needs the _internal, model_cache and samples_pad folders next to it.
+
+2. Double-click  DermaScanAI.exe
+
+3. Windows may show "Windows protected your PC", because the app is not
+   code-signed. Click "More info", then "Run anyway".
+
+4. The first start takes 10-30 seconds. Wait until the top-right corner reads
+   "Stand-in model ready".
+
+Needs: Windows 10 or 11, 64-bit. No internet, Python or installation needed.
+
+
+WHAT TO TRY
+
+1. In the sample menu, choose "Quality test: blurred photo" - it is rejected.
+2. Choose "SCC . 85 y . head and neck . biopsy", then Continue -> Continue ->
+   Run screening. The result is HIGH RISK, with a Grad-CAM heatmap.
+3. "Report history" in the sidebar lists every screening done.
+You can also use "Upload photo..." with your own photo of a skin lesion.
+
+
+WHAT IS REAL AND WHAT IS A STAND-IN
+
+Working now: photo quality gate, image enhancement, patient details form,
+referral rules (confidence gate and recall-first rule), Grad-CAM heatmap and
+de-identified report history.
+
+Stand-in: the classifier. It is a published HAM10000 model with no separate
+SCC class. It will be replaced by the project's own model, trained on
+PAD-UFES-20 images together with patient details.
+
+The sample photos are from the public PAD-UFES-20 dataset (Pacheco et al., 2020),
+obtained through the ISIC Archive.
+
+
+IMPORTANT
+
+This is a research prototype for an academic demonstration. It is screening
+support only - NOT a diagnosis and NOT a medical device. Anyone concerned
+about a skin lesion should see a doctor or dermatologist.
+
+Reports are saved only on this computer, in a "reports" folder next to the
+app. No names or contact details are collected.

@@ -1,0 +1,625 @@
+\chapter{Iteration 1: Design and Implementation}\label{chapter-6-iteration-1-design-and-implementation}
+
+\section{Iteration Objectives and Selected Use Cases / Features}\label{iteration-objectives-and-selected-features}
+
+\subsection{Iteration Objectives}
+
+Build the core screening module (M1--M8) end to end, run it live with CI/CD, and test the research choices behind it (enhancement, backbone, leakage, metadata) on patient-level folds.
+
+\subsection{Selected Use Cases / Features}
+
+Iteration 1 delivers the core use case UC-03 ``Run screening'' end to end, with UC-01/02 (photo + quality), UC-04 (patient details), UC-05 (Grad-CAM), UC-06 (history), UC-07 (experiments) and UC-08 (deployment). Design artefacts for these are in Chapter 5 and Appendix E.
+
+\subsection{Design}
+
+The module follows the design in Chapter 5 without changes: the layered architecture of Figure 5.1, the report record of Figure 5.2 and the screening activity of Figure 5.3. Each box in those diagrams is one Python module below, and the request path in \texttt{main.api\_screen} follows the activity diagram step by step.
+
+\section{Implementation: Reproducible Setup}\label{setup-reproducible}
+
+\textbf{Requirements:} Python 3.12 (the version used in CI and Docker), Git, about 1 GB free disk. No GPU is needed to run the app. On Python 3.14 the Windows setup script relaxes the \texttt{numpy\textless{}2.3} pin to \texttt{numpy\textgreater{}=2.3}, because the older NumPy has no wheels for 3.14. We checked this on a Windows PC with Python 3.14 on 15 Oct 2026: setup, start-up, the UI, \texttt{/\allowbreak{}api/\allowbreak{}health}, \texttt{/\allowbreak{}api/\allowbreak{}quality}, the 415 error and demo mode all worked (that PC had only \texttt{model.\allowbreak{}pt}, so it ran in demo mode).
+
+\textbf{Windows (PowerShell):}
+
+\begin{verbatim}
+cd DermaScanAI_Mid\app
+
+# venv + runtime packages (add -Dev for torch CPU, pytest, ruff)
+powershell -ExecutionPolicy Bypass -File scripts\setup_local.ps1
+
+# start the app, then open http://localhost:7860
+powershell -ExecutionPolicy Bypass -File scripts\run_local.ps1
+\end{verbatim}
+
+\textbf{Linux / macOS:}
+
+\begin{verbatim}
+cd backend
+python3.12 -m venv .venv && . .venv/bin/activate
+pip install -r requirements.txt     # runtime (no torch)
+
+# for the tests:
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+pip install -r requirements-dev.txt
+uvicorn app.main:app --port 7860    # http://localhost:7860
+pytest -q                           # 54 tests
+\end{verbatim}
+
+\textbf{One-click demo (Windows):} double-click \texttt{START\_\allowbreak{}DEMO.\allowbreak{}bat} in the \texttt{DermaScanAI\_\allowbreak{}Mid} folder or in \texttt{app\textbackslash{}}. On the first run it creates the virtual environment and installs the packages; it checks that the trained model files are present (and will not start in demo mode), starts the app on the first free port from 8000, waits until \texttt{/\allowbreak{}api/\allowbreak{}health} reports the trained model and opens the browser. Ctrl+C stops it.
+
+\textbf{Model files:} put \texttt{model.\allowbreak{}onnx} and \texttt{head.\allowbreak{}npz} in \texttt{backend/\allowbreak{}weights/\allowbreak{}} (from GitHub Release \texttt{models-v1}, or from the team's project folder). Without them the app starts in demo mode: quality and enhancement work, and screening returns \texttt{MODEL\_\allowbreak{}NOT\_\allowbreak{}LOADED} instead of a guess.
+
+\textbf{Docker:} \texttt{docker\ build\ -t\ dermascanai\ .\allowbreak{}\ \&\&\ docker\ run\ -p\ 7860:7860\ dermascanai} (the build downloads the model from the Release).
+
+\textbf{Research scripts:} \texttt{ml/\allowbreak{}01\_\allowbreak{}dataset.\allowbreak{}py} \ldots{} \texttt{ml/\allowbreak{}09\_\allowbreak{}export\_\allowbreak{}live\_\allowbreak{}model.\allowbreak{}py} read PAD-UFES-20 from a folder next to the project (set \texttt{DERMASCAN\_\allowbreak{}BASE} to change it). GPU training is \texttt{colab/\allowbreak{}DermaScanAI\_\allowbreak{}Colab\_\allowbreak{}Training\_\allowbreak{}FINAL.\allowbreak{}ipynb}.
+
+\subsection{Completed Features / Module}
+\begin{itemize}
+\tightlist
+\item Photo quality gate (sharpness, exposure, resolution) with retake advice.
+\item Shades-of-Gray enhancement, chosen from our 14-technique comparison.
+\item Fine-tuned ConvNeXt-Tiny classifier (six classes) served with ONNX Runtime.
+\item Grad-CAM heat map for the SCC class.
+\item Recall-first referral rule (RETAKE / HIGH / UNCERTAIN / LOW) with written reasons.
+\item Optional patient details with validation and risk flags.
+\item De-identified report history (SQLite).
+\item Responsive web interface and the REST API, deployed on Render, plus a one-click local launcher.
+\item Upgraded web interface (20 Oct 2026, local build, not yet deployed to Render): in-browser camera with front/back switch and live light/focus hints, crop and zoom, body-site picker, original vs enhanced view with a Grad-CAM strength slider, next-steps card, client-side PDF report, print, share and copy, scans kept on the device with lesion tracking and comparison, English/Urdu, larger text, light/dark theme, an About panel with the real metrics, and an installable offline shell (PWA).
+\end{itemize}
+
+\section{Technical Implementation Details (Main Files, Classes, Functions and Trade-offs)}\label{module-walkthrough-main-files-classes-functions-and-trade-offs}
+
+\textbf{\texttt{quality.\allowbreak{}py} -- photo quality gate (M1).} \texttt{check(img)} resizes to 256 px, then measures sharpness (variance of the Laplacian), mean brightness and the shortest side. Each gets PASS/WARN/FAIL from the \texttt{THRESH} table, and each non-PASS adds one advice line. \emph{Calibration:} on PAD-UFES-20 the FAIL blur threshold of 4.0 rejects 0\% of real photos and 100\% of copies blurred with σ=4 (\texttt{ml/\allowbreak{}03\_\allowbreak{}quality\_\allowbreak{}calibration.\allowbreak{}py}, \texttt{ml/\allowbreak{}results/\allowbreak{}quality\_\allowbreak{}calibration.\allowbreak{}json}). \emph{Trade-off:} simple global measures are fast (\textless{} 10 ms) and explainable but cannot see whether the lesion itself is in focus; a learned quality model needs labelled bad photos, which we do not have.
+
+\textbf{\texttt{enhance.\allowbreak{}py} -- enhancement (M2).} Fourteen techniques with one signature (\texttt{BGR\ uint8\ →\ BGR\ uint8}) in the \texttt{TECHNIQUES} dictionary; \texttt{apply(name,\allowbreak{}\ img)} raises \texttt{ValueError} for an unknown name. The live path uses \texttt{shades\_\allowbreak{}of\_\allowbreak{}gray(img,\allowbreak{}\ p=6)}: it estimates the light colour as the Minkowski p-norm of each channel and divides it out. \emph{Trade-off:} p=6 sits between Gray-World (p=1) and max-RGB (p=∞), so a few bright glare pixels do not dominate. The enhancement used in training must be the one used at inference, so the model file stores its enhancement name and \texttt{main.\allowbreak{}py} reads it from there.
+
+\textbf{\texttt{onnx\_\allowbreak{}model.\allowbreak{}py} -- classifier and Grad-CAM (M3).} \texttt{OnnxClassifier} runs the ConvNeXt-Tiny feature extractor (\texttt{model.\allowbreak{}onnx}) in ONNX Runtime and applies the head in NumPy (\texttt{head.\allowbreak{}npz}: average pool → LayerNorm → linear → softmax). \texttt{gradcam()} needs the gradient of the SCC logit with respect to the feature map. Because the head is only pooling, LayerNorm and a linear layer, we compute that gradient analytically (including the LayerNorm back-propagation), so no deep-learning framework is needed at run time. \texttt{backend/\allowbreak{}tools/\allowbreak{}export\_\allowbreak{}onnx.\allowbreak{}py} splits a PyTorch checkpoint into these two files, and \texttt{tests/\allowbreak{}test\_\allowbreak{}onnx.\allowbreak{}py} checks that ONNX and PyTorch give the same probabilities. \emph{Trade-off:} this only works for models whose head is pool + norm + linear, but it cut memory to about 300 MB so the app fits the 512 MB free server. \texttt{model.\allowbreak{}py} keeps the PyTorch \texttt{Classifier} (with hook-based Grad-CAM) for training, tests and export.
+
+\textbf{\texttt{referral.\allowbreak{}py} -- referral rule (M4).} \texttt{decide(probs,\allowbreak{}\ quality\_\allowbreak{}overall)} returns RETAKE when quality failed; HIGH when P(SCC) ≥ 0.20, P(SCC+BCC+MEL) ≥ 0.40 or the top class is ACK; otherwise UNCERTAIN when the top probability is \textless{} 0.50 or quality was WARN; otherwise LOW. Every level carries plain-language reasons. \emph{Trade-off:} the thresholds favour SCC recall over specificity (97.4\% of SCC referred, but 81\% of all images referred, 6.9), which is the right side to err on for a screening tool.
+
+\textbf{\texttt{reports.\allowbreak{}py} -- history (M6).} A small SQLite DAO: \texttt{save}, \texttt{list\_\allowbreak{}reports}, \texttt{get}, \texttt{delete}. The table has four columns; everything else is JSON in \texttt{body}. The id is 12 random hex characters. The image and heat map are never stored. \emph{Trade-off:} SQLite needs no server, but on Render's free plan \texttt{/\allowbreak{}tmp} is wiped on restart; a hosted database is planned for Final-1.
+
+\textbf{\texttt{metadata.\allowbreak{}py} -- patient details (M5).} \texttt{PatientInfo} is a pydantic model that rejects out-of-range values (age 0--120, Fitzpatrick 1--6, diameters 0--100 mm). \texttt{missing\_\allowbreak{}fields()} lists what was not given; \texttt{risk\_\allowbreak{}flags()} gives plain flags (age 60+, bleeding, growth, sun-exposed site, previous skin cancer). These flags are shown, not fed to the image model.
+
+\textbf{\texttt{main.\allowbreak{}py} -- API (M7).} \texttt{get\_\allowbreak{}classifier()} loads the model once and lazily: ONNX if \texttt{model.\allowbreak{}onnx} exists, else PyTorch if \texttt{model.\allowbreak{}pt} exists, else a demo stub. \texttt{api\_\allowbreak{}screen} runs decode → validate → quality → (stop on FAIL) → enhance → predict → referral → Grad-CAM → save. \texttt{\_\allowbreak{}decode} enforces the 10 MB limit (413) and readable images (415); bad patient JSON gives 422. \emph{Trade-off:} the model runs in the web process (simple to test and deploy) rather than in a separate model server (which scales better but costs a second service).
+
+\textbf{\texttt{frontend/} -- web interface (M8).} Plain HTML, CSS and JavaScript with no build step, split into six scripts loaded in order. \texttt{i18n.\allowbreak{}js} holds every label in English and Urdu (71 keys; a test checks both languages have the same keys). \texttt{camera.\allowbreak{}js}: the \texttt{Camera} class wraps \texttt{getUserMedia} (start, front/back switch, stop, capture to a JPEG); \texttt{cameraSupport()} checks for a secure origin (https or localhost) first and the API second, and when either is missing, or the user refuses permission, the page shows a message and falls back to the file chooser and the phone's own camera app. While the camera is live, \texttt{assess()} measures each frame at 256 px with the same Laplacian-variance and brightness measures and the same \texttt{THRESH} values as \texttt{quality.\allowbreak{}py}, and shows the result as hints; the server check still decides. \texttt{crop.\allowbreak{}js}: \texttt{Cropper} gives a square crop with drag, pinch, wheel and keyboard zoom, and exports a JPEG of at most 2048 px; if the user does not crop, the original file is sent unchanged. \texttt{store.\allowbreak{}js}: scans the user chooses to keep are stored only in the browser (IndexedDB, with a localStorage fallback), grouped by a lesion name, and any two scans of one lesion can be compared (level, top class, P(SCC) change). \texttt{pdf.\allowbreak{}js}: a small PDF 1.4 writer that builds the report on the device, with the photo, the levels, the probabilities and the disclaimer. \texttt{app.\allowbreak{}js} ties these together, adds the body map and the next-steps card (a map search for dermatologists, not a recommendation of any doctor). \texttt{sw.\allowbreak{}js} caches only the page shell and never \texttt{/\allowbreak{}api/}, so no result is ever served from cache. The backend gained two static routes (\texttt{/\allowbreak{}manifest.\allowbreak{}webmanifest}, \texttt{/\allowbreak{}sw.\allowbreak{}js}) and now returns the enhanced image for the side-by-side view; like the heat map, it is never stored. \emph{Trade-off:} no framework keeps the app small and easy to read, but it means more hand-written DOM code; the camera needs https, so on plain http over a local network only the file path works.
+
+\section{Algorithms and Technical Decisions}\label{algorithms-and-technical-decisions-summary}
+
+\begin{itemize}
+\tightlist
+\item
+  Patient-level 5-fold \texttt{StratifiedGroupKFold} everywhere, so no patient is in both train and test.
+\item
+  Metrics that do not hide SCC: balanced accuracy, SCC recall, SCC AUC, confusion matrix, 95\% patient-level bootstrap CIs.
+\item
+  Fine-tuning recipe (Colab T4): ConvNeXt-Tiny (ImageNet-22k), Shades-of-Gray, 224 px, 12 epochs, last epoch kept (no selection on the test fold).
+\item
+  Leak-free late fusion: image probabilities + only always-collected fields.
+\end{itemize}
+
+\textbf{Experiment protocol (6.5--6.9).} All numbers come from our scripts in \texttt{ml/\allowbreak{}}. The raw outputs are in \texttt{ml/\allowbreak{}results/\allowbreak{}*.\allowbreak{}json}.
+
+\textbf{Protocol:}
+- PAD-UFES-20, 2,298 images.
+- 5-fold \texttt{StratifiedGroupKFold} grouped by \textbf{patient}, so no patient appears in both train and test.
+- Frozen ImageNet backbone at 224 px, then a class-balanced logistic regression.
+- 95\% CIs come from a patient-level bootstrap (300 resamples).
+
+Sections 6.5--6.9 use this CPU-only frozen-feature protocol. It is \textbf{not} comparable to the published, fully fine-tuned 0.77--0.80. Section 6.10 reports the GPU fine-tuned model that now runs live.
+
+\section{Dataset Findings That Shaped the Design}\label{dataset-findings-that-shaped-the-design}
+
+\begin{itemize}
+\tightlist
+\item
+  SCC is only 192 of 2,298 images (8.4\%).
+\item
+  Biopsy proof is 100\% for BCC, MEL and SCC, but only 24\% for ACK and NEV and 6\% for SEK.
+\item
+  Fitzpatrick V--VI: 11 images.
+\item
+  1.67 images per patient, up to 10. This is why we split by patient: a random split put 55\% of test patients in training as well, and raised balanced accuracy from 0.530 to 0.549 with EfficientNet-B0 (\texttt{leakage.\allowbreak{}json}). The effect is small here, but it is real.
+\end{itemize}
+
+\section{Enhancement Comparison (14 Techniques, EfficientNet-B0)}\label{enhancement-comparison-14-techniques-efficientnet-b0}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2900}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1600}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1600}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.3900}}@{}}
+\caption{Enhancement comparison (14 techniques, EfficientNet-B0)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Technique
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Bal. acc
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+SCC AUC
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Verdict
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Enhancement comparison (14 techniques, EfficientNet-B0) (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Technique
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Bal. acc
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+SCC AUC
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Verdict
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+none & 0.520 & 0.669 & baseline \\
+\textbf{Shades-of-Gray (p=6)} & \textbf{0.530} & \textbf{0.700} & SCC-AUC Δ CI {[}0.003, 0.061{]}, significant \\
+SoG + CLAHE & 0.515 & 0.698 & no gain from adding CLAHE \\
+CLAHE & 0.516 & 0.696 & \\
+Gray-World & 0.526 & 0.694 & \\
+MSRCR & 0.519 & 0.686 & \\
+DullRazor & 0.485 & 0.677 & significantly worse \\
+Bilateral & 0.510 & 0.666 & \\
+Unsharp & 0.505 & 0.665 & \\
+Hist. eq. & 0.480 & 0.639 & significantly worse \\
+NLM & 0.478 & 0.621 & significantly worse \\
+\textbf{POC pipeline (SoG+CLAHE+NLM)} & 0.476 & 0.651 & \textbf{significantly worse than none} (Δ CI {[}−0.077, −0.009{]}) \\
+\end{longtable}
+
+\textbf{Why:}
+- Phone photos have a colour cast from the lighting. The cast metric fell from 19.9 to 3.7 with SoG.
+- Removing the cast helps; across techniques, the cast's correlation with SCC AUC is ρ = −0.61.
+- Contrast and sharpness boosts did \textbf{not} predict usefulness (ρ ≈ 0).
+- Denoising (NLM, bilateral) erases the scaly surface texture that tells SCC apart.
+- \textbf{Decision:} we removed NLM from our own POC and kept only Shades-of-Gray. It costs 1.8 ms per image.
+
+\begin{figure}
+\centering
+\includegraphics[width=0.8\textwidth,height=\textheight]{figures/enh_scc_auc.png}
+\caption{SCC AUC per enhancement technique (patient-level 5-fold CV, EfficientNet-B0 frozen features).}
+\end{figure}
+
+\section{Model Comparison (8 Backbones, Shades-of-Gray)}\label{model-comparison-8-backbones-shades-of-gray}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.2121}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1313}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1010}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1818}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1313}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1212}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1212}}@{}}
+\caption{Model comparison (8 backbones, Shades-of-Gray)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Backbone
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Params (M)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+CPU ms
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Bal. acc (±fold SD)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+SCC recall
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+SCC AUC
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Macro AUC
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Model comparison (8 backbones, Shades-of-Gray) (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Backbone
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Params (M)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+CPU ms
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Bal. acc (±fold SD)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+SCC recall
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+SCC AUC
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Macro AUC
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+MobileNetV3-L & 4.2 & 9 & 0.518 ±0.042 & 0.240 & 0.696 & 0.851 \\
+EfficientNet-B0 & 4.0 & 11 & 0.530 ±0.042 & 0.250 & 0.700 & 0.854 \\
+EfficientNet-B3 & 10.7 & 32 & 0.488 ±0.034 & 0.193 & 0.668 & 0.829 \\
+ResNet-50 & 23.5 & 29 & 0.477 ±0.027 & 0.188 & 0.686 & 0.824 \\
+DenseNet-121 & 7.0 & 104 & 0.528 ±0.038 & 0.286 & 0.708 & 0.843 \\
+\textbf{ConvNeXt-Tiny (IN-22k)} & 27.8 & 19 & \textbf{0.610 ±0.016} & 0.328 & \textbf{0.759} & 0.887 \\
+ViT-S/16 (IN-21k) & 21.7 & 28 & 0.599 ±0.034 & \textbf{0.333} & 0.749 & \textbf{0.889} \\
+Swin-T (IN-22k) & 27.5 & 32 & 0.541 ±0.032 & 0.219 & 0.695 & 0.868 \\
+\end{longtable}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{ConvNeXt-Tiny is best:} bal. acc 0.610, CI {[}0.577, 0.643{]}. It is significantly better than EfficientNet-B0 (Δ CI {[}0.037, 0.119{]}) and statistically tied with ViT-S (Δ CI {[}−0.047, 0.029{]}).
+\item
+  \textbf{Why:} the ImageNet-22k pretraining gives more general frozen features, and ConvNeXt's large 7×7 kernels capture lesion texture. Bigger is not automatically better: ResNet-50 and EfficientNet-B3 (ImageNet-1k only) were the worst.
+\item
+  Fine-tuning can change this ranking, so the Final-1 plan re-tests the strongest backbones on GPU.
+\item
+  \textbf{Confusion matrix (ConvNeXt):}
+
+  \begin{itemize}
+  \tightlist
+  \item
+    Of 192 SCC: 63 correct, 79 called BCC, 44 called ACK.
+  \item
+    Most SCC errors are therefore \emph{another cancer or its precursor}, and the referral rule still catches them (6.9).
+  \end{itemize}
+\end{itemize}
+
+\begin{figure}
+\centering
+\includegraphics[width=0.75\textwidth,height=\textheight]{figures/model_acc_vs_latency.png}
+\caption{Balanced accuracy vs.~CPU latency of the 8 backbones.}
+\end{figure}
+
+\section{New Finding: A Metadata Shortcut in PAD-UFES-20}\label{new-finding-a-metadata-shortcut-in-pad-ufes-20}
+
+Lifestyle metadata (smoking, Fitzpatrick type, diameter, \ldots) is missing for 61\% of ACK, 69\% of NEV and 80\% of SEK, but for \textbf{0\% of BCC/MEL/SCC}. The missing values came from an earlier data-collection phase. A model that sees ``is metadata missing?'' therefore learns ``not cancer''. That flag alone gives cancer recall 1.00.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.5050}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.2475}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.2475}}@{}}
+\caption{New finding: a metadata shortcut in PAD-UFES-20}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ConvNeXt + \ldots{}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Bal. acc
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+SCC AUC
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{New finding: a metadata shortcut in PAD-UFES-20 (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ConvNeXt + \ldots{}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Bal. acc
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+SCC AUC
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+image only & 0.610 & 0.759 \\
++ all metadata (as in the literature) & 0.707 & 0.824 \\
++ only always-collected fields (age, region, 6 symptoms) & 0.670 & 0.803 \\
+Complete-metadata subset: image only → + all metadata & 0.488 → 0.575 & 0.675 → 0.720 \\
+\end{longtable}
+
+\begin{itemize}
+\tightlist
+\item
+  Roughly 0.04 of the apparent fusion gain is the shortcut.
+\item
+  Real clinical information still helps: +0.06, CI {[}0.031, 0.082{]}.
+\item
+  Caveat: ``grew'' and ``changed'' are also UNK for about 400 rows, so a small residue of the shortcut may remain.
+\item
+  Published fusion results on PAD-UFES-20 should be read with this in mind. For Final-1, fusion will use only fields that the app collects for every user.
+\end{itemize}
+
+\section{Referral Rule (Recall-First, NFR-A1)}\label{referral-rule-recall-first-nfr-a1}
+
+On out-of-fold ConvNeXt probabilities, the rule was applied as it is implemented in code: SCC ≥ 0.20, cancer ≥ 0.40, confidence gate 0.50, and ACK → HIGH.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.2020}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1313}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1717}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1313}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1919}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1717}}@{}}
+\caption{Referral rule (recall-first, NFR-A1)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+SCC referred
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+All cancers referred
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+ACK referred
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Benign NEV/SEK given LOW
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+All images referred
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Referral rule (recall-first, NFR-A1) (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+SCC referred
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+All cancers referred
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+ACK referred
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Benign NEV/SEK given LOW
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+All images referred
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Image only & \textbf{97.4\%} & 95.4\% & 95.5\% & 73.1\% & 81.2\% \\
++ always-collected metadata & 98.4\% & 96.6\% & 96.2\% & 79.5\% & 80.6\% \\
+\end{longtable}
+
+\begin{itemize}
+\tightlist
+\item
+  The NFR-A1 target (SCC referral ≥ 0.90) is met.
+\item
+  The price is a high overall referral rate (81\%, because 82\% of the dataset is cancer or AK).
+\item
+  The full threshold grid is in \texttt{referral\_\allowbreak{}study.\allowbreak{}csv}.
+\item
+  These are dataset numbers, not clinical ones.
+\end{itemize}
+
+\section{GPU Fine-Tuning on Colab: The Live Model}\label{gpu-fine-tuning-on-colab-the-live-model}
+
+After the CPU experiments we fine-tuned ConvNeXt-Tiny end to end on a Colab T4 (Shades-of-Gray, 12 epochs, 5 patient-level folds, about 6 min per fold, last epoch kept).
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2673}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1881}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2970}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2475}}@{}}
+\caption{Fine-tuned ConvNeXt-Tiny: out-of-fold results}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Out-of-fold (2298 images)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Mid-1 frozen
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Fine-tuned
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Fine-tuned + metadata*
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Fine-tuned ConvNeXt-Tiny: out-of-fold results (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Out-of-fold (2298 images)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Mid-1 frozen
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Fine-tuned
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Fine-tuned + metadata*
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Balanced accuracy & 0.610 ±0.016 & \textbf{0.680} (folds: 0.676 ±0.044) & 0.725 \\
+SCC recall & 0.328 & 0.349 & 0.500 \\
+SCC AUC & 0.759 & \textbf{0.797} (folds: 0.800 ±0.034) & 0.821 \\
+Macro AUC & 0.887 & 0.917 & 0.938 \\
+Cancer recall & 0.803 & 0.849 & 0.891 \\
+\end{longtable}
+
+*only fields the app asks for (age, gender, region, 6 symptoms), so the missing-data shortcut from 6.8 is not used. One caveat: gender is missing for 35\% of rows (all benign/ACK) and is encoded as male vs.~not male, so a small part of the shortcut may remain; in Final-1 the app will ask gender every time or the field will be dropped.
+
+\textbf{Per-class results of the fine-tuned model.} We recomputed both confusion matrices from the saved out-of-fold predictions (\texttt{ml/\allowbreak{}results/\allowbreak{}colab\_\allowbreak{}final1\_\allowbreak{}fixed/\allowbreak{}oof\_\allowbreak{}image\_\allowbreak{}probs.\allowbreak{}npy} and \texttt{oof\_\allowbreak{}fusion\_\allowbreak{}probs.\allowbreak{}npy}, top class vs.~the labels in \texttt{data/\allowbreak{}meta\_\allowbreak{}folds.\allowbreak{}csv}) with \texttt{ml/\allowbreak{}10\_\allowbreak{}confusion\_\allowbreak{}from\_\allowbreak{}oof.\allowbreak{}py}; they match the matrices logged in \texttt{ml/\allowbreak{}results/\allowbreak{}colab\_\allowbreak{}final1\_\allowbreak{}fixed/\allowbreak{}metrics.\allowbreak{}json}. Rows are the true class, columns the predicted class.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.2200}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.0900}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.0900}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.0900}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1100}}@{}}
+\caption{Fine-tuned model: confusion matrix, image only (out-of-fold)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Image only (true ↓ / predicted →)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+ACK
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+BCC
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+MEL
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+NEV
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+SCC
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+SEK
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Recall
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Precision
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Fine-tuned model: confusion matrix, image only (out-of-fold) (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Image only (true ↓ / predicted →)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+ACK
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+BCC
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+MEL
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+NEV
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+SCC
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+SEK
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Recall
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Precision
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+ACK (730) & \textbf{567} & 69 & 0 & 5 & 65 & 24 & 0.777 & 0.812 \\
+BCC (845) & 79 & \textbf{640} & 1 & 15 & 103 & 7 & 0.757 & 0.793 \\
+MEL (52) & 1 & 1 & \textbf{34} & 9 & 0 & 7 & 0.654 & 0.708 \\
+NEV (244) & 2 & 15 & 4 & \textbf{184} & 2 & 37 & 0.754 & 0.773 \\
+SCC (192) & 41 & 78 & 1 & 3 & \textbf{67} & 2 & 0.349 & 0.275 \\
+SEK (235) & 8 & 4 & 8 & 22 & 7 & \textbf{186} & 0.791 & 0.707 \\
+\end{longtable}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.2200}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.0900}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.0900}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.0900}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1100}}@{}}
+\caption{Fine-tuned model: confusion matrix, image + metadata (out-of-fold)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
++ metadata* (true ↓ / predicted →)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+ACK
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+BCC
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+MEL
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+NEV
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+SCC
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+SEK
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Recall
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Precision
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Fine-tuned model: confusion matrix, image + metadata (out-of-fold) (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
++ metadata* (true ↓ / predicted →)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+ACK
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+BCC
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+MEL
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+NEV
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+SCC
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+SEK
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Recall
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Precision
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+ACK (730) & \textbf{575} & 39 & 2 & 2 & 89 & 23 & 0.788 & 0.870 \\
+BCC (845) & 47 & \textbf{583} & 3 & 16 & 188 & 8 & 0.690 & 0.842 \\
+MEL (52) & 1 & 0 & \textbf{39} & 6 & 1 & 5 & 0.750 & 0.527 \\
+NEV (244) & 1 & 8 & 20 & \textbf{196} & 2 & 17 & 0.803 & 0.817 \\
+SCC (192) & 30 & 60 & 0 & 2 & \textbf{96} & 4 & 0.500 & 0.252 \\
+SEK (235) & 7 & 2 & 10 & 18 & 5 & \textbf{193} & 0.821 & 0.772 \\
+\end{longtable}
+
+\begin{itemize}
+\tightlist
+\item
+  Fine-tuning gives +0.07 balanced accuracy and +0.04 SCC AUC over the frozen model.
+\item
+  SCC is still the hard class: only 67 of 192 SCC are the top prediction (78 go to BCC, 41 to ACK). The AUC is much better than this, so in Final-1 the referral will use a tuned SCC threshold instead of the top class.
+\item
+  Clinical information lifts SCC recall to 0.50. Most of its new mistakes are BCC called SCC, which still ends in a referral.
+\item
+  Results change a lot between folds (0.64 to 0.73) because each fold has only about 38 SCC images.
+\item
+  \textbf{Lesson learned:} our first Colab run trained 20 epochs and kept the best epoch measured on the test fold itself. It looked better (0.705) but that number was optimistic, and its SCC AUC was actually lower (0.754) because longer training over-fitted. We fixed the notebook and report the fixed run above. Both runs are in \texttt{ml/\allowbreak{}results/\allowbreak{}colab\_\allowbreak{}final1/\allowbreak{}} and \texttt{ml/\allowbreak{}results/\allowbreak{}colab\_\allowbreak{}final1\_\allowbreak{}fixed/\allowbreak{}}.
+\end{itemize}
+
+\textbf{Live model.} The app runs this fine-tuned ConvNeXt-Tiny, exported from the run trained on folds 1--4 (fold 0 held out), converted to ONNX and published as Release \texttt{models-v1}. The demo images in \texttt{demo\_\allowbreak{}images/\allowbreak{}} are fold-0 images, so the live model never saw them in training. The earlier frozen ConvNeXt + linear head (fold-0 balanced accuracy 0.600, \texttt{ml/\allowbreak{}results/\allowbreak{}live\_\allowbreak{}model.\allowbreak{}json}) was the first live model and is kept only as a baseline.
+
+\section{Tools, Frameworks and Technologies}\label{tools-frameworks-and-technologies}
+
+Python 3.12; FastAPI, pydantic, uvicorn; OpenCV, NumPy; ONNX Runtime (live inference); PyTorch + timm (training and export); scikit-learn (frozen-feature baselines); SQLite; HTML/CSS/JavaScript; pytest, ruff; Docker; GitHub Actions; Render; Google Colab (T4 GPU); draw.io. Versions and licences are in 8.8.
+
+\section{Demonstration Evidence}\label{demonstration-evidence}
+
+Live app: \textbf{https://dermascanai-heea.onrender.com} (checked on 15 Oct 2026, 23:40 PKT, and again on 20 Oct 2026, 03:00 PKT, with the same health response). \texttt{/\allowbreak{}api/\allowbreak{}health} returned model \texttt{convnext\_\allowbreak{}tiny}, \texttt{trained:\ true}, mode \texttt{screening}, enhancement \texttt{shades\_\allowbreak{}of\_\allowbreak{}gray}.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5100}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.4900}}@{}}
+\caption{Demonstration evidence}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Input (held-out fold-0 image or failure case)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Result on the live app
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Demonstration evidence (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Input (held-out fold-0 image or failure case)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Result on the live app
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{demo\_\allowbreak{}images/\allowbreak{}07\_\allowbreak{}ACK\_\allowbreak{}correct\_\allowbreak{}fold0\_\allowbreak{}PAT\_\allowbreak{}359\_\allowbreak{}4450\_\allowbreak{}86.\allowbreak{}png} (AK) & HIGH, top class ACK (0.94), reason: SCC precursor \\
+\texttt{demo\_\allowbreak{}images/\allowbreak{}09\_\allowbreak{}NEV\_\allowbreak{}low\_\allowbreak{}fold0\_\allowbreak{}PAT\_\allowbreak{}1453\_\allowbreak{}1567\_\allowbreak{}250.\allowbreak{}png} (naevus) & LOW, top class NEV (0.91) \\
+\texttt{demo\_\allowbreak{}images/\allowbreak{}02\_\allowbreak{}SCC\_\allowbreak{}correct\_\allowbreak{}referred\_\allowbreak{}fold0\_\allowbreak{}PAT\_\allowbreak{}882\_\allowbreak{}1677\_\allowbreak{}789.\allowbreak{}png} (biopsy-proven SCC) & HIGH, top class SCC (0.64) \\
+Same photo, heavily blurred & RETAKE with ``hold the phone steady'' advice; model not called \\
+A text file & HTTP 415 ``File is not a readable image'' \\
+\end{longtable}
+
+The full demo set of 21 images, with expected and actual output, is in Table~\ref{tab:demo-set} (Section 7.6). A one-page checklist of what to open for each rubric item is \texttt{docs/\allowbreak{}demo/\allowbreak{}WHAT\_\allowbreak{}TO\_\allowbreak{}SHOW\_\allowbreak{}THE\_\allowbreak{}PANEL.\allowbreak{}pdf}. The step-by-step demo order, the failure cases and the expected answers are in \texttt{docs/\allowbreak{}demo/\allowbreak{}DEMO\_\allowbreak{}SCRIPT.\allowbreak{}pdf}.
+
+\section{Iteration Outcome}\label{iteration-outcome}
+
+
+
+The core module works live with edge and failure cases, the comparison experiments are done, and the GPU fine-tuned model planned for Final-1 is already in the live app. Still open from Iteration 1: persistent report storage, latency and usability measurements, and metadata fusion in the live path (all in Iteration 2).
+

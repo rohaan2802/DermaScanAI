@@ -1,0 +1,184 @@
+\chapter{Proposal Feedback and Iteration Plan}\label{chapter-3-proposal-feedback-and-iteration-plan}
+
+\section{Proposal Feedback Summary}\label{proposal-feedback-summary}
+
+Our proposal defense result (F26-056) was \textbf{``Approved With Major Modifications (No redefense)''}. The panel's comments were tough, and fair. They said:
+- our output was vague;
+- our presentation skills needed work;
+- the scope was unclear;
+- we did not say clearly whether the system replaces a dermatologist;
+- we could not explain the biopsy decision;
+- our comparison, approach and dataset were unclear;
+- our background study and domain understanding were weak;
+- we did not defend the research gap and problem well;
+- we should strengthen our understanding and incorporate the feedback.
+
+We went through the comments line by line, turned each one into an action (A1--A12) and attached evidence. The full register with evidence links is in Appendix A. The short version is below.
+
+\section{Proposal Action Register (Summary)}\label{proposal-action-register-summary}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.0400}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.4200}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.1700}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.1700}}@{}}
+\caption{Proposal action register (summary)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Panel comment
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What we did
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Evidence
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Status
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Proposal action register (summary) (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Panel comment
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What we did
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Evidence
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Status
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+A1 & Actual output and exact result are vague & Fixed the output contract: a quality verdict; 6 class probabilities; a referral level from \{RETAKE, HIGH, UNCERTAIN, LOW\} with written reasons; a Grad-CAM image for SCC; patient flags; a disclaimer; a report id. Shown live. & FR-07..FR-11, \texttt{/\allowbreak{}api/\allowbreak{}screen}, SD-02, 6.12 & Done \\
+A2 & Presentation skills & Written demo script with a fixed order, failure cases and timing; each member presents their own module; mock demo before Mid-1 & \texttt{docs/\allowbreak{}demo/\allowbreak{}DEMO\_\allowbreak{}SCRIPT.\allowbreak{}pdf}, Appendix F & Done, 13 and 16 Oct 2026, see F.2 \\
+A3 & Background study weak & Literature review with 38 references: SCC/AK clinical background, PAD-UFES-20 baselines, enhancement methods, app evaluations (BMJ review) & Chapter 2, \texttt{docs/\allowbreak{}research/\allowbreak{}} & Done \\
+A4 & Scope not defined & Scope table: committed vs.~optional vs.~out of scope, per evaluation; module list & 1.6, 1.7, Chapter 9 & Done \\
+A5 & Replaces the dermatologist or assists? & \textbf{Assistant only.} It triages (``how soon should you see a doctor''), never diagnoses. Stated in the UI, every API response and the report. NFR-S4 requires the disclaimer on every result. & 1.4, FR-11, NFR-S4, TC-API-02 & Done \\
+A6 & How is the biopsy decision argued? & The system does \textbf{not} decide biopsy; a doctor does. Our rule is recall-first: refer when P(SCC) ≥ 0.20, P(any cancer) ≥ 0.40, or the top class is AK (an SCC precursor). Thresholds come from our CV study. Ground truth in PAD-UFES-20 is histopathology for all SCC/BCC/MEL. & 2.2, 6.9, SD-04, ACT-01 & Done \\
+A7 & Comparison unclear & Three comparisons: 14 enhancement techniques; 8 backbones plus metadata-only and fusion; our results against published PAD-UFES-20 baselines and against existing apps & 6.6--6.8, 6.10, 2.4 & Done \\
+A8 & Approach unclear & One pipeline, described step by step, with an activity diagram and a sequence diagram per step & Figure 2.6, 5.8, Appendix E & Done \\
+A9 & Dataset unclear & Dataset section: classes, counts, biopsy rates, missing metadata, skin types, patient-level folds, licence (CC BY 4.0) & 2.3, Figures 2.1--2.5 & Done \\
+A10 & Domain concepts lacking & Wrote up SCC vs.~AK vs.~BCC, Bowen's disease, dermoscopic vs.~clinical images, Fitzpatrick types, histopathology; Q\&A sheet for oral practice & 2.2, \texttt{docs/\allowbreak{}demo/\allowbreak{}DEMO\_\allowbreak{}SCRIPT.\allowbreak{}pdf} (Q\&A) & Written; oral check by supervisor pending \\
+A11 & Research gap / problem statement not defended & Rewrote the gaps as 6 narrow, testable statements (G1--G6) and tested G1--G3 and G5 ourselves & 2.7, 6.5--6.8 & Done \\
+A12 & Strengthen understanding and incorporate feedback (general) & Kept this register with evidence for every comment; documented the design changes since the defense; each member prepared to explain their own module & Appendix A, 5.5, \texttt{docs/\allowbreak{}demo/\allowbreak{}DEMO\_\allowbreak{}SCRIPT.\allowbreak{}pdf} & Done in documents; shown at the Mid-1 meeting \\
+\end{longtable}
+
+\section{Iteration Strategy}\label{iteration-strategy}
+
+We use two-week iterations. \textbf{Iteration 1} (weeks 4--8, ends at Mid-1) builds and tests the core use case: photo → quality → enhancement → model → explanation → referral → saved report, and runs the research experiments the supervisor asked for. \textbf{Iteration 2} (weeks 9--15, ends at Final-1) adds image + metadata fusion to the live app, calibration, a PDF report, latency and usability tests.
+
+\section{Iteration 1 Plan}\label{iteration-1-plan}
+
+Goal: a meaningful core module working live with CI/CD, plus the comparison experiments that answer A7. Use cases: UC-01, UC-02, UC-03, UC-04, UC-05, UC-06, UC-07, UC-08 (4.1).
+
+\section{Iteration 2 Plan}\label{iteration-2-plan}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.6000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.1500}}@{}}
+\caption{Iteration 2 plan}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Task
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Owner
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Weeks
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Iteration 2 plan (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Task
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Owner
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Weeks
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Leak-free metadata fusion in the live API and UI & Mohammad Rohaan & 9--10 \\
+Temperature scaling (calibration) and a tuned SCC threshold for the fine-tuned model & Mohammad Rohaan & 10--11 \\
+PDF report export; persistent report storage & Umer Mahmood & 10--12 \\
+Latency test (NFR-P1) and usability test on 3 phones (NFR-U1) & Umer Mahmood & 12--13 \\
+Enhancement ablation with the fine-tuned model (Colab) & Saifullah Imran & 9--11 \\
+SRS/SDS update, traceability, Final-1 report & All & 13--15 \\
+\end{longtable}
+
+\section{Work Breakdown and Responsibilities}\label{work-breakdown-and-responsibilities}
+
+Module owners are in 1.7; the members' responsibilities and what each must be able to explain are in 8.3.
+
+\section{Progress Against Plan (Iteration 1)}\label{progress-against-plan-iteration-1}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.3366}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.1683}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.1089}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.0990}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 8\tabcolsep) * \real{0.2871}}@{}}
+\caption{Progress against plan (Iteration 1)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Task
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Owner
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Planned
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Actual
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Status
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Progress against plan (Iteration 1) (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Task
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Owner
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Planned
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Actual
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Status
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Dataset download, analysis, patient-level folds & Saifullah & wk 4 & wk 5 & Done \\
+Literature review and action register & Saifullah + Rohaan & wk 4--5 & wk 5--6 & Done \\
+Enhancement study (14 techniques) & Saifullah & wk 5--6 & wk 6 & Done \\
+Model comparison (8 backbones, fusion) & Rohaan & wk 6--7 & wk 7 & Done \\
+FastAPI backend: quality, enhance, model, Grad-CAM, referral, reports & Umer & wk 5--7 & wk 7 & Done \\
+Web UI (mobile-first) & Umer & wk 7 & wk 7 & Done \\
+Tests + CI/CD + Docker & Rohaan & wk 7--8 & wk 8 & Done (CD to Render via auto-deploy and deploy hook) \\
+GPU fine-tune on Colab, ONNX export, live deployment & Rohaan & Final-1 & wk 8 & Done early \\
+SRS/SDS, diagrams, report & All & wk 7--8 & wk 8 & Done \\
+\end{longtable}
+
+\section{Delays, Deviations and Recovery Plan}\label{delays-deviations-and-recovery-plan}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{The defense POC source code was not in our project folder.} Only the compiled \texttt{.\allowbreak{}exe} was. We rewrote the modules cleanly instead of decompiling them, which cost about one week. This was also the right call, because the old code was a Tkinter desktop app and we moved to a web app (5.4).
+\item
+  \textbf{No GPU.} Recovery: frozen-feature baselines on CPU first, then fine-tuning on a free Colab T4 (6.10).
+\item
+  \enlargethispage{3\baselineskip}\textbf{Hosting.} Our first deployment target was a Hugging Face Space. The model weights (111 MB) are over GitHub's file limit and the free server has 512 MB RAM, so we moved to Render, removed PyTorch from the runtime image and serve the model with ONNX Runtime from a GitHub Release (5.5).
+\end{itemize}
+

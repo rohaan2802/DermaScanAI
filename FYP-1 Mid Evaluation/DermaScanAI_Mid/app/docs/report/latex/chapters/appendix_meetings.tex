@@ -1,0 +1,232 @@
+\chapter{Meeting and Progress Evidence}\label{appendix-f-meeting-and-progress-evidence}
+
+Supervisor: Ms.~Labiba Fahad. Attendees at every meeting: Saifullah Imran (SI), Umer Mahmood (UM), Mohammad Rohaan (MR) and the supervisor. Owners follow the module ownership in 1.7 and 8.3.
+
+\section{Supervisor Meeting Log}\label{f.1-supervisor-meeting-log}
+
+\subsection{Meeting 1: 13 Sep 2026}\label{meeting-1-13-sep-2026}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Agenda:} restart after the proposal defense; how to address the panel's verbal comments; plan for Iteration 1.
+\item
+  \textbf{Discussion:} the panel said our output and scope were vague and that we did not defend the research gap. We agreed the gap has to be narrow and testable, not ``nobody has done skin cancer AI''. We discussed staying with PAD-UFES-20 (smartphone photos, biopsy-proven SCC) and the risk of patient-level leakage, since many patients have more than one image.
+\item
+  \textbf{Decisions:} keep PAD-UFES-20 as the main dataset; all experiments use patient-level folds; SCC recall and SCC AUC are reported next to balanced accuracy.
+\item
+  \textbf{Action items:}
+\end{itemize}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.7000}}|
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.1400}}|
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.1600}}@{}}
+\caption{Meeting 1: 13 Sep 2026}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Action
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Owner
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Due
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Meeting 1: 13 Sep 2026 (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Action
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Owner
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Due
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Literature review: SCC/AK clinical background, PAD-UFES-20 baselines, enhancement papers, existing apps & SI & 17 Sep \\
+Dataset analysis: classes, biopsy rates, missing metadata, skin types; build patient-level folds (\texttt{ml/\allowbreak{}01\_\allowbreak{}dataset.\allowbreak{}py}) & SI & 17 Sep \\
+Write down the exact output of the system (output contract) and a first scope table & UM & 17 Sep \\
+Define the evaluation metrics and the experiment protocol (5-fold StratifiedGroupKFold on \texttt{patient\_\allowbreak{}id}) & MR & 17 Sep \\
+\end{longtable}
+
+\subsection{Meeting 2: 17 Sep 2026}\label{meeting-2-17-sep-2026}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Agenda:} the written defense feedback (email of 15 Sep, ``Approved With Major Modifications''); dataset findings; plan for the comparisons.
+\item
+  \textbf{Discussion:} we went through the email line by line and turned each comment into an action with evidence (A1--A12, Chapter 3). SI presented the dataset analysis: 2,298 images from 1,373 patients, 192 SCC, metadata missing for about 35\% of rows, only 11 images of Fitzpatrick V--VI. The supervisor asked us to state clearly that the system assists and never diagnoses or decides biopsy (A5, A6).
+\item
+  \textbf{Decisions:} the action register becomes Appendix A; the system is an assistant that gives a referral level; compare enhancement techniques and backbones before choosing the live model.
+\item
+  \textbf{Action items:}
+\end{itemize}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.6768}}|
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.1616}}|
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.1616}}@{}}
+\caption{Meeting 2: 17 Sep 2026}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Action
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Owner
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Due
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Meeting 2: 17 Sep 2026 (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Action
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Owner
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Due
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Enhancement comparison: 14 techniques on frozen features, patient-level CV (\texttt{ml/\allowbreak{}02\_\allowbreak{}enhancement.\allowbreak{}py}) & SI & 24 Sep \\
+Leaky vs.~grouped split experiment (\texttt{ml/\allowbreak{}05\_\allowbreak{}leakage.\allowbreak{}py}) & MR & 24 Sep \\
+Compare the old Tkinter desktop POC with a web app; prepare a recommendation & UM & 24 Sep \\
+Draft the action register (A1--A12) and the scope table & MR, UM & 24 Sep \\
+\end{longtable}
+
+\subsection{Meeting 3: 24 Sep 2026}\label{meeting-3-24-sep-2026}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Agenda:} first enhancement results; leakage result; desktop vs.~web; requirements and diagrams.
+\item
+  \textbf{Discussion:} in the enhancement study only Shades-of-Gray colour constancy helped SCC detection; denoising and histogram equalisation hurt. The random image split gave a higher balanced accuracy than the patient-level split, which confirmed the leakage problem. UM showed why the desktop POC does not fit (no phone capture, Windows-only, large exe, no real deployment).
+\item
+  \textbf{Decisions:} switch to a web app (FastAPI backend, HTML/JS frontend) usable from a phone browser; Shades-of-Gray as the live enhancement; next compare backbones; write the SRS/SDS with draw.io diagrams.
+\item
+  \textbf{Action items:}
+\end{itemize}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.7000}}|
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.1600}}|
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.1400}}@{}}
+\caption{Meeting 3: 24 Sep 2026}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Action
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Owner
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Due
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Meeting 3: 24 Sep 2026 (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Action
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Owner
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Due
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Backbone comparison: 8 models on frozen features (\texttt{ml/\allowbreak{}03\_\allowbreak{}models.\allowbreak{}py}) & MR & 8 Oct \\
+Quality gate (sharpness, brightness, size) and its calibration (\texttt{backend/\allowbreak{}app/\allowbreak{}quality.\allowbreak{}py}, \texttt{ml/\allowbreak{}03\_\allowbreak{}quality\_\allowbreak{}calibration.\allowbreak{}py}) & UM & 8 Oct \\
+FastAPI backend, web UI and report history & UM & 8 Oct \\
+Use case, sequence, activity, class and ER diagrams in draw.io; requirements FR/NFR & UM, SI & 8 Oct \\
+Literature and dataset chapter for the report & SI & 8 Oct \\
+\end{longtable}
+
+\subsection{Meeting 4: 8 Oct 2026}\label{meeting-4-8-oct-2026}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Agenda:} backbone results; app demo; referral rule; CI/CD and deployment; plan for the Mid-1 report.
+\item
+  \textbf{Discussion:} ConvNeXt-Tiny (ImageNet-22k) was the best frozen backbone; most SCC errors go to BCC or AK. We found that metadata missingness depends on the diagnosis, so fusion with all metadata looks better than it is. UM demonstrated the app running locally (photo → quality → enhancement → model → Grad-CAM → referral). We discussed a recall-first referral rule and that frozen features alone stay weak for SCC.
+\item
+  \textbf{Decisions:} referral is recall-first (refer when P(SCC) ≥ 0.20, P(cancer) ≥ 0.40 or the top class is AK); fusion uses only fields the app always collects; fine-tune ConvNeXt-Tiny on a Colab GPU and keep the last epoch (no selection on the test fold); add CI (ruff, pytest, Docker) and deploy the app; align the report with the Mid guidelines and the LaTeX template.
+\item
+  \textbf{Action items:}
+\end{itemize}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.6200}}|
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.1800}}|
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.2000}}@{}}
+\caption{Meeting 4: 8 Oct 2026}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Action
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Owner
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Due
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\caption[]{Meeting 4: 8 Oct 2026 (continued)}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Action
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Owner
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Due
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Metadata shortcut experiment (\texttt{ml/\allowbreak{}07\_\allowbreak{}metadata\_\allowbreak{}shortcut.\allowbreak{}py}) and referral threshold study & MR & before Mid-1 \\
+Colab fine-tuning on patient-level folds and ONNX export for the live app (\texttt{colab/\allowbreak{}}, \texttt{ml/\allowbreak{}09\_\allowbreak{}export\_\allowbreak{}live\_\allowbreak{}model.\allowbreak{}py}) & MR & before Mid-1 \\
+CI/CD (GitHub Actions) and deployment on Render & MR & before Mid-1 \\
+Grad-CAM in the live app, tests for the API, demo images from the held-out fold & UM & before Mid-1 \\
+Report chapters, rubric map and appendices; demo script and Q\&A sheet & SI, UM, MR & before Mid-1 \\
+\end{longtable}
+
+\section{Mock Demo / Rehearsal Record}\label{f.2-mock-demo-rehearsal-record}
+
+Each row is one rehearsal (a full run of the slides and the live demo in front of a mock panel). These are the two full rehearsals before Mid-1.
+
+
+\begin{landscape}
+\small
+\begin{longtable}{|
+  >{\raggedright\arraybackslash\footnotesize}p{(\linewidth - 14\tabcolsep) * \real{0.08}}|
+  >{\raggedright\arraybackslash\footnotesize}p{(\linewidth - 14\tabcolsep) * \real{0.08}}|
+  >{\raggedright\arraybackslash\footnotesize}p{(\linewidth - 14\tabcolsep) * \real{0.12}}|
+  >{\raggedright\arraybackslash\footnotesize}p{(\linewidth - 14\tabcolsep) * \real{0.17}}|
+  >{\raggedright\arraybackslash\footnotesize}p{(\linewidth - 14\tabcolsep) * \real{0.21}}|
+  >{\raggedright\arraybackslash\footnotesize}p{(\linewidth - 14\tabcolsep) * \real{0.16}}|
+  >{\raggedright\arraybackslash\footnotesize}p{(\linewidth - 14\tabcolsep) * \real{0.18}}|}
+\caption{Mock demo / rehearsal record}\label{tab:rehearsal}\tabularnewline
+\hline
+\textbf{Date} & \textbf{Duration} & \textbf{Attendees} & \textbf{Who presented which part} & \textbf{Questions asked (by mock panel)} & \textbf{Issues found} & \textbf{Fix / action} \\
+\hline
+\endfirsthead
+\caption[]{Mock demo / rehearsal record (continued)}\tabularnewline
+\hline
+\textbf{Date} & \textbf{Duration} & \textbf{Attendees} & \textbf{Who presented which part} & \textbf{Questions asked (by mock panel)} & \textbf{Issues found} & \textbf{Fix / action} \\
+\hline
+\endhead
+
+\endlastfoot
+13 Oct 2026 & Run 16 min 40 s; mock Q\&A 10 min & Saifullah Imran, Umer Mahmood, Mohammad Rohaan; mock panel: the three members taking turns to ask & Saifullah: problem, datasets, research, backbone comparison. \par Umer: workflow, system design, app demo (local) and failure cases. \par Rohaan: action register, evaluation, ethics, ML experiments, referral rule. & A9: How many images per class, and which labels are biopsy-proven? Why patient-level folds? \par A3/A10: What is AK and why is it an SCC precursor? \par A1: What exactly does the system return? \par A8: What happens to a blurred photo? \par A5: Does it replace the dermatologist? \par A6: Why is the referral rule recall-first? \par A7: Why ConvNeXt-Tiny and only Shades-of-Gray? \par A11: Which gap did you test yourselves? & 1. Run went over the 15 min target. \par 2. The blurred photo gave RETAKE, but the quality check was not explained. \par 3. SCC answer talked only about the top class, which is weak for SCC. \par 4. Asked whether metadata fusion is fair; answer was unclear. \par 5. App shown only on a laptop; no live URL yet. & 1. Fixed time per part (about 2 min each). \par 2. Explain the sharpness, resolution and exposure checks; the model is not called on RETAKE. \par 3. Explain the recall-first referral rule (P(SCC) $\geq$ 0.20, P(cancer) $\geq$ 0.40 or top class AK). \par 4. Present the missing-metadata shortcut; fusion uses only fields the app always collects. \par 5. Deploy before Mid-1 (action from 8 Oct). \\ \hline
+16 Oct 2026 & Run 14 min 50 s; mock Q\&A 12 min & Saifullah Imran, Umer Mahmood, Mohammad Rohaan; mock panel: the three members taking turns to ask & Saifullah: problem, datasets, research, backbone comparison. \par Umer: workflow, system design, live app demo and failure cases. \par Rohaan: action register, evaluation, ethics, ML experiments, referral rule. & A1: Show a full result on the live app. \par A6: SCC is the hardest class; how many SCC cases does the system refer? \par A7: How much does metadata fusion really add once the shortcut is removed? \par A12: What changed since the defense? \par Repository: can you show the commit history and CI runs? & 1. Live app took about 25 s on the first request (cold start). \par 2. Rohaan could not say clearly why SCC top-class recall is only 0.35. \par 3. The leakage-corrected fusion figure was quoted as 0.539 in one place and 0.530 in another. & 1. Open the health URL 5 min and 1 min before the meeting. \par 2. Say that the referral rule, not the top class, is what refers 97\% of SCC. \par 3. Use 0.530 everywhere (report, deck, script). \\ \hline
+\end{longtable}
+\end{landscape}
+
