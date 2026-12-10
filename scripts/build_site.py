@@ -16,12 +16,15 @@ import markdown
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO = "https://github.com/rohaan2802/DermaScanAI"
-NAV = [("1", "Overview"), ("5", "Workflow"), ("6", "Structure"), ("8", "Dataset"), ("11", "Run"),
-       ("14", "Results"), ("16", "Limits"), ("18", "Figures"), ("19", "Author")]
+NAV = [("1", "Overview"), ("3", "Features"), ("5", "Architecture"), ("6", "API"), ("7", "Pipeline"),
+       ("10", "Dataset"), ("11", "Results"), ("14", "Run"), ("16", "Testing"), ("21", "Figures"), ("23", "Author")]
 
 
 def repo_link(m):
     attr, url = m.group(1), m.group(2)
+    sec = re.match(r"#(\d+)-", url)
+    if sec:
+        return f'{attr}="#s{sec.group(1)}"'
     if url.startswith(("http", "#", "mailto:", "assets/", "favicon")):
         return m.group(0)
     if url.startswith("docs/"):
@@ -41,7 +44,12 @@ def main():
     live, rest = rest.split("## Contents", 1)
     _, body = rest.split("## 1. Overview", 1)
     body = "## 1. Overview" + body
-    body = body.split("## 18. Figures")[0] + "## 18. Figures\n\nGALLERY\n\n## 19. About the Author" + body.split("## 19. About the Author")[1]
+    # the README lists the figures one by one; the site shows the same figures and captions as a gallery
+    fig_head = re.search(r"^## (\d+)\. Figures$", body, re.M)
+    pre, post = body[:fig_head.start()], body[fig_head.end():]
+    intro, after = post.split("\n### ", 1)
+    nxt = re.search(r"^## \d+\. ", after, re.M)
+    body = pre + fig_head.group(0) + intro + "\n\nGALLERY\n\n" + after[nxt.start():]
 
     conv = markdown.Markdown(extensions=["tables", "fenced_code"])
     body_html = conv.convert(body)
@@ -60,7 +68,12 @@ def main():
         sections.append(f'<section id="s{n}" class="reveal"><h2><span class="num">{n}</span> {title}</h2>{inner}</section>')
     content = "\n".join(sections)
     content = re.sub(r"<table>", '<div class="table-wrap"><table>', content).replace("</table>", "</table></div>")
-    content = re.sub(r"<pre><code([^>]*)>", r'<div class="code-wrap"><button class="copy" type="button">Copy</button><pre><code\1>', content)
+    def code_bar(m):
+        lang = re.search(r"language-(\w+)", m.group(1))
+        label = {"bat": "Command prompt", "bash": "Shell", "json": "JSON", "text": "Text", "python": "Python"}.get(lang.group(1), lang.group(1)) if lang else "Text"
+        return (f'<div class="code-wrap"><div class="code-bar"><span class="code-lang">{label}</span>'
+                f'<button class="copy" type="button" aria-label="Copy this {label} block">Copy</button></div><pre><code{m.group(1)}>')
+    content = re.sub(r"<pre><code([^>]*)>", code_bar, content)
     content = content.replace("</code></pre>", "</code></pre></div>")
     live_html = re.sub(r"<table>", '<div class="table-wrap"><table class="linktable">', live_html).replace("</table>", "</table></div>")
     out = TEMPLATE.format(
@@ -76,7 +89,7 @@ def main():
 
 
 def gallery(figs):
-    cats = sorted({f["category"] for f in figs}, key=["App UI", "Screening", "Dataset", "Model results", "Design"].index)
+    cats = sorted({f["category"] for f in figs}, key=["App UI", "Screening", "Dataset", "Model results", "Code and tests", "Design"].index)
     btns = '<button class="chip on" data-cat="all" aria-pressed="true">All</button>' + "".join(
         f'<button class="chip" data-cat="{c}" aria-pressed="false">{c}</button>' for c in cats)
     cards = []
@@ -89,7 +102,7 @@ def gallery(figs):
             f'<img src="assets/figures/preview/{f["file"]}.jpg" width="960" height="600" loading="lazy" '
             f'alt="Fig. {n}: {html.escape(f["title"])}"></button>'
             f'<figcaption><span class="tag">{f["category"]} · {f["evidence"]}</span>'
-            f'<h3>Fig. {n} – {html.escape(f["title"])}</h3><p>{html.escape(f["caption"])}</p></figcaption></figure>')
+            f'<h3>{n}. {html.escape(f["title"])}</h3><p>{html.escape(f["caption"])}</p></figcaption></figure>')
     return (f'<div class="gallery-tools"><label class="search"><span class="sr-only">Search figures</span>'
             f'<input id="fig-search" type="search" placeholder="Search figures, e.g. Grad-CAM, SCC, dataset"></label>'
             f'<div class="chips" role="group" aria-label="Filter by category">{btns}</div>'
@@ -104,7 +117,7 @@ TEMPLATE = """<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DermaScanAI – SCC-focused skin lesion screening (FYP F26-056)</title>
 <meta name="description" content="{tagline}">
-<meta name="theme-color" content="#f4f8f7">
+<meta name="theme-color" content="#0b2545">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/css/style.css">
 <script>try{{var t=localStorage.getItem('dsa-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t)}}catch(e){{}}</script>
@@ -116,11 +129,11 @@ TEMPLATE = """<!doctype html>
   <a class="brand" href="#top"><img src="favicon.svg" alt="" width="34" height="34"><span>DermaScan<b>AI</b></span></a>
   <nav aria-label="Sections"><ul id="nav-links" class="links">{nav}</ul></nav>
   <button id="theme-toggle" class="icon-btn" type="button" aria-label="Switch to dark theme">
-   <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg>
+   <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><title>Light theme</title><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg>
    <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
   </button>
   <button id="menu-toggle" class="icon-btn menu" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links">
-   <svg class="open-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+   <svg class="open-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg><span class="menu-label">Menu</span>
    <svg class="close-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
   </button>
  </div>
@@ -136,13 +149,13 @@ TEMPLATE = """<!doctype html>
   <div class="cta">
    <a class="btn primary" href="https://dermascanai-flkd.onrender.com" target="_blank" rel="noopener">Open the live demo</a>
    <a class="btn" href="https://github.com/rohaan2802/DermaScanAI" target="_blank" rel="noopener">View the repository</a>
-   <a class="btn" href="#s18">See the figures</a>
+   <a class="btn" href="#s21">See the 24 figures</a>
   </div>
   <dl class="stats">
    <div><dt>2,298</dt><dd>PAD-UFES-20 phone photos, 1,373 patients</dd></div>
    <div><dt>188 / 192</dt><dd>SCC photos referred HIGH by the live rule (out-of-fold)</dd></div>
    <div><dt>0.718</dt><dd>balanced accuracy of v0.3.0 on 460 held-out photos</dd></div>
-   <div><dt>418</dt><dd>automated tests passing (66 web app + 352 final model)</dd></div>
+   <div><dt>432</dt><dd>automated tests passing (80 web app + 352 final model)</dd></div>
   </dl>
  </div>
 </section>
@@ -151,7 +164,7 @@ TEMPLATE = """<!doctype html>
 {content}
 </main>
 <footer class="foot"><p>DermaScanAI · FYP F26-056 · FAST School of Computing, NUCES Islamabad. Screening support only, not a diagnosis.</p></footer>
-<button id="to-top" type="button" aria-label="Back to top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 10h-5.5v8h-7v-8H3z"/></svg></button>
+<button id="to-top" type="button" aria-label="Back to top" title="Back to top"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4 44 25H32v19H16V25H4z"/></svg></button>
 <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lb-title" hidden>
  <div class="lb-bar">
   <p id="lb-count" class="lb-count"></p>

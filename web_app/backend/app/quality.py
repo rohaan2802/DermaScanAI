@@ -11,13 +11,14 @@ THRESH = {
 }
 
 
-def _tier(value, fail, warn, higher_is_better=True):
+def _tier(value: float, fail: float, warn: float, higher_is_better: bool = True) -> str:
     if higher_is_better:
         return "FAIL" if value < fail else "WARN" if value < warn else "PASS"
     return "FAIL" if value > fail else "WARN" if value > warn else "PASS"
 
 
-def check(img):
+def check(img) -> dict:
+    """Grade sharpness, resolution and exposure as PASS/WARN/FAIL and give retake advice."""
     h, w = img.shape[:2]
     small = cv2.resize(img, (256, 256), interpolation=cv2.INTER_AREA)
     g = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)

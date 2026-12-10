@@ -12,7 +12,7 @@
     doc.setAttribute("data-theme", t);
     themeBtn.setAttribute("aria-label", t === "dark" ? "Switch to light theme" : "Switch to dark theme");
     var meta = $('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", t === "dark" ? "#0a1416" : "#f4f8f7");
+    if (meta) meta.setAttribute("content", t === "dark" ? "#050d17" : "#0b2545");
     if (save) { try { localStorage.setItem("dsa-theme", t); } catch (e) { /* private mode */ } }
   }
   setTheme(doc.getAttribute("data-theme") || "light", false);
@@ -65,11 +65,44 @@
   /* copy buttons */
   $$(".copy").forEach(function (b) {
     b.addEventListener("click", function () {
-      var text = b.parentNode.querySelector("code").innerText;
+      var text = b.closest(".code-wrap").querySelector("code").innerText;
       var done = function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1400); };
       if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () {}); else done();
     });
   });
+
+
+  /* tables: no cell may need more than two lines. Each column gets a minimum width, the wrapper scrolls sideways */
+  function fitTables() {
+    $$(".table-wrap table").forEach(function (t) {
+      var cells = $$("th, td", t);
+      cells.forEach(function (c) { c.style.minWidth = ""; });
+      t.classList.add("measure"); t.style.width = "max-content";
+      var rows = $$("tr", t), widths = [];
+      rows.forEach(function (r) { $$("th, td", r).forEach(function (c, i) { widths[i] = Math.max(widths[i] || 0, c.getBoundingClientRect().width); }); });
+      t.classList.remove("measure"); t.style.width = "";
+      var mins = widths.map(function (w) { return w <= 230 ? Math.ceil(w) : Math.ceil(w * 0.56 + 14); });
+      function apply() { rows.forEach(function (r) { $$("th, td", r).forEach(function (c, i) { c.style.minWidth = mins[i] + "px"; }); }); }
+      function tooTall() {
+        var bad = [];
+        rows.forEach(function (r) { $$("th, td", r).forEach(function (c, i) {
+          var cs = getComputedStyle(c), lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.5;
+          var h = c.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+          if (h > lh * 2.4 && bad.indexOf(i) < 0) bad.push(i);
+        }); });
+        return bad;
+      }
+      apply();
+      for (var n = 0; n < 8; n++) {
+        var bad = tooTall(); if (!bad.length) break;
+        bad.forEach(function (i) { mins[i] = Math.ceil(mins[i] * 1.18); }); apply();
+      }
+    });
+  }
+  fitTables();
+  window.addEventListener("load", fitTables);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTables);
+  var fitTimer; window.addEventListener("resize", function () { clearTimeout(fitTimer); fitTimer = setTimeout(fitTables, 150); });
 
   /* gallery filter and search */
   var figs = window.FIGURES || [];
@@ -105,7 +138,7 @@
     var f = figs[order[pos]], n = parseInt(f.id, 10);
     img.src = "assets/figures/full/" + f.file + ".png";
     img.alt = "Fig. " + n + ": " + f.title;
-    $("#lb-title").textContent = "Fig. " + n + " – " + f.title;
+    $("#lb-title").textContent = n + ". " + f.title;
     $("#lb-cap").textContent = f.caption + " (" + f.category + " · " + f.evidence + ")";
     $("#lb-count").textContent = (pos + 1) + " / " + order.length;
     $("#lb-open").href = img.src;

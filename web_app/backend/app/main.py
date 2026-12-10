@@ -2,6 +2,7 @@
 import base64
 import json
 import os
+import time
 from typing import Optional
 
 import cv2
@@ -10,22 +11,26 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import enhance, quality, referral, reports
+from . import config, enhance, quality, referral, reports
 from .metadata import PatientInfo
+from .model_common import CLASSES
 
-app = FastAPI(title="DermaScanAI", version="0.2.0-mid1")
+SETTINGS = config.load()
+log = config.setup_logging(SETTINGS.log_level)
+app = FastAPI(title="DermaScanAI", version=config.APP_VERSION)
 _clf = None
-MAX_BYTES = 10 * 1024 * 1024
+MAX_BYTES = SETTINGS.max_upload_bytes
 DISCLAIMER = ("DermaScanAI is a screening-support assistant for research use. It does not diagnose and does not "
               "replace a dermatologist. Only a doctor, usually with a biopsy, can confirm skin cancer.")
 
 
 def get_classifier():
+    """Load the classifier once: ONNX Runtime if model.onnx exists, demo mode if no weights, else torch."""
     global _clf
     if _clf is None:
-        weights = os.environ.get("DERMA_WEIGHTS", os.path.join(os.path.dirname(__file__), "..", "weights", "model.pt"))
+        weights = SETTINGS.weights
         onnx = os.path.join(os.path.dirname(weights), "model.onnx")
-        if os.path.exists(onnx) and os.environ.get("DERMA_BACKEND", "onnx") == "onnx":
+        if os.path.exists(onnx) and SETTINGS.backend == "onnx":
             from .onnx_model import OnnxClassifier  # preferred in production: no torch, ~1/4 the RAM
             _clf = OnnxClassifier(onnx)
         elif not os.path.exists(weights) and os.environ.get("DERMA_ALLOW_UNTRAINED") != "1":
@@ -33,7 +38,15 @@ def get_classifier():
         else:
             from .model import Classifier  # lazy: torch/timm only loaded when real weights exist
             _clf = Classifier(weights)
+        log.info("classifier ready: %s (%s, trained=%s)", _clf.arch, backend_name(_clf), _clf.trained)
     return _clf
+
+
+def backend_name(clf) -> str:
+    """'onnx', 'torch' or 'demo', for /api/model-info and the log."""
+    if not clf.trained and clf.arch is None:
+        return "demo"
+    return "onnx" if type(clf).__name__ == "OnnxClassifier" else "torch"
 
 
 class DemoClassifier:
@@ -43,18 +56,19 @@ class DemoClassifier:
     enhancement = "shades_of_gray"
 
 
-def _decode(data: bytes):
+def _decode(data: bytes) -> np.ndarray:
+    """Turn uploaded bytes into a BGR image, or raise 400/413/415."""
     if not data:
         raise HTTPException(400, "Empty upload: no image data received")
     if len(data) > MAX_BYTES:
-        raise HTTPException(413, "Image larger than 10 MB")
+        raise HTTPException(413, f"Image larger than {SETTINGS.max_upload_mb:g} MB")
     img = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
     if img is None:
         raise HTTPException(415, "File is not a readable image")
     return img
 
 
-def _b64(img):
+def _b64(img: np.ndarray) -> str:
     return "data:image/jpeg;base64," + base64.b64encode(cv2.imencode(".jpg", img)[1]).decode()
 
 
@@ -62,7 +76,25 @@ def _b64(img):
 def health():
     c = get_classifier()
     return {"status": "ok", "model": c.arch, "trained": c.trained, "model_loaded": c.trained,
-            "mode": "screening" if c.trained else "demo (model weights not loaded)", "enhancement": c.enhancement}
+            "mode": "screening" if c.trained else "demo (model weights not loaded)", "enhancement": c.enhancement,
+            "version": config.APP_VERSION}
+
+
+@app.get("/api/model-info")
+def model_info():
+    """Everything a reviewer needs to reproduce a result: model, classes, thresholds and limits."""
+    c = get_classifier()
+    return {
+        "app_version": config.APP_VERSION,
+        "model": {"arch": c.arch, "trained": c.trained, "backend": backend_name(c),
+                  "input_size": getattr(c, "size", None), "enhancement": c.enhancement, "classes": CLASSES},
+        "referral": {"scc_threshold": referral.SCC_THRESHOLD, "cancer_threshold": referral.CANCER_THRESHOLD,
+                     "confidence_gate": referral.CONF_GATE, "cancer_classes": sorted(referral.CANCER),
+                     "precursor_class": referral.PRECURSOR,
+                     "levels": ["HIGH", "UNCERTAIN", "LOW", "RETAKE"]},
+        "quality_thresholds": quality.THRESH,
+        "limits": {"max_upload_mb": SETTINGS.max_upload_mb},
+    }
 
 
 @app.post("/api/quality")
@@ -156,8 +188,13 @@ WEB = os.path.join(os.path.dirname(__file__), "..", "..", "frontend")
 @app.middleware("http")
 async def no_stale_frontend(request, call_next):
     # the page and its scripts must always be revalidated, so an update is never mixed with an old cached script
+    t0 = time.perf_counter()
     resp = await call_next(request)
+    ms = (time.perf_counter() - t0) * 1000
     p = request.url.path
+    resp.headers["X-Process-Time-ms"] = f"{ms:.1f}"
+    if p.startswith("/api/"):
+        log.info("%s %s -> %s in %.0f ms", request.method, p, resp.status_code, ms)
     if p == "/" or p.startswith("/static/") or p == "/manifest.webmanifest":
         resp.headers["Cache-Control"] = "no-cache"
     return resp

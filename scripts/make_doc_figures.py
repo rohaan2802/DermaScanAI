@@ -19,6 +19,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
+from matplotlib.patches import FancyBboxPatch  # noqa: E402
 from PIL import Image  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -30,28 +31,33 @@ BY_ID = {m["id"]: m for m in MANIFEST}
 CLASSES = ["ACK", "BCC", "MEL", "NEV", "SCC", "SEK"]
 NAMES = {"ACK": "Actinic keratosis", "BCC": "Basal cell carcinoma", "MEL": "Melanoma",
          "NEV": "Naevus", "SCC": "Squamous cell carcinoma", "SEK": "Seborrhoeic keratosis"}
-TEAL, CORAL, SLATE, AMBER, GREEN, INK = "#0f766e", "#c2410c", "#475569", "#ca8a04", "#15803d", "#0f172a"
+TEAL, CORAL, SLATE, AMBER, GREEN, INK = "#0f766e", "#c2410c", "#475569", "#b45309", "#15803d", "#0f172a"
+NAVY = "#0b2545"
 LEVEL_COL = {"HIGH": CORAL, "UNCERTAIN": AMBER, "LOW": GREEN, "RETAKE": "#64748b",
              "High risk": CORAL, "Needs review": AMBER, "Low risk": GREEN}
-BG = "#f8fafb"
+BG = "#d9e5ec"        # tinted backdrop, so white app screenshots and white chart cards stand out
+CARD = "#ffffff"
 
-plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 15, "axes.titlesize": 17,
-                     "axes.labelsize": 16, "xtick.labelsize": 14, "ytick.labelsize": 14,
+plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 17, "axes.titlesize": 19,
+                     "axes.labelsize": 17, "xtick.labelsize": 15.5, "ytick.labelsize": 15.5,
                      "axes.spines.top": False, "axes.spines.right": False, "axes.edgecolor": "#334155",
-                     "axes.labelcolor": INK, "xtick.color": INK, "ytick.color": INK})
+                     "axes.labelcolor": INK, "xtick.color": INK, "ytick.color": INK, "legend.fontsize": 15})
 
 
-def frame(fid):
-    """1440x900 figure with the title band and the source footer; returns (fig, content rect)."""
+def frame(fid, card=True):
+    """1440x900 figure: navy title band, tinted backdrop, optional white card for charts, source footer."""
     m = BY_ID[fid]
     fig = plt.figure(figsize=(14.4, 9.0), dpi=100, facecolor=BG)
-    fig.text(0.03, 0.945, f"Fig. {int(fid)}  {m['title']}", fontsize=23, fontweight="bold", color=INK, va="center")
-    badge = {"Verified run": TEAL, "Project diagram": SLATE}.get(m["evidence"], "#7c3aed")
-    fig.text(0.97, 0.945, m["evidence"].upper(), fontsize=13, fontweight="bold", color="white", va="center", ha="right",
-             bbox=dict(boxstyle="round,pad=0.45", fc=badge, ec="none"))
-    fig.add_artist(plt.Line2D([0.03, 0.97], [0.9, 0.9], color="#cbd5e1", lw=1.2))
-    fig.text(0.03, 0.03, "Source: " + m["source"], fontsize=13, color="#334155", va="center")
-    fig.text(0.97, 0.03, "DermaScanAI · FYP F26-056 · FAST-NUCES", fontsize=13, color="#334155", va="center", ha="right")
+    fig.add_artist(plt.Rectangle((0, 0.905), 1, 0.095, transform=fig.transFigure, color=NAVY, zorder=0))
+    fig.text(0.025, 0.952, f"Fig. {int(fid)}  {m['title']}", fontsize=24, fontweight="bold", color="white", va="center")
+    badge = {"Verified run": "#14b8a6", "Project diagram": "#94a3b8"}.get(m["evidence"], "#f59e0b")
+    fig.text(0.975, 0.952, m["evidence"].upper(), fontsize=14.5, fontweight="bold", color=NAVY, va="center", ha="right",
+             bbox=dict(boxstyle="round,pad=0.5", fc=badge, ec="none"))
+    if card:
+        fig.add_artist(FancyBboxPatch((0.018, 0.068), 0.964, 0.82, boxstyle="round,pad=0,rounding_size=0.012",
+                                      transform=fig.transFigure, fc=CARD, ec="#9fb3c1", lw=1.2, zorder=0))
+    fig.text(0.025, 0.033, "Source: " + m["source"], fontsize=15.5, color="#1e293b", va="center")
+    fig.text(0.975, 0.033, "DermaScanAI · FYP F26-056 · FAST-NUCES", fontsize=15.5, color="#1e293b", va="center", ha="right")
     return fig
 
 
@@ -66,23 +72,46 @@ def save(fig, fid):
     print("wrote", name)
 
 
-def picture(fid, paths, labels=None, crop_bottom=0):
-    """Frame one or more screenshots/diagrams side by side inside the content area."""
-    fig = frame(fid)
-    n = len(paths)
-    left, right, bottom, top, gap = 0.03, 0.97, 0.075, 0.88, 0.015
-    w = (right - left - gap * (n - 1)) / n
-    for i, p in enumerate(paths):
-        im = Image.open(p).convert("RGB")
-        if crop_bottom:
-            im = im.crop((0, 0, im.width, im.height - crop_bottom))
-        ax = fig.add_axes([left + i * (w + gap), bottom + (0.04 if labels else 0), w, top - bottom - (0.04 if labels else 0)])
-        ax.imshow(im)
-        ax.set_xticks([]); ax.set_yticks([])
-        for s in ax.spines.values():
-            s.set_visible(True); s.set_color("#94a3b8"); s.set_linewidth(1.2)
-        if labels:
-            ax.set_xlabel(labels[i], fontsize=15, color=INK, labelpad=8)
+def _place(fig, im, box, label=None):
+    """Draw a screenshot as large as fits in box=(x0, y0, x1, y1) (figure fractions), framed with a shadow."""
+    x0, y0, x1, y1 = box
+    if label:
+        fig.text((x0 + x1) / 2, y0 + 0.012, label, ha="center", va="bottom", fontsize=17, fontweight="bold", color=NAVY)
+        y0 += 0.055
+    bw, bh = (x1 - x0) * 1440, (y1 - y0) * 900
+    s = min(bw / im.width, bh / im.height)
+    w, h = im.width * s / 1440, im.height * s / 900
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    left, bottom = cx - w / 2, cy - h / 2
+    fig.add_artist(plt.Rectangle((left + 0.004, bottom - 0.006), w, h, transform=fig.transFigure, color="#7d95a6",
+                                 alpha=0.55, zorder=1))
+    ax = fig.add_axes([left, bottom, w, h], zorder=2)
+    ax.imshow(im, interpolation="lanczos")
+    ax.set_xticks([]); ax.set_yticks([])
+    for sp in ax.spines.values():
+        sp.set_visible(True); sp.set_color("#334155"); sp.set_linewidth(1.5)
+    return ax
+
+
+def picture(fid, panels, notes=None):
+    """panels: list of (path or PIL image, crop box in pixels or None, label or None), laid out side by side.
+    notes: optional bullet list shown in a white card on the right (facts from the same run)."""
+    fig = frame(fid, card=False)
+    right = 0.70 if notes else 0.975
+    n = len(panels)
+    gap = 0.02
+    w = (right - 0.025 - gap * (n - 1)) / n
+    for i, (src, crop, label) in enumerate(panels):
+        im = src if isinstance(src, Image.Image) else Image.open(src).convert("RGB")
+        if crop:
+            im = im.crop(crop)
+        x0 = 0.025 + i * (w + gap)
+        _place(fig, im, (x0, 0.075, x0 + w, 0.88), label)
+    if notes:
+        fig.add_artist(FancyBboxPatch((0.725, 0.12), 0.25, 0.70, boxstyle="round,pad=0,rounding_size=0.012",
+                                      transform=fig.transFigure, fc=CARD, ec="#9fb3c1", lw=1.2))
+        fig.text(0.745, 0.78, notes[0], fontsize=18, fontweight="bold", color=NAVY, va="top")
+        fig.text(0.745, 0.72, "\n".join(notes[1:]), fontsize=16.5, color=INK, va="top", linespacing=1.75)
     save(fig, fid)
 
 
@@ -94,9 +123,9 @@ def chart_axes(fig, rect=(0.08, 0.15, 0.88, 0.70)):
     return ax
 
 
-def fig10_demo_set(csv_path):
+def fig12_demo_set(csv_path):
     rows = list(csv.DictReader(open(csv_path, encoding="utf-8")))
-    fig = frame("10")
+    fig = frame("12")
     ax = chart_axes(fig, (0.07, 0.25, 0.9, 0.6))
     x = np.arange(len(rows))
     vals = [float(r["p_scc"]) * 100 if r["p_scc"] else 0 for r in rows]
@@ -104,25 +133,25 @@ def fig10_demo_set(csv_path):
     ax.bar(x, vals, color=cols, width=0.72)
     for i, r in enumerate(rows):
         if not r["p_scc"]:
-            ax.text(i, 1.5, "rejected", rotation=90, ha="center", va="bottom", fontsize=12, color="#334155")
+            ax.text(i, 1.5, "rejected", rotation=90, ha="center", va="bottom", fontsize=13.5, color="#334155")
         else:
-            ax.text(i, vals[i] + 1.2, f"{vals[i]:.0f}", ha="center", fontsize=12, color=INK)
+            ax.text(i, vals[i] + 1.2, f"{vals[i]:.0f}", ha="center", fontsize=13.5, color=INK)
     ax.axhline(20, color=CORAL, ls="--", lw=1.5)
-    ax.text(len(rows) - 0.5, 21.5, "SCC referral threshold 20%", ha="right", color=CORAL, fontsize=13)
+    ax.text(len(rows) - 0.5, 21.5, "SCC referral threshold 20%", ha="right", color=CORAL, fontsize=14.5)
     ax.set_ylim(0, 100); ax.set_ylabel("SCC probability (%)")
     labs = [r["image"].split("_")[0] + " " + (r["label"] or ("cup" if "coffee" in r["image"] else "qual")) for r in rows]
-    ax.set_xticks(x); ax.set_xticklabels(labs, rotation=60, ha="right", fontsize=12)
+    ax.set_xticks(x); ax.set_xticklabels(labs, rotation=60, ha="right", fontsize=13.5)
     ax.set_xlim(-0.6, len(rows) - 0.4)
     from matplotlib.patches import Patch
     ax.legend(handles=[Patch(color=LEVEL_COL[k], label=k) for k in ("HIGH", "UNCERTAIN", "LOW", "RETAKE")],
-              title="Referral", loc="upper right", fontsize=13, title_fontsize=13, frameon=False, ncol=4)
-    save(fig, "10")
+              title="Referral", loc="upper right", fontsize=14.5, title_fontsize=14.5, frameon=False, ncol=4)
+    save(fig, "12")
 
 
-def fig11_gradcam(gdir, csv_path):
+def fig13_gradcam(gdir, csv_path):
     rows = {r["image"]: r for r in csv.DictReader(open(csv_path, encoding="utf-8"))}
     files = sorted(f for f in os.listdir(gdir) if f.split("_")[1] == "SCC")[:5]
-    fig = frame("11")
+    fig = frame("13")
     w = 0.94 / 5
     for i, f in enumerate(files):
         src = f.replace("_gradcam.jpg", ".png")
@@ -131,50 +160,18 @@ def fig11_gradcam(gdir, csv_path):
         ax.imshow(Image.open(os.path.join(gdir, f)).convert("RGB"))
         ax.set_xticks([]); ax.set_yticks([])
         ax.set_title(f"Photo {src[:2]}", fontsize=17, fontweight="bold", color=INK)
-        ax.set_xlabel(f"SCC {float(r['p_scc']) * 100:.1f}%  ·  top {r['top_class']}\nreferral {r['referral']}", fontsize=15,
+        ax.set_xlabel(f"SCC {float(r['p_scc']) * 100:.1f}%  ·  top {r['top_class']}\nreferral {r['referral']}", fontsize=16.5,
                       color=LEVEL_COL[r["referral"]], labelpad=10)
-    save(fig, "11")
-
-
-def fig12_classes(st):
-    fig = frame("12")
-    ax = chart_axes(fig, (0.24, 0.13, 0.7, 0.72))
-    ax.grid(axis="y", visible=False); ax.grid(axis="x", color="#e2e8f0")
-    order = sorted(st["class_counts"], key=st["class_counts"].get)
-    v = [st["class_counts"][c] for c in order]
-    ax.barh([f"{NAMES[c]} ({c})" for c in order], v, color=[CORAL if c == "SCC" else TEAL for c in order], height=0.62)
-    for i, c in enumerate(order):
-        ax.text(v[i] + 10, i, f"{v[i]}  ({st['class_pct'][c]:.1f}%)   biopsied {st['biopsied_by_class'][c] * 100:.0f}%",
-                va="center", fontsize=14, color=INK)
-    ax.set_xlim(0, 1250); ax.set_xlabel("Photos")
-    fig.text(0.24, 0.86, f"{st['n_images']:,} photos · {st['n_patients']:,} patients · {st['n_lesions']:,} lesions",
-             fontsize=15, color="#334155")
-    save(fig, "12")
-
-
-def fig13_age(st):
-    fig = frame("13")
-    ax = chart_axes(fig)
-    order = sorted(CLASSES, key=lambda c: st["age_by_class"][c]["mean"])
-    mu = [st["age_by_class"][c]["mean"] for c in order]
-    sd = [st["age_by_class"][c]["std"] for c in order]
-    ax.bar(order, mu, yerr=sd, capsize=8, color=[CORAL if c == "SCC" else TEAL for c in order], width=0.6,
-           error_kw=dict(ecolor="#334155", lw=1.5))
-    for i, c in enumerate(order):
-        a = st["age_by_class"][c]
-        ax.text(i, 3, f"{a['mean']:.1f} ± {a['std']:.1f}\nrange {a['min']:.0f}–{a['max']:.0f}", ha="center",
-                color="white", fontsize=13, fontweight="bold")
-    ax.set_ylabel("Age (years)"); ax.set_ylim(0, 95)
     save(fig, "13")
 
 
-def fig14_missing(ms):
-    fig = frame("14")
+def fig15_missing(ms):
+    fig = frame("15")
     ax = chart_axes(fig, (0.07, 0.15, 0.4, 0.68))
     r = ms["missing_rate_by_class"]
     ax.bar(CLASSES, [r[c] * 100 for c in CLASSES], color=[TEAL if r[c] == 0 else AMBER for c in CLASSES], width=0.6)
     for i, c in enumerate(CLASSES):
-        ax.text(i, r[c] * 100 + 1.5, f"{r[c] * 100:.0f}%", ha="center", fontsize=14)
+        ax.text(i, r[c] * 100 + 1.5, f"{r[c] * 100:.0f}%", ha="center", fontsize=15.5)
     ax.set_ylabel("Photos with missing patient details (%)"); ax.set_ylim(0, 100)
     ax.set_title("Missing details by class", loc="left", fontweight="bold")
     ax2 = chart_axes(fig, (0.57, 0.15, 0.39, 0.68))
@@ -185,17 +182,17 @@ def fig14_missing(ms):
         vals = [ms[kk][k] for kk, _ in keys]
         b = ax2.bar(x + (j - 0.5) * 0.36, vals, 0.34, label=lab, color=[CORAL, SLATE][j])
         for rect, v in zip(b, vals):
-            ax2.text(rect.get_x() + rect.get_width() / 2, v + 0.015, f"{v:.2f}", ha="center", fontsize=13)
+            ax2.text(rect.get_x() + rect.get_width() / 2, v + 0.015, f"{v:.2f}", ha="center", fontsize=14.5)
     ax2.set_xticks(x); ax2.set_xticklabels([lab for _, lab in keys]); ax2.set_ylim(0, 1.12)
-    ax2.legend(frameon=False, loc="upper right", fontsize=13, ncol=2)
+    ax2.legend(frameon=False, loc="upper right", fontsize=14.5, ncol=2)
     ax2.set_title("What the missing flag alone predicts (CV)", loc="left", fontweight="bold")
-    save(fig, "14")
+    save(fig, "15")
 
 
-def fig15_backbones():
+def fig16_backbones():
     rows = list(csv.DictReader(open(os.path.join(RES, "model_table.csv"))))
     rows = [r for r in rows if r["cpu_ms"]]
-    fig = frame("15")
+    fig = frame("16")
     ax = chart_axes(fig)
     ax.grid(axis="x", color="#e2e8f0")
     short = {"mobilenetv3": "MobileNetV3-L", "efficientnet_b0": "EfficientNet-B0", "efficientnet_b3": "EfficientNet-B3",
@@ -208,17 +205,17 @@ def fig15_backbones():
         ax.errorbar(x, y, yerr=s, fmt="o", ms=13 if best else 10, color=CORAL if best else TEAL, capsize=5, lw=1.4)
         off = {"ViT-S/16": (12, -16), "EfficientNet-B3": (12, 8), "ResNet-50": (12, -14), "MobileNetV3-L": (12, -12)}.get(name, (12, 6))
         ax.annotate(f"{name}  {y:.3f}  ({float(r['params_M']):.1f} M params)", (x, y), xytext=off,
-                    textcoords="offset points", fontsize=13, fontweight="bold" if best else "normal")
+                    textcoords="offset points", fontsize=14.5, fontweight="bold" if best else "normal")
     ax.set_xscale("log"); ax.set_xlim(6, 400); ax.set_ylim(0.43, 0.66)
     ax.set_xticks([8, 10, 20, 30, 50, 100, 200]); ax.set_xticklabels(["8", "10", "20", "30", "50", "100", "200"])
     ax.set_xlabel("CPU time per photo (ms, log scale)"); ax.set_ylabel("Balanced accuracy, 6 classes (± SD over folds)")
-    save(fig, "15")
+    save(fig, "16")
 
 
-def fig16_enhancement():
+def fig17_enhancement():
     rows = list(csv.DictReader(open(os.path.join(RES, "enhancement_table.csv"))))
     rows.sort(key=lambda r: float(r["scc_auc"]))
-    fig = frame("16")
+    fig = frame("17")
     ax = chart_axes(fig, (0.18, 0.12, 0.78, 0.74))
     ax.grid(axis="y", visible=False); ax.grid(axis="x", color="#e2e8f0")
     names = [r["technique"] for r in rows]
@@ -227,23 +224,23 @@ def fig16_enhancement():
     ax.barh(names, v, color=cols, height=0.64)
     for i, r in enumerate(rows):
         ax.text(v[i] + 0.002, i, f"{v[i]:.3f}   bal. acc {float(r['bal_acc']):.3f}   {float(r['ms_per_img_256']):.1f} ms",
-                va="center", fontsize=13)
+                va="center", fontsize=14.5)
     ax.set_xlim(0.6, 0.76); ax.set_xlabel("SCC AUC (5-fold CV, frozen EfficientNet-B0 + logistic regression)")
-    save(fig, "16")
+    save(fig, "17")
 
 
-def fig17_confusion():
+def fig18_confusion():
     y = np.array([CLASSES.index(r["diagnostic"]) for r in csv.DictReader(open(os.path.join(ROOT, "data", "meta_folds.csv")))])
     p = np.load(os.path.join(RES, "colab_final1_fixed", "oof_image_probs.npy")).argmax(1)
     cm = np.zeros((6, 6), int)
     np.add.at(cm, (y, p), 1)
-    fig = frame("17")
-    ax = fig.add_axes([0.28, 0.1, 0.5, 0.76])
+    fig = frame("18")
+    ax = fig.add_axes([0.12, 0.11, 0.5, 0.74])
     norm = cm / cm.sum(1, keepdims=True)
     ax.imshow(norm, cmap="GnBu", vmin=0, vmax=1)
     for i in range(6):
         for j in range(6):
-            ax.text(j, i, f"{cm[i, j]}\n{norm[i, j] * 100:.0f}%", ha="center", va="center", fontsize=14,
+            ax.text(j, i, f"{cm[i, j]}\n{norm[i, j] * 100:.0f}%", ha="center", va="center", fontsize=15.5,
                     color="white" if norm[i, j] > 0.55 else INK, fontweight="bold" if i == j else "normal")
     ax.set_xticks(range(6)); ax.set_yticks(range(6)); ax.set_xticklabels(CLASSES); ax.set_yticklabels(CLASSES)
     ax.set_xlabel("Predicted class"); ax.set_ylabel("True class (PAD-UFES-20 label)")
@@ -251,29 +248,10 @@ def fig17_confusion():
         s.set_visible(False)
     ax.add_patch(plt.Rectangle((-0.5, 3.5), 6, 1, fill=False, ec=CORAL, lw=3))
     m = json.load(open(os.path.join(RES, "colab_final1_fixed", "metrics.json")))["image_oof"]
-    fig.text(0.8, 0.7, "Out-of-fold, photo only", fontsize=16, fontweight="bold", color=INK)
-    fig.text(0.8, 0.5, "\n".join([f"Balanced accuracy  {m['bal_acc']:.3f}", f"Macro AUC  {m['macro_auc']:.3f}",
+    fig.text(0.66, 0.72, "Out-of-fold, photo only", fontsize=19, fontweight="bold", color=NAVY)
+    fig.text(0.66, 0.40, "\n".join([f"Balanced accuracy  {m['bal_acc']:.3f}", f"Macro AUC  {m['macro_auc']:.3f}",
                                   f"SCC AUC  {m['scc_auc']:.3f}", f"SCC recall  {m['scc_recall']:.3f}",
-                                  f"Cancer recall  {m['cancer_recall']:.3f}"]), fontsize=15, color=INK, linespacing=1.8)
-    save(fig, "17")
-
-
-def fig18_fusion():
-    m = json.load(open(os.path.join(RES, "colab_final1_fixed", "metrics.json")))
-    keys = [("bal_acc", "Balanced\naccuracy"), ("macro_f1", "Macro F1"), ("scc_recall", "SCC recall"),
-            ("scc_auc", "SCC AUC"), ("macro_auc", "Macro AUC"), ("cancer_recall", "Cancer recall")]
-    fig = frame("18")
-    ax = chart_axes(fig)
-    x = np.arange(len(keys))
-    for j, (k, lab, col) in enumerate([("image_oof", "Photo only (live model)", TEAL),
-                                       ("fusion_oof", "Photo + patient details", CORAL)]):
-        vals = [m[k][kk] for kk, _ in keys]
-        b = ax.bar(x + (j - 0.5) * 0.38, vals, 0.36, label=lab, color=col)
-        for rect, v in zip(b, vals):
-            ax.text(rect.get_x() + rect.get_width() / 2, v + 0.012, f"{v:.3f}", ha="center", fontsize=13)
-    ax.set_xticks(x); ax.set_xticklabels([lab for _, lab in keys]); ax.set_ylim(0, 1.08)
-    ax.legend(frameon=False, loc="upper left", ncol=2)
-    ax.set_ylabel(f"Score (fine-tuned ConvNeXt-Tiny, {m['epochs']} epochs, 5 folds)")
+                                  f"Cancer recall  {m['cancer_recall']:.3f}"]), fontsize=16.5, color=INK, linespacing=1.8)
     save(fig, "18")
 
 
@@ -287,16 +265,16 @@ def stacked_referrals(fid, table, levels, ylabel):
         ax.bar(x, v, 0.62, bottom=base, color=LEVEL_COL[L], label=L)
         for i, c in enumerate(CLASSES):
             if v[i] >= 6:
-                ax.text(i, base[i] + v[i] / 2, f"{table[c][L]}", ha="center", va="center", color="white", fontsize=14,
+                ax.text(i, base[i] + v[i] / 2, f"{table[c][L]}", ha="center", va="center", color="white", fontsize=15.5,
                         fontweight="bold")
         base += v
     ax.set_xticks(x); ax.set_xticklabels([f"{c}\nn={sum(table[c].values())}" for c in CLASSES])
     ax.set_ylim(0, 100); ax.set_ylabel(ylabel)
-    ax.legend(frameon=False, loc="upper left", bbox_to_anchor=(1.01, 1), fontsize=14)
+    ax.legend(frameon=False, loc="upper left", bbox_to_anchor=(1.01, 1), fontsize=15.5)
     return fig
 
 
-def fig19_live_rule():
+def fig20_live_rule():
     sys.path.insert(0, os.path.join(ROOT, "web_app", "backend"))
     from app import referral
     y = [r["diagnostic"] for r in csv.DictReader(open(os.path.join(ROOT, "data", "meta_folds.csv")))]
@@ -304,32 +282,13 @@ def fig19_live_rule():
     t = {c: {"HIGH": 0, "UNCERTAIN": 0, "LOW": 0} for c in CLASSES}
     for lab, p in zip(y, P):
         t[lab][referral.decide(dict(zip(CLASSES, map(float, p))), "PASS")["level"]] += 1
-    fig = stacked_referrals("19", t, ["HIGH", "UNCERTAIN", "LOW"], "Share of photos (%)")
+    fig = stacked_referrals("20", t, ["HIGH", "UNCERTAIN", "LOW"], "Share of photos (%)")
     s = t["SCC"]
     fig.text(0.76, 0.42, f"SCC: {s['HIGH']} HIGH, {s['UNCERTAIN']} UNCERTAIN,\n{s['LOW']} LOW of {sum(s.values())}\n\n"
              f"Thresholds: SCC {referral.SCC_THRESHOLD:.0%},\ncancer {referral.CANCER_THRESHOLD:.0%}, "
-             f"confidence {referral.CONF_GATE:.0%}", fontsize=14, color=INK, linespacing=1.5)
-    save(fig, "19")
-    return t
-
-
-def fig20_leakage():
-    lk = json.load(open(os.path.join(RES, "leakage.json")))
-    keys = [("bal_acc", "Balanced acc."), ("macro_auc", "Macro AUC"), ("scc_auc", "SCC AUC"), ("scc_recall", "SCC recall")]
-    fig = frame("20")
-    ax = chart_axes(fig, (0.08, 0.15, 0.62, 0.7))
-    x = np.arange(len(keys))
-    for j, (k, lab, col) in enumerate([("patient_grouped", "Patient-grouped folds (used)", TEAL),
-                                       ("random_image_split", "Random image split", SLATE)]):
-        vals = [lk[k][kk] for kk, _ in keys]
-        b = ax.bar(x + (j - 0.5) * 0.38, vals, 0.36, label=lab, color=col)
-        for rect, v in zip(b, vals):
-            ax.text(rect.get_x() + rect.get_width() / 2, v + 0.012, f"{v:.3f}", ha="center", fontsize=13)
-    ax.set_xticks(x); ax.set_xticklabels([lab for _, lab in keys]); ax.set_ylim(0, 1.0)
-    ax.legend(frameon=False, loc="upper left")
-    fig.text(0.73, 0.55, f"{lk['pct_test_patients_also_in_train_random']:.0f}%", fontsize=60, fontweight="bold", color=CORAL)
-    fig.text(0.73, 0.43, "of test patients also appear\nin training with a random\nimage split", fontsize=16, color=INK)
+             f"confidence {referral.CONF_GATE:.0%}", fontsize=15.5, color=INK, linespacing=1.5)
     save(fig, "20")
+    return t
 
 
 def fig21_experiments():
@@ -344,10 +303,10 @@ def fig21_experiments():
     ax.barh(range(len(rows)), v, xerr=sd, color=cols, height=0.62, capsize=4, error_kw=dict(ecolor="#334155"))
     ax.set_yticks(range(len(rows)))
     ax.set_yticklabels([f"{r['id']}  " + r["experiment"].replace("(iteration 1)", "(iter. 1)").replace("(iteration 2)", "(iter. 2)")
-                        + ("" if r["eligible"] == "True" else "  [ineligible]") for r in rows], fontsize=13)
+                        + ("" if r["eligible"] == "True" else "  [ineligible]") for r in rows], fontsize=14.5)
     for i, r in enumerate(rows):
         ax.text(0.405, i, f"{v[i]:.3f}   SCC rec. {float(r['scc_recall_mean']):.2f}", va="center", color="white",
-                fontsize=13, fontweight="bold")
+                fontsize=14.5, fontweight="bold")
     ax.set_xlim(0.4, 0.82); ax.set_xlabel("Balanced accuracy (5-fold CV on the development set, ± SD)")
     save(fig, "21")
 
@@ -361,9 +320,117 @@ def fig22_final_test():
                                     f"SCC-alert recall  {tm['scc_alert_recall']:.3f}",
                                     f"  95% CI  {tm['scc_alert_recall_ci95'][0]:.2f}–{tm['scc_alert_recall_ci95'][1]:.2f}",
                                     f"Cancer rated Low  {tm['false_reassurance_cancer']:.0%}",
-                                    f"Benign rated Low  {tm['benign_rated_low']:.1%}"]), fontsize=14, color=INK,
+                                    f"Benign rated Low  {tm['benign_rated_low']:.1%}"]), fontsize=15.5, color=INK,
              linespacing=1.6)
     save(fig, "22")
+
+
+def fig14_dataset(st):
+    fig = frame("14")
+    ax = chart_axes(fig, (0.20, 0.13, 0.33, 0.68))
+    ax.grid(axis="y", visible=False); ax.grid(axis="x", color="#e2e8f0")
+    order = sorted(st["class_counts"], key=st["class_counts"].get)
+    v = [st["class_counts"][c] for c in order]
+    ax.barh([f"{NAMES[c]}\n({c})" for c in order], v, color=[CORAL if c == "SCC" else TEAL for c in order], height=0.64)
+    for i, c in enumerate(order):
+        ax.text(v[i] + 15, i, f"{v[i]}  ({st['class_pct'][c]:.1f}%)", va="center", fontsize=15.5, color=INK)
+    ax.set_xlim(0, 1250); ax.set_xlabel("Photos")
+    fig.text(0.035, 0.85, f"Class balance: {st['n_images']:,} photos, {st['n_patients']:,} patients, {st['n_lesions']:,} lesions",
+             fontsize=17, fontweight="bold", color=NAVY)
+    ax2 = chart_axes(fig, (0.62, 0.14, 0.34, 0.68))
+    order = sorted(CLASSES, key=lambda c: st["age_by_class"][c]["mean"])
+    mu = [st["age_by_class"][c]["mean"] for c in order]
+    sd = [st["age_by_class"][c]["std"] for c in order]
+    ax2.bar(order, mu, yerr=sd, capsize=7, color=[CORAL if c == "SCC" else TEAL for c in order], width=0.62,
+            error_kw=dict(ecolor="#334155", lw=1.5))
+    for i, c in enumerate(order):
+        ax2.text(i, 4, f"{mu[i]:.1f}", ha="center", color="white", fontsize=16, fontweight="bold")
+    ax2.set_ylabel("Patient age (years, mean ± SD)"); ax2.set_ylim(0, 95)
+    fig.text(0.62, 0.85, "Patient age by diagnosis", fontsize=17, fontweight="bold", color=NAVY)
+    save(fig, "14")
+
+
+def fig19_roc_pr():
+    from sklearn.metrics import auc, average_precision_score, precision_recall_curve, roc_curve
+    y = np.array([CLASSES.index(r["diagnostic"]) for r in csv.DictReader(open(os.path.join(ROOT, "data", "meta_folds.csv")))])
+    P = np.load(os.path.join(RES, "colab_final1_fixed", "oof_image_probs.npy"))
+    cols = {"ACK": "#2563eb", "BCC": "#7c3aed", "MEL": "#0891b2", "NEV": "#16a34a", "SCC": CORAL, "SEK": "#a16207"}
+    fig = frame("19")
+    a1 = chart_axes(fig, (0.075, 0.15, 0.4, 0.68)); a1.grid(axis="x", color="#e2e8f0")
+    a2 = chart_axes(fig, (0.565, 0.15, 0.4, 0.68)); a2.grid(axis="x", color="#e2e8f0")
+    aucs = []
+    for i, c in enumerate(CLASSES):
+        t = y == i
+        fpr, tpr, _ = roc_curve(t, P[:, i])
+        a = auc(fpr, tpr); aucs.append(a)
+        lw = 3.4 if c == "SCC" else 1.8
+        a1.plot(fpr, tpr, color=cols[c], lw=lw, label=f"{c}  AUC {a:.3f}")
+        pr, rc, _ = precision_recall_curve(t, P[:, i])
+        a2.plot(rc, pr, color=cols[c], lw=lw, label=f"{c}  AP {average_precision_score(t, P[:, i]):.3f}")
+    a1.plot([0, 1], [0, 1], ls="--", color="#94a3b8", lw=1.2)
+    a1.set_xlabel("False positive rate"); a1.set_ylabel("True positive rate")
+    a1.set_title(f"ROC, one vs rest (macro AUC {np.mean(aucs):.3f})", loc="left", fontweight="bold", color=NAVY, pad=12)
+    a2.axhline((y == 4).mean(), ls="--", color=CORAL, lw=1.2)
+    a2.text(0.02, (y == 4).mean() + 0.02, f"SCC base rate {(y == 4).mean():.1%}", color=CORAL, fontsize=14.5)
+    a2.set_xlabel("Recall"); a2.set_ylabel("Precision")
+    a2.set_title("Precision-recall, one vs rest", loc="left", fontweight="bold", color=NAVY, pad=12)
+    for a in (a1, a2):
+        a.set_xlim(0, 1); a.set_ylim(0, 1.02)
+        a.legend(frameon=True, facecolor="white", edgecolor="#cbd5e1", fontsize=14, loc="lower right" if a is a1 else "lower left")
+    save(fig, "19")
+
+
+def fig23_code_tests():
+    import inspect
+    sys.path.insert(0, os.path.join(ROOT, "web_app", "backend"))
+    from app import referral
+    src = inspect.getsource(referral.decide).splitlines()
+    src = [ln for ln in src if not ln.strip().startswith(('"""', "Order matters", "and only a confident", "Map class"))
+           and ln.strip() != "and only a confident, good-quality, low-risk photo is rated LOW."]
+    fig = frame("23", card=False)
+    fig.add_artist(FancyBboxPatch((0.022, 0.075), 0.53, 0.805, boxstyle="round,pad=0,rounding_size=0.012",
+                                  transform=fig.transFigure, fc="#0f1b2d", ec="#334155", lw=1.2))
+    fig.text(0.04, 0.85, "web_app/backend/app/referral.py", fontsize=15, color="#7dd3fc", family="DejaVu Sans Mono", va="top")
+    wrapped = []
+    for ln in src:
+        while len(ln) > 70:
+            cut = ln.rfind(" ", 0, 70)
+            cut = cut if cut > 20 else 70
+            wrapped.append(ln[:cut]); ln = " " * 12 + ln[cut:].lstrip()
+        wrapped.append(ln)
+    y0, dy = 0.80, min(0.031, 0.70 / max(len(wrapped), 1))
+    for k, ln in enumerate(wrapped):
+        col = "#f8fafc"
+        if ln.strip().startswith("#"):
+            col = "#94a3b8"
+        elif ln.strip().startswith(("def ", "return ")):
+            col = "#fbbf24"
+        elif ln.strip().startswith(("if ", "reasons.append")):
+            col = "#a5f3fc"
+        fig.text(0.04, y0 - k * dy, ln, fontsize=11.6, color=col, family="DejaVu Sans Mono", va="top")
+    t = json.load(open(os.path.join(ROOT, "scripts", "test_summary.json")))  # written from pytest --junitxml
+    fig.add_artist(FancyBboxPatch((0.57, 0.075), 0.408, 0.805, boxstyle="round,pad=0,rounding_size=0.012",
+                                  transform=fig.transFigure, fc=CARD, ec="#9fb3c1", lw=1.2, zorder=0))
+    y = 0.70
+    for suite, col in (("web_app", TEAL), ("final_model", "#1d4ed8")):
+        files = t["suites"][suite]["files"]
+        fig.text(0.59, y, suite, fontsize=15, fontweight="bold", color=col, va="top")
+        y -= 0.034
+        items = list(files.items())
+        half = (len(items) + 1) // 2
+        for k, (f, c) in enumerate(items):
+            x = 0.59 if k < half else 0.785
+            yy = y - (k % half) * 0.03
+            fig.text(x, yy, f.replace("test_", ""), fontsize=12.5, color=INK, va="top", family="DejaVu Sans Mono")
+            fig.text(x + 0.17, yy, str(c["passed"]) + ("+1s" if c["skipped"] else ""), fontsize=12.5, color=col,
+                     va="top", ha="right", fontweight="bold", family="DejaVu Sans Mono")
+        y -= half * 0.03 + 0.03
+    w, m = t["suites"]["web_app"], t["suites"]["final_model"]
+    fig.text(0.59, 0.85, "pytest, " + t["run"].split(",")[0], fontsize=17, fontweight="bold", color=NAVY, va="top")
+    fig.text(0.59, 0.81, f"web_app: {w['tests'] - w['skipped']} passed, {w['skipped']} skipped\n"
+             f"final_model: {m['tests'] - m['skipped']} passed\nfailed: {w['failures'] + m['failures']}",
+             fontsize=14.5, color=INK, va="top", linespacing=1.5)
+    save(fig, "23")
 
 
 def main():
@@ -375,44 +442,46 @@ def main():
     os.makedirs(os.path.join(OUT, "full"), exist_ok=True)
     os.makedirs(os.path.join(OUT, "preview"), exist_ok=True)
     c = lambda n: os.path.join(a.captures, n + ".png")  # noqa: E731
-    picture("01", [c("ui_start_light")])
-    picture("02", [c("ui_quality_fail")])
-    picture("03", [c("ui_crop")])
-    picture("04", [c("ui_result_high")])
-    picture("05", [c("ui_result_gradcam")])
-    picture("06", [c("ui_side_by_side")])
-    picture("07", [c("ui_result_low")])
-    picture("08", [c("ui_urdu"), c("ui_dark")], ["Urdu (right-to-left)", "Dark theme"])
-    picture("09", [c("m_start"), c("m_result"), c("m_gradcam")], ["Start", "Result (photo 01)", "Heat map"])
-    fig10_demo_set(a.demo_csv)
-    fig11_gradcam(a.gradcam, a.demo_csv)
-    st = json.load(open(os.path.join(RES, "dataset_stats.json")))
-    fig12_classes(st)
-    fig13_age(st)
-    fig14_missing(json.load(open(os.path.join(RES, "metadata_shortcut.json"))))
-    fig15_backbones()
-    fig16_enhancement()
-    fig17_confusion()
-    fig18_fusion()
-    fig19_live_rule()
-    fig20_leakage()
+    picture("01", [(c("ui_start"), (120, 0, 2760, 1560), None)])
+    picture("02", [(c("ui_camera"), None, None)],
+            ["Live camera", "Round guide for framing", "Light meter: PASS", "Focus meter: PASS",
+             "Capture, retake, use photo", "Front / back camera switch", "Falls back to the phone's", "camera app or a file"])
+    picture("03", [(c("ui_quality_fail"), (0, 700, 1152, 1720), None)],
+            ["Server photo check", "Sharpness 2.79: FAIL (< 4)", "Resolution 1,059 px: PASS", "Exposure 122.6: PASS",
+             "Overall: FAIL", "Advice: hold the phone", "steady and tap to focus", "Classifier not run"])
+    picture("04", [(c("ui_crop"), None, None)],
+            ["Crop / zoom tool", "Zoom 2.0x on photo 02", "Drag to move the frame", "Output size shown live",
+             "Cropped photo is checked", "for quality again", "before screening"])
+    picture("05", [(c("ui_result_high"), (0, 0, 1152, 1240), "Level, reasons, next steps"),
+                   (c("ui_result_high"), (0, 1170, 1152, 1720), "Class probabilities")])
+    picture("06", [(c("ui_gradcam"), None, "SCC heat map (Grad-CAM)"), (c("ui_side_by_side"), None, "Photo and model input")])
+    picture("07", [(c("ui_result_low"), (0, 0, 1152, 1240), "Level and advice"),
+                   (c("ui_result_low"), (0, 1170, 1152, 1720), "Class probabilities")])
+    pdf = Image.open(c("ui_pdf")).convert("RGB")
+    picture("08", [(pdf, (0, 0, pdf.width, int(pdf.height * 0.80)), None)],
+            ["Report contents", "Level and reasons", "Six class probabilities", "Photo quality values", "Body site and risk flags",
+             "Photo, enhanced photo,", "Grad-CAM heat map", "Next steps, disclaimer", "Written in the browser"])
+    hs, hl = Image.open(c("ui_history_server")).convert("RGB"), Image.open(c("ui_history_local")).convert("RGB")
+    stack = Image.new("RGB", (max(hs.width, hl.width), hs.height + hl.height + 40), "#d9e5ec")
+    stack.paste(hs, (0, 0)); stack.paste(hl, (0, hs.height + 40))
+    picture("09", [(stack, None, None)])
+    picture("10", [(c("ui_urdu"), (1180, 0, 2880, 1560), "Urdu (right-to-left)"), (c("ui_dark"), (0, 0, 1700, 1560), "Dark theme")])
+    picture("11", [(c("m_start"), None, "Start"), (c("m_result"), None, "Result (photo 01)"), (c("m_gradcam"), None, "Heat map")])
+    fig12_demo_set(a.demo_csv)
+    fig13_gradcam(a.gradcam, a.demo_csv)
+    fig14_dataset(json.load(open(os.path.join(RES, "dataset_stats.json"))))
+    fig15_missing(json.load(open(os.path.join(RES, "metadata_shortcut.json"))))
+    fig16_backbones()
+    fig17_enhancement()
+    fig18_confusion()
+    fig19_roc_pr()
+    fig20_live_rule()
     fig21_experiments()
     fig22_final_test()
+    fig23_code_tests()
     d = os.path.join(ROOT, "web_app", "docs", "diagrams", "png")
-    picture("23", [os.path.join(d, "ARCH-01_architecture_deployment.png")], crop_bottom=40)
-    # the diagram is very wide (2008 x 683); each row is cut once at an arrow and the halves are stacked,
-    # so the text stays readable at 1440 px
-    pipe = Image.open(os.path.join(d, "PIPE-01_end_to_end_pipeline.png")).convert("RGB")
-    W = pipe.width
-    strips = [pipe.crop((0, 0, 995, 235)), pipe.crop((985, 85, W, 235)),
-              pipe.crop((0, 395, 1165, 560)), pipe.crop((1155, 415, W, 560)), pipe.crop((0, 630, 1165, pipe.height))]
-    cw = max(x.width for x in strips)
-    tight = Image.new("RGB", (cw, sum(x.height for x in strips) + 18 * 4), "white")
-    y = 0
-    for x in strips:
-        tight.paste(x, (0, y)); y += x.height + 18
-    tmp = os.path.join(OUT, "_pipe_tmp.png"); tight.save(tmp)
-    picture("24", [tmp]); os.remove(tmp)
+    arch = Image.open(os.path.join(d, "ARCH-01_architecture_deployment.png")).convert("RGB")
+    picture("24", [(arch, (0, 0, arch.width, arch.height - 40), None)])
 
 
 if __name__ == "__main__":

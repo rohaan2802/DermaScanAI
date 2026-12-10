@@ -207,7 +207,94 @@ def test_two_photo_buttons_and_no_stale_cache():
     refs = re.findall(r'/static/[\w\-/]+\.(?:js|css)\?v=(\w+)', html)
     assert len(refs) == 7 and len(set(refs)) == 1
     sw = c.get("/sw.js").text
-    assert "dermascanai-shell-v1'" not in sw and "dermascanai-shell-v2" in sw and refs[0] in sw
+    assert "dermascanai-shell-v1'" not in sw and "dermascanai-shell-v7" in sw and refs[0] in sw
     assert c.get("/static/app.js").headers.get("cache-control") == "no-cache"
     js = c.get("/static/app.js").text
     assert "closest('label, button, input')" in js  # a click on the label inside the drop zone opens the picker once
+    # small screens and Urdu: buttons and labels may wrap, the language button grows with its label, Urdu gets a taller line height
+    css = _read("style.css")
+    assert re.search(r"\.icon-btn\.txt-btn\s*\{[^}]*width:\s*auto", css)               # "English" is not cut to 40 px
+    assert re.search(r"\.src-btn\s*\{[^}]*white-space:\s*normal", css)                  # upload / camera buttons wrap
+    assert re.search(r"\.src-actions\s*\{[^}]*repeat\(auto-fit", css)                   # and stack instead of overflowing
+    assert re.search(r"body\.lang-ur\s*\{[^}]*line-height:\s*2", css)                   # tall Nastaliq glyphs
+    assert re.search(r"\.btn,[^{]*\{[^}]*white-space:\s*normal[^}]*overflow-wrap:\s*anywhere", css)
+    assert not re.search(r"\.btn[^{]*\{[^}]*(?<!min-)width:\s*\d+px", css.split("Dec 2026: small screens")[1])  # no fixed widths in the new block
+
+
+def test_demo_samples_section():
+    """Demo samples (6): the section exists, the saved outputs are real model outputs, and the files are served."""
+    from fastapi.testclient import TestClient
+    from app.main import app
+    c = TestClient(app)
+    html = c.get("/").text
+    assert 'id="demo-samples"' in html and 'id="demo-list"' in html
+    assert 'data-i18n="demo_title"' in html
+    r = c.get("/static/demo/samples.json")
+    assert r.status_code == 200
+    data = r.json()
+    samples = data["samples"]
+    assert len(samples) == 6
+    levels = {s["referral"]["level"] for s in samples}
+    assert {"HIGH", "UNCERTAIN", "LOW", "RETAKE"} <= levels
+    assert len({s.get("top_class") for s in samples} - {None}) >= 3  # several different top classes; one of each referral level
+    total = 0
+    demo_dir = os.path.join(WEB, "demo")
+    for s in samples:
+        assert s["title"]["en"].strip() and s["title"]["ur"].strip()
+        assert s["quality"]["overall"] in {"PASS", "WARN", "FAIL"}
+        assert s["referral"]["message"].strip()
+        if s["referral"]["level"] == "RETAKE":
+            assert "top_class" not in s and "gradcam" not in s  # the model does not run on a failed photo
+        else:
+            assert s["top_class"] in s["probabilities"]
+            assert abs(sum(s["probabilities"].values()) - 1) < 0.01
+        for key in ("image", "gradcam"):
+            if key in s:
+                assert s[key].startswith("/static/demo/")
+                assert c.get(s[key]).status_code == 200
+    for name in os.listdir(demo_dir):
+        total += os.path.getsize(os.path.join(demo_dir, name))
+    assert total < 3 * 1024 * 1024
+    # "Try this sample" runs the live /api/screen pipeline and does not save a report
+    js = _read("app.js")
+    assert "async function trySample" in js and "runScreening({ save: false, sample: s })" in js
+
+
+def test_back_to_top_button():
+    """Back to top: present, labelled in English and Urdu, themed, RTL-aware, reduced-motion aware."""
+    html = _read("index.html")
+    assert 'id="to-top"' in html and 'class="to-top"' in html
+    assert 'aria-label="Back to top"' in html
+    i18n = json.loads((lambda s: s[s.index("{"): s.rindex("}") + 1])(_read("i18n.js")))
+    assert i18n["en"]["back_to_top"] == "Back to top" and i18n["ur"]["back_to_top"].strip()
+    js = _read("app.js")
+    assert "window.scrollY > 400" in js
+    assert "behavior: reduceMotion() ? 'auto' : 'smooth'" in js
+    assert "t('back_to_top')" in js  # the label follows the language
+    css = _read("style.css")
+    block = css.split("/* ---- Dec 2026: back to top button ---- */")[1]
+    assert re.search(r"\.to-top\s*\{[^}]*position:\s*fixed[^}]*border-radius:\s*50%", block)
+    assert re.search(r"body\.lang-ur \.to-top\s*\{[^}]*left:", block)          # Urdu: bottom-left
+    assert "safe-area-inset-bottom" in block
+    assert re.search(r"\.to-top\s*\{[^}]*width:\s*44px", block)                # 44 px on mobile
+    assert re.search(r"min-width:\s*900px\)\s*\{\s*\.to-top\s*\{[^}]*width:\s*48px", block)  # 48 px on desktop
+    assert "background: var(--tt-fill)" in block                              # follows light/dark theme variables
+    sw = _read("sw.js")
+    assert "dermascanai-shell-v7" in sw
+
+
+def test_back_to_top_is_visible_animated_and_has_progress_ring():
+    html = _read("index.html")
+    assert 'class="to-top-ring"' in html and 'id="to-top-progress"' in html and 'class="to-top-arrow"' in html
+    css = _read("style.css")
+    block = css.split("/* ---- Dec 2026: back to top button ---- */")[1]
+    assert "--tt-fill: #1d4ed8" in block and "border: 2px solid rgba(255, 255, 255, .92)" in block   # solid accent + 2 px light ring
+    assert "stroke: #fff; stroke-width: 3" in block                                                   # thick white arrow
+    assert "box-shadow: 0 6px 18px" in block                                                           # soft shadow
+    assert "@keyframes tt-bounce" in block and "scale(1.08)" in block and "scale(.94)" in block        # hover bounce, lift, press
+    assert "translateY(14px)" in block                                                                # slide up on appear
+    reduced = block.split("@media (prefers-reduced-motion: reduce)")[1]
+    assert "animation: none" in reduced and "transform: none" in reduced
+    js = _read("app.js")
+    assert "strokeDashoffset" in js and "RING_LEN" in js                                              # ring shows scroll %
+    assert "dermascanai-shell-v7" in _read("sw.js")

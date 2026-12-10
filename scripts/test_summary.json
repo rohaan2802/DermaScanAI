@@ -1,0 +1,144 @@
+{
+ "run": "11 Dec 2026, box (Linux, Python 3.12)",
+ "suites": {
+  "web_app": {
+   "tests": 81,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 1,
+   "time_s": 3.2,
+   "files": {
+    "test_api": {
+     "passed": 8,
+     "failed": 0,
+     "skipped": 0
+    },
+    "test_batch_screen": {
+     "passed": 6,
+     "failed": 0,
+     "skipped": 0
+    },
+    "test_demo_mode": {
+     "passed": 1,
+     "failed": 0,
+     "skipped": 0
+    },
+    "test_demo_script": {
+     "passed": 4,
+     "failed": 0,
+     "skipped": 0
+    },
+    "test_enhance": {
+     "passed": 16,
+     "failed": 0,
+     "skipped": 0
+    },
+    "test_frontend": {
+     "passed": 3,
+     "failed": 0,
+     "skipped": 0
+    },
+    "test_frontend_upgrade": {
+     "passed": 13,
+     "failed": 0,
+     "skipped": 0
+    },
+    "test_input_validation": {
+     "passed": 8,
+     "failed": 0,
+     "skipped": 0
+    },
+    "test_metadata": {
+     "passed": 3,
+     "failed": 0,
+     "skipped": 0
+    },
+    "test_model_info_config": {
+     "passed": 7,
+     "failed": 0,
+     "skipped": 0
+    },
+    "test_onnx": {
+     "passed": 0,
+     "failed": 0,
+     "skipped": 1
+    },
+    "test_quality": {
+     "passed": 5,
+     "failed": 0,
+     "skipped": 0
+    },
+    "test_referral": {
+     "passed": 6,
+     "failed": 0,
+     "skipped": 0
+    }
+   }
+  },
+  "final_model": {
+   "tests": 352,
+   "failures": 0,
+   "errors": 0,
+   "skipped": 0,
+   "time_s": 13.5,
+   "files": {
+    "test_encoder": {
+     "passed": 3,
+     "failed": 0,
+     "skipped": 0
+    },
+    "test_enhance": {
+     "passed": 9,
+     "failed": 0,
+     "skipped": 0
+    },
+    "test_metadata": {
+     "passed": 28,
+     "failed": 0,
+     "skipped": 0
+    },
+    "test_model_artifact": {
+     "passed": 10,
+     "failed": 0,
+     "skipped": 0
+    },
+    "test_model_head": {
+     "passed": 24,
+     "failed": 0,
+     "skipped": 0
+    },
+    "test_quality": {
+     "passed": 13,
+     "failed": 0,
+     "skipped": 0
+    },
+    "test_reports": {
+     "passed": 12,
+     "failed": 0,
+     "skipped": 0
+    },
+    "test_screening": {
+     "passed": 214,
+     "failed": 0,
+     "skipped": 0
+    },
+    "test_service": {
+     "passed": 10,
+     "failed": 0,
+     "skipped": 0
+    },
+    "test_splits": {
+     "passed": 8,
+     "failed": 0,
+     "skipped": 0
+    },
+    "test_web": {
+     "passed": 21,
+     "failed": 0,
+     "skipped": 0
+    }
+   }
+  }
+ },
+ "note": "test_onnx is skipped when timm/onnx are not installed (export test)"
+}

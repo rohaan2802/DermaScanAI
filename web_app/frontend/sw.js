@@ -1,8 +1,8 @@
 /* Offline shell only. The page, styles, scripts and icons are cached so the app opens
    without a network; screening always needs the server, and /api/ responses are never
    cached (no results or photos are stored by the service worker). */
-const CACHE = 'dermascanai-shell-v2'; // bump on every frontend change: old caches are deleted on activate
-const V = '?v=20261020b';
+const CACHE = 'dermascanai-shell-v7'; // bump on every frontend change: old caches are deleted on activate
+const V = '?v=20261211e';
 const SHELL = [
   '/',
   '/static/style.css' + V,
@@ -15,6 +15,12 @@ const SHELL = [
   '/manifest.webmanifest',
   '/static/icons/icon-192.png',
   '/static/icons/icon-512.png',
+  // demo samples section (saved model outputs and small images, about 0.4 MB)
+  '/static/demo/samples.json',
+  '/static/demo/sample_01.jpg', '/static/demo/sample_08.jpg', '/static/demo/sample_13.jpg',
+  '/static/demo/sample_10.jpg', '/static/demo/sample_15.jpg', '/static/demo/sample_17.jpg',
+  '/static/demo/gradcam_01.jpg', '/static/demo/gradcam_08.jpg', '/static/demo/gradcam_10.jpg', '/static/demo/gradcam_13.jpg',
+  '/static/demo/gradcam_15.jpg',
 ];
 
 self.addEventListener('install', (e) => {

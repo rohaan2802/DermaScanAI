@@ -64,7 +64,10 @@ function applyLang(l) {
   b.setAttribute('lang', l === 'ur' ? 'en' : 'ur');
   b.setAttribute('aria-label', l === 'ur' ? 'Switch language to English' : 'Switch language to Urdu');
   document.body.classList.toggle('lang-ur', l === 'ur');
+  const tt = $('to-top');
+  if (tt) { tt.setAttribute('aria-label', t('back_to_top')); tt.setAttribute('title', t('back_to_top')); }
   if (lastResult) renderResult(lastResult.j, lastResult.photoUrl);
+  if (demoSamples.length) renderDemo();  // renderDemo also equalises the card rows
 }
 $('lang').addEventListener('click', () => { const l = lang === 'ur' ? 'en' : 'ur'; store('lang', l); applyLang(l); });
 
@@ -518,7 +521,7 @@ function skeleton() {
     el('div', { class: 'skel lg' }), el('div', { class: 'skel md' }), el('div', { class: 'skel md' }), el('div', { class: 'skel img' }));
 }
 
-$('run').addEventListener('click', async () => {
+async function runScreening(opts = {}) {
   if (!file || busy) return;
   const age = $('age');
   if (age.value && !age.checkValidity()) { toast('Age must be between 0 and 120.'); age.focus(); return; }
@@ -533,12 +536,14 @@ $('run').addEventListener('click', async () => {
   const fd = new FormData();
   fd.append('image', file);
   fd.append('patient', JSON.stringify(patient));
-  fd.append('save', $('save').checked ? 'true' : 'false');
+  const saveOnServer = opts.save !== undefined ? opts.save : $('save').checked;
+  fd.append('save', saveOnServer ? 'true' : 'false');
   try {
     const j = await api('/api/screen', { method: 'POST', body: fd });
     const lesion = $('lesion').value.trim();
     lastResult = { j: j, photoUrl: previewUrl, when: new Date(), patient: patient, lesion: lesion };
     renderResult(j, previewUrl);
+    if (opts.sample) showLiveCompare(opts.sample, j);
     if (j.report_id) loadHistory();
     if ($('save-local').checked && j.probabilities) await saveLocal(j, lesion, patient);
   } catch (e) {
@@ -550,7 +555,8 @@ $('run').addEventListener('click', async () => {
     run.replaceChildren(el('span', { 'data-i18n': 'run', dir: lang === 'ur' ? 'rtl' : null }, t('run')));
     run.disabled = !file;
   }
-});
+}
+$('run').addEventListener('click', () => runScreening());
 
 const NEXT_STEPS = {
   HIGH: [
@@ -951,9 +957,150 @@ $('install').addEventListener('click', async () => {
   $('install').hidden = true;
 });
 window.addEventListener('online', () => loadHealth());
-window.addEventListener('offline', () => { $('model').className = 'pill err'; $('model-text').textContent = 'Offline'; });
+window.addEventListener('offline', () => { $('model').className = 'pill err'; $('model-text').textContent = 'Offline';  });
+
+/* Demo samples: saved outputs of the trained model (frontend/demo/samples.json) and a live re-run */
+let demoSamples = [];
+const dirAttr = () => (lang === 'ur' ? 'rtl' : null);
+const topProb = (s) => (s.probabilities && s.top_class ? s.probabilities[s.top_class] : null);
+
+function demoFigure(src, labelKey, alt) {
+  return el('figure', { class: 'demo-fig' },
+    el('img', { src: src, alt: alt, loading: 'lazy', decoding: 'async' }),
+    el('figcaption', { dir: dirAttr() }, t(labelKey)));
+}
+
+function demoRow(labelKey, value) {
+  return el('div', { class: 'demo-row' },
+    el('dt', { dir: dirAttr() }, t(labelKey)),
+    el('dd', {}, value));
+}
+
+function renderDemo() {
+  const list = $('demo-list');
+  if (!list) return;
+  if (!demoSamples.length) { list.replaceChildren(el('p', { class: 'muted', dir: dirAttr() }, t('demo_unavailable'))); return; }
+  list.replaceChildren(...demoSamples.map((s) => {
+    const lv = s.referral.level;
+    const title = s.title[lang] || s.title.en;
+    const figs = [demoFigure(s.image, 'demo_photo', title)];
+    if (s.gradcam) figs.push(demoFigure(s.gradcam, 'demo_gradcam', t('demo_gradcam') + ': ' + title));
+    else figs.push(el('figure', { class: 'demo-fig demo-fig-none' },
+      el('div', { class: 'demo-none-box' }, el('span', { dir: dirAttr() }, t('demo_no_gradcam_short'))),
+      el('figcaption', { dir: dirAttr() }, t('demo_gradcam'))));
+    const rows = [demoRow('demo_risk', el('span', { class: 'badge ' + lv }, lv))];
+    const p = topProb(s);
+    if (s.top_class) {
+      rows.push(demoRow('demo_top', (CLASS_NAMES[s.top_class] || s.top_class) + ' (' + s.top_class + ')' + (p !== null ? ', ' + pct(p) : '')));
+    }
+    rows.push(demoRow('demo_advice', el('span', {}, s.referral.message)));
+    rows.push(demoRow('demo_quality', el('span', { class: 'badge ' + s.quality.overall }, s.quality.overall)));
+    const kids = [
+      el('h3', { class: 'demo-title', dir: dirAttr() }, title),
+      el('div', { class: 'demo-figs' }, figs),
+      el('div', { class: 'demo-saved' },
+        el('p', { class: 'demo-tag small muted', dir: dirAttr() }, t('demo_saved')),
+        el('dl', { class: 'demo-rows' }, rows)),
+    ];
+    kids.push(el('div', { class: 'demo-live', id: 'demo-live-' + s.id, 'aria-live': 'polite' },
+      el('span', { class: 'muted', dir: dirAttr() }, t('demo_live_hint'))));
+    kids.push(el('button', { type: 'button', class: 'btn btn-ghost demo-try', dir: dirAttr(), onclick: (e) => trySample(s, e.currentTarget) }, t('demo_try')));
+    return el('article', { class: 'demo-card', 'data-sample': s.id }, kids);
+  }));
+  equalizeDemo();
+  list.querySelectorAll('img').forEach((im) => { if (!im.complete) im.addEventListener('load', equalizeDemo, { once: true }); });
+}
+
+/* all demo cards get the same row heights: each row is as tall as the tallest card's row */
+const DEMO_ROWS = ['.demo-title', '.demo-figs', '.demo-saved', '.demo-live'];
+function equalizeDemo() {
+  const cards = [...document.querySelectorAll('#demo-list .demo-card')];
+  if (!cards.length) return;
+  for (const sel of DEMO_ROWS) cards.forEach((c) => { const e = c.querySelector(sel); if (e) e.style.minHeight = ''; });
+  for (const sel of DEMO_ROWS) {
+    let max = 0;
+    cards.forEach((c) => { const e = c.querySelector(sel); if (e) max = Math.max(max, e.getBoundingClientRect().height); });
+    cards.forEach((c) => { const e = c.querySelector(sel); if (e) e.style.minHeight = Math.ceil(max) + 'px'; });
+  }
+}
+let demoEqTimer = null;
+window.addEventListener('resize', () => { clearTimeout(demoEqTimer); demoEqTimer = setTimeout(equalizeDemo, 120); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(equalizeDemo);
+
+function showLiveCompare(s, j) {
+  const box = $('demo-live-' + s.id);
+  if (!box) return;
+  const lv = j.referral.level;
+  const same = lv === s.referral.level && (j.top_class || null) === (s.top_class || null) && j.quality.overall === s.quality.overall;
+  const bits = [el('span', { class: 'badge ' + lv }, lv)];
+  if (j.top_class && j.probabilities) bits.push(document.createTextNode(' ' + j.top_class + ' ' + pct(j.probabilities[j.top_class])));
+  bits.push(document.createTextNode(' · ' + t('demo_quality') + ': '));
+  bits.push(el('span', { class: 'badge ' + j.quality.overall }, j.quality.overall));
+  box.hidden = false;
+  box.replaceChildren(
+    el('strong', { dir: dirAttr() }, t('demo_live') + ': '), ...bits,
+    el('span', { class: 'demo-cmp ' + (same ? 'same' : 'diff'), dir: dirAttr() }, same ? t('demo_match') : t('demo_diff')));
+  equalizeDemo();
+}
+
+async function trySample(s, btn) {
+  if (busy) return;
+  btn.disabled = true;
+  try {
+    const r = await fetch(s.image);
+    if (!r.ok) throw new Error('Could not load the sample image.');
+    const blob = await r.blob();
+    const f = new File([blob], 'demo_sample_' + s.id + '.jpg', { type: 'image/jpeg' });
+    await setFile(f, true);
+    if (file !== f) return;
+    // the sample is a demonstration, so no report is saved on the server
+    await runScreening({ save: false, sample: s });
+    $('result').scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' });
+  } catch (e) {
+    toast(e.message);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function loadDemo() {
+  try {
+    const r = await fetch('/static/demo/samples.json', { cache: 'no-cache' });
+    if (!r.ok) throw new Error('samples');
+    demoSamples = (await r.json()).samples || [];
+  } catch (e) { demoSamples = []; }
+  renderDemo();
+}
 
 applyLang(lang);
 loadHealth();
 loadHistory();
 loadLocal();
+loadDemo();
+
+/* back to top: shows after about 400 px of scrolling */
+(function backToTop() {
+  const btn = $('to-top');
+  if (!btn) return;
+  const ring = $('to-top-progress');
+  const RING_LEN = 2 * Math.PI * 21.5; // matches r=21.5 in index.html
+  let ticking = false;
+  const update = () => {
+    ticking = false;
+    const doc = document.documentElement;
+    const max = doc.scrollHeight - window.innerHeight;
+    const frac = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+    if (ring) ring.style.strokeDashoffset = String(RING_LEN * (1 - frac));
+    const show = window.scrollY > 400;
+    if (show && btn.hidden) { btn.hidden = false; requestAnimationFrame(() => btn.classList.add('show')); }
+    else if (!show && !btn.hidden) { btn.classList.remove('show'); btn.hidden = true; }
+  };
+  window.addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+  window.addEventListener('resize', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } });
+  btn.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: reduceMotion() ? 'auto' : 'smooth' });
+    const skip = document.querySelector('.skip');
+    if (skip) skip.focus({ preventScroll: true });
+  });
+  update();
+})();

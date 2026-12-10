@@ -1,0 +1,205 @@
+{
+ "generated": "Precomputed by POST /api/screen (save=false) with the trained ConvNeXt-Tiny model (version 0.2.1) on 11 Dec 2026. Each sample image is a 640 px copy of a photo from web_app/demo_images.",
+ "model": "convnext_tiny",
+ "samples": [
+  {
+   "id": "01",
+   "image": "/static/demo/sample_01.jpg",
+   "title": {
+    "en": "Demo photo 01: squamous cell carcinoma (SCC)",
+    "ur": "ڈیمو تصویر 01: اسکوایمس سیل کارسینوما (SCC)"
+   },
+   "quality": {
+    "overall": "PASS",
+    "checks": {
+     "sharpness": "PASS",
+     "resolution": "PASS",
+     "exposure": "PASS"
+    },
+    "advice": []
+   },
+   "referral": {
+    "level": "HIGH",
+    "message": "Please see a dermatologist soon. A doctor will decide if a biopsy is needed.",
+    "reasons": [
+     "SCC probability 92% is above the 20% referral threshold",
+     "combined cancer probability 97%"
+    ]
+   },
+   "top_class": "SCC",
+   "probabilities": {
+    "ACK": 0.0185,
+    "BCC": 0.0406,
+    "MEL": 0.006,
+    "NEV": 0.0083,
+    "SCC": 0.92,
+    "SEK": 0.0066
+   },
+   "gradcam": "/static/demo/gradcam_01.jpg"
+  },
+  {
+   "id": "10",
+   "image": "/static/demo/sample_10.jpg",
+   "title": {
+    "en": "Demo photo 10: melanoma (MEL)",
+    "ur": "ڈیمو تصویر 10: میلانوما (MEL)"
+   },
+   "quality": {
+    "overall": "PASS",
+    "checks": {
+     "sharpness": "PASS",
+     "resolution": "PASS",
+     "exposure": "PASS"
+    },
+    "advice": []
+   },
+   "referral": {
+    "level": "HIGH",
+    "message": "Please see a dermatologist soon. A doctor will decide if a biopsy is needed.",
+    "reasons": [
+     "combined cancer probability 97%"
+    ]
+   },
+   "top_class": "MEL",
+   "probabilities": {
+    "ACK": 0.0077,
+    "BCC": 0.0074,
+    "MEL": 0.9593,
+    "NEV": 0.0161,
+    "SCC": 0.0051,
+    "SEK": 0.0044
+   },
+   "gradcam": "/static/demo/gradcam_10.jpg"
+  },
+  {
+   "id": "13",
+   "image": "/static/demo/sample_13.jpg",
+   "title": {
+    "en": "Demo photo 13: actinic keratosis (ACK), borderline",
+    "ur": "ڈیمو تصویر 13: ایکٹینک کیراٹوسس (ACK)، بارڈر لائن"
+   },
+   "quality": {
+    "overall": "PASS",
+    "checks": {
+     "sharpness": "PASS",
+     "resolution": "PASS",
+     "exposure": "PASS"
+    },
+    "advice": []
+   },
+   "referral": {
+    "level": "UNCERTAIN",
+    "message": "The system is not confident. Please get the lesion checked by a doctor.",
+    "reasons": [
+     "top probability 43% below 50%"
+    ]
+   },
+   "top_class": "NEV",
+   "probabilities": {
+    "ACK": 0.1313,
+    "BCC": 0.1637,
+    "MEL": 0.0106,
+    "NEV": 0.4331,
+    "SCC": 0.1589,
+    "SEK": 0.1025
+   },
+   "gradcam": "/static/demo/gradcam_13.jpg"
+  },
+  {
+   "id": "15",
+   "image": "/static/demo/sample_15.jpg",
+   "title": {
+    "en": "Demo photo 15: naevus (NEV), borderline photo quality",
+    "ur": "ڈیمو تصویر 15: تل (NEV)، بارڈر لائن تصویر کوالٹی"
+   },
+   "quality": {
+    "overall": "WARN",
+    "checks": {
+     "sharpness": "PASS",
+     "resolution": "PASS",
+     "exposure": "WARN"
+    },
+    "advice": [
+     "Retake in even daylight, avoid flash glare and shadows."
+    ]
+   },
+   "referral": {
+    "level": "UNCERTAIN",
+    "message": "The system is not confident. Please get the lesion checked by a doctor.",
+    "reasons": [
+     "photo quality only borderline"
+    ]
+   },
+   "top_class": "NEV",
+   "probabilities": {
+    "ACK": 0.0014,
+    "BCC": 0.0011,
+    "MEL": 0.0012,
+    "NEV": 0.9819,
+    "SCC": 0.0082,
+    "SEK": 0.0063
+   },
+   "gradcam": "/static/demo/gradcam_15.jpg"
+  },
+  {
+   "id": "08",
+   "image": "/static/demo/sample_08.jpg",
+   "title": {
+    "en": "Demo photo 08: naevus (NEV), clear photo",
+    "ur": "ڈیمو تصویر 08: تل (NEV)، صاف تصویر"
+   },
+   "quality": {
+    "overall": "PASS",
+    "checks": {
+     "sharpness": "PASS",
+     "resolution": "PASS",
+     "exposure": "PASS"
+    },
+    "advice": []
+   },
+   "referral": {
+    "level": "LOW",
+    "message": "No high-risk pattern found. Keep watching the lesion and see a doctor if it changes, bleeds or grows.",
+    "reasons": [
+     "most likely NEV (98%)"
+    ]
+   },
+   "top_class": "NEV",
+   "probabilities": {
+    "ACK": 0.003,
+    "BCC": 0.0014,
+    "MEL": 0.0049,
+    "NEV": 0.9837,
+    "SCC": 0.0032,
+    "SEK": 0.0039
+   },
+   "gradcam": "/static/demo/gradcam_08.jpg"
+  },
+  {
+   "id": "17",
+   "image": "/static/demo/sample_17.jpg",
+   "title": {
+    "en": "Demo photo 17: blurred photo",
+    "ur": "ڈیمو تصویر 17: دھندلی تصویر"
+   },
+   "quality": {
+    "overall": "FAIL",
+    "checks": {
+     "sharpness": "FAIL",
+     "resolution": "PASS",
+     "exposure": "PASS"
+    },
+    "advice": [
+     "Hold the phone steady and tap the lesion to focus."
+    ]
+   },
+   "referral": {
+    "level": "RETAKE",
+    "message": "Photo not usable. Please retake it.",
+    "reasons": [
+     "quality gate failed"
+    ]
+   }
+  }
+ ]
+}

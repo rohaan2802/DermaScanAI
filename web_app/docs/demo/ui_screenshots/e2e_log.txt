@@ -34,7 +34,7 @@ PASS mobile: no horizontal scroll
 PASS mobile: image 07 (AK) gives HIGH
 PASS mobile result: no horizontal scroll
 PASS mobile dark theme
-PASS permission denied shows the fallback (Camera permission was denied. You can allow it in the browse)
+PASS permission denied shows the fallback (The camera could not be started. Use the phone camera app or)
 PASS fallback offers Choose file
 PASS file input works after denial
 PASS insecure origin opens on the Upload tab
