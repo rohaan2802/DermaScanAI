@@ -1,6 +1,6 @@
 # Render Blueprint for the DermaScanAI web app (FastAPI + PWA, ConvNeXt-Tiny via ONNX Runtime).
-# The model files (model.onnx + head.npz, about 111 MB) are not in git. The Dockerfile downloads them
-# from the GitHub Release models-v1 at build time; MODEL_URL can point it somewhere else.
+# Model files (model.onnx + head.npz) are not in git. They are fetched from GitHub Release
+# models-v1 during Docker build and again on container start if still missing.
 services:
   - type: web
     name: dermascanai
@@ -13,8 +13,10 @@ services:
     autoDeploy: false
     envVars:
       - key: MODEL_URL
-        sync: false
+        value: https://github.com/rohaan2802/DermaScanAI/releases/download/models-v1
       - key: DERMA_DB
         value: /tmp/reports.db
+      - key: DERMA_WEIGHTS_DIR
+        value: /srv/backend/weights
       - key: TORCH_THREADS
         value: "1"
