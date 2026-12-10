@@ -14,7 +14,7 @@
 [![Hugging Face](https://img.shields.io/badge/Hugging%20Face-ViT--B%2F16-FFD21E?style=for-the-badge&logo=huggingface&logoColor=black)](final_model/src/dermascan)
 [![PWA](https://img.shields.io/badge/Frontend-Vanilla%20JS%20PWA-5A0FC8?style=for-the-badge&logo=pwa&logoColor=white)](web_app/frontend)
 [![Docker](https://img.shields.io/badge/Docker-Dockerfile-2496ED?style=for-the-badge&logo=docker&logoColor=white)](web_app/Dockerfile)
-[![Tests](https://img.shields.io/badge/Tests-432%20passed-2E7D32?style=for-the-badge&logo=pytest&logoColor=white)](#16-testing)
+[![Tests](https://img.shields.io/badge/Tests-434%20passed-2E7D32?style=for-the-badge&logo=pytest&logoColor=white)](#16-testing)
 [![Dataset](https://img.shields.io/badge/Dataset-PAD--UFES--20-0f766e?style=for-the-badge&logo=databricks&logoColor=white)](https://doi.org/10.17632/zr7vgbcyr2.1)
 [![Model release](https://img.shields.io/badge/Model-models--v1-c2410c?style=for-the-badge&logo=github&logoColor=white)](https://github.com/rohaan2802/DermaScanAI/releases/tag/models-v1)
 
@@ -458,7 +458,7 @@ On Windows, `final_model\scripts\start_gui_demo.cmd` opens the desktop app.
 
 | Suite | Command | Covers | Result (10 Dec 2026) |
 |-------|---------|--------|----------------------|
-| Web app unit + API | `cd web_app/backend && pytest -q` | API, model info, settings, batch CLI, quality, referral, enhancement, ONNX head, frontend files, demo script, upload validation | 80 passed, 1 skipped (ONNX export test needs timm + onnx) |
+| Web app unit + API | `cd web_app/backend && pytest -q` | API, model info, settings, batch CLI, quality, referral, enhancement, ONNX head, frontend files, demo script, upload validation | 82 passed, 1 skipped (ONNX export test needs timm + onnx) |
 | Web app lint | `ruff check app tests tools ../scripts` | style and errors | clean |
 | Browser end-to-end | `python tools/ui_smoke.py` (app running, Playwright) | upload, quality fail, crop, result, heat map, PDF, history, Urdu, dark theme, phone layout | 44 passed, 0 failed |
 | Final model | `cd final_model && pytest -q` | encoder, views, head, metadata, screening service, CLI, web, splits | 352 passed |
@@ -515,7 +515,11 @@ Checked after the small-screen and website fixes of 11 Dec 2026:
 Checked after adding the Demo samples section to the app (11 Dec 2026):
 
 - The app has a Demo samples section with 5 photos from the demo set (HIGH, UNCERTAIN twice, LOW, RETAKE). Each card shows the output saved in advance from `POST /api/screen` with the trained model: risk level, top class and probability, referral advice, quality gate and Grad-CAM. "Try this sample" sends the same photo through the live `/api/screen` without saving a report. The demo files are about 0.4 MB and are cached by the service worker (shell cache v4).
-- Box checks: pytest 80 passed, 1 skipped (one new test for the section); ruff clean; UI smoke test 44 of 44.
+- Box checks: pytest 80 passed, 1 skipped at that time (one new test for the section); ruff clean; UI smoke test 44 of 44.
+
+Checked after the Demo samples grew to 6 and the Back to Top button was added (11 Dec 2026):
+
+- web_app pytest: 82 passed, 1 skipped, on the box and on the D: copy (`run_app.bat test`, ruff clean). The UI smoke test passed 44 of 44 on both. With 352 passed in final_model, the total is 434 automated tests passing.
 
 Checked earlier the same day:
 
@@ -686,7 +690,7 @@ Referral outcomes on 460 test photos from patients the model never saw. 37 of 39
 
 <p align="left"><a href="docs/assets/figures/full/23_referral_code_and_tests.png"><img src="docs/assets/figures/preview/23_referral_code_and_tests.jpg" alt="Fig. 23: Referral rule in code and the test results" width="900"></a></p>
 
-Left: decide() from web_app/backend/app/referral.py, the rule behind every result in the app. Right: pytest results per test file from the run on 11 Dec 2026: 80 passed and 1 skipped in web_app, 352 passed in final_model.  
+Left: decide() from web_app/backend/app/referral.py, the rule behind every result in the app. Right: pytest results per test file from the run on 11 Dec 2026: 82 passed and 1 skipped in web_app, 352 passed in final_model.  
 *Code and tests · Verified run · Source: `web_app/backend/app/referral.py, scripts/test_summary.json`*
 
 ### 24. Architecture and deployment diagram

@@ -2,7 +2,7 @@
  "run": "11 Dec 2026, box (Linux, Python 3.12)",
  "suites": {
   "web_app": {
-   "tests": 81,
+   "tests": 83,
    "failures": 0,
    "errors": 0,
    "skipped": 1,
@@ -39,7 +39,7 @@
      "skipped": 0
     },
     "test_frontend_upgrade": {
-     "passed": 13,
+     "passed": 15,
      "failed": 0,
      "skipped": 0
     },

@@ -204,7 +204,7 @@
   "evidence": "Verified run",
   "source": "web_app/backend/app/referral.py, scripts/test_summary.json",
   "title": "Referral rule in code and the test results",
-  "caption": "Left: decide() from web_app/backend/app/referral.py, the rule behind every result in the app. Right: pytest results per test file from the run on 11 Dec 2026: 80 passed and 1 skipped in web_app, 352 passed in final_model."
+  "caption": "Left: decide() from web_app/backend/app/referral.py, the rule behind every result in the app. Right: pytest results per test file from the run on 11 Dec 2026: 82 passed and 1 skipped in web_app, 352 passed in final_model."
  },
  {
   "id": "24",

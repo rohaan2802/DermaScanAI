@@ -155,7 +155,7 @@ TEMPLATE = """<!doctype html>
    <div><dt>2,298</dt><dd>PAD-UFES-20 phone photos, 1,373 patients</dd></div>
    <div><dt>188 / 192</dt><dd>SCC photos referred HIGH by the live rule (out-of-fold)</dd></div>
    <div><dt>0.718</dt><dd>balanced accuracy of v0.3.0 on 460 held-out photos</dd></div>
-   <div><dt>432</dt><dd>automated tests passing (80 web app + 352 final model)</dd></div>
+   <div><dt>434</dt><dd>automated tests passing (82 web app + 352 final model)</dd></div>
   </dl>
  </div>
 </section>
