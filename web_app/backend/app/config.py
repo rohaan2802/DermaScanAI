@@ -15,7 +15,7 @@ import logging
 import os
 from dataclasses import dataclass
 
-APP_VERSION = "0.2.1"
+APP_VERSION = "0.3.0"
 _BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 

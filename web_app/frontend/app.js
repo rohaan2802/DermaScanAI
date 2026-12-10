@@ -14,11 +14,21 @@ const REGION_NAMES = {
   FACE: 'Face', NOSE: 'Nose', LIP: 'Lip', EAR: 'Ear', SCALP: 'Scalp', NECK: 'Neck', FOREARM: 'Forearm', ARM: 'Arm',
   HAND: 'Hand', CHEST: 'Chest', BACK: 'Back', ABDOMEN: 'Abdomen', THIGH: 'Thigh', FOOT: 'Foot',
 };
-const CHECK_NAMES = { sharpness: 'Sharpness', resolution: 'Resolution', exposure: 'Exposure' };
+const CHECK_NAMES = {
+  sharpness: 'Sharpness',
+  resolution: 'Resolution',
+  exposure: 'Exposure',
+  skin_content: 'Skin content',
+  face_selfie: 'Face / selfie',
+  lesion_visible: 'Lesion visible',
+};
 const CHECK_TIPS = {
   sharpness: 'Variance of the Laplacian at 256 px. Below 4 the photo is too blurry to analyse.',
   resolution: 'Shortest side in pixels. At least 224 px is needed, 300 px or more is better.',
   exposure: 'Mean brightness (0 to 255). Very dark or very bright photos hide the lesion surface.',
+  skin_content: 'Rejects non-skin photos (objects, food, scenery) so they are never scored as lesions.',
+  face_selfie: 'Rejects full-face / selfie shots. Upload a tight crop of one lesion only.',
+  lesion_visible: 'Rejects clear skin with no distinct spot. The model has no healthy-skin class, so lesion-free photos must not be screened.',
 };
 const DERM_SEARCH = 'https://www.google.com/maps/search/?api=1&query=dermatologist%20near%20me';
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -193,7 +203,7 @@ async function loadHealth(attempt = 0) {
       pill.title = 'Model weights are not installed. Photo check and enhancement still work.';
     }
   } catch (e) {
-    if (attempt < 4) { setTimeout(() => loadHealth(attempt + 1), 4000); return; }
+    if (attempt < 12) { if (attempt === 0) $('model-text').textContent = 'Waking free server (can take ~60s)...'; setTimeout(() => loadHealth(attempt + 1), 5000); return; }
     pill.classList.add('err');
     $('model-text').textContent = navigator.onLine === false ? 'Offline' : 'Server not reachable';
   }
@@ -574,8 +584,8 @@ const NEXT_STEPS = {
     'A LOW result is not a guarantee: if you are worried, get it checked.',
   ],
   RETAKE: [
-    'Retake the photo in even daylight, without flash glare, about 15 cm away, with the lesion in focus.',
-    'Use Crop / zoom so the lesion fills most of the frame.',
+    'Use a close-up of one lesion only (not a selfie, face, object, or clear skin).',
+    'Even daylight, no flash glare, about 15 cm away; crop so the lesion fills most of the frame.',
   ],
   MODEL_NOT_LOADED: ['The trained model is not installed on this server, so no screening result is given.'],
 };
