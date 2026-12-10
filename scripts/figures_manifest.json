@@ -1,0 +1,218 @@
+[
+ {
+  "id": "01",
+  "file": "01_start_screen",
+  "category": "App UI",
+  "evidence": "Verified run",
+  "source": "web_app (local run, 10 Dec 2026)",
+  "title": "Start screen with the model loaded",
+  "caption": "Desktop layout at 1440 px after start-up. The status pill reads \"Model ready: convnext_tiny\", which comes from /api/health, and the screening-support notice stays above the three steps."
+ },
+ {
+  "id": "02",
+  "file": "02_quality_gate_reject",
+  "category": "Screening",
+  "evidence": "Verified run",
+  "source": "web_app/demo_images/17_quality_blurred_from_PAT_882_1677_789.png",
+  "title": "Quality gate rejects a blurred photo",
+  "caption": "Demo photo 17 is a blurred copy of an SCC photo. The sharpness check fails, so the server asks for a retake and the classifier never runs."
+ },
+ {
+  "id": "03",
+  "file": "03_crop_and_zoom",
+  "category": "App UI",
+  "evidence": "Verified run",
+  "source": "web_app/frontend/crop.js",
+  "title": "Crop and zoom before screening",
+  "caption": "The crop tool at 2x zoom on demo photo 02. It shows the output size, and the cropped photo is checked for quality again before it can be screened."
+ },
+ {
+  "id": "04",
+  "file": "04_high_referral_scc",
+  "category": "Screening",
+  "evidence": "Verified run",
+  "source": "POST /api/screen, demo photo 02 (PAT_882, biopsy-proven SCC)",
+  "title": "HIGH referral for a biopsy-proven SCC",
+  "caption": "Demo photo 02 gives SCC 64.3% against the 20% referral threshold, with 76% combined cancer probability, so the result is HIGH with next steps. The live Render service returned the same result."
+ },
+ {
+  "id": "05",
+  "file": "05_gradcam_heat_map",
+  "category": "Screening",
+  "evidence": "Verified run",
+  "source": "web_app/backend/app/onnx_model.py (analytic Grad-CAM)",
+  "title": "Grad-CAM heat map for the SCC class",
+  "caption": "The heat map for the same photo. The red area is the ulcerated centre that pushed the SCC score up. The slider sets the overlay strength. The heat map shows where the model looked, not a diagnosis."
+ },
+ {
+  "id": "06",
+  "file": "06_original_vs_enhanced",
+  "category": "Screening",
+  "evidence": "Verified run",
+  "source": "web_app/backend/app/enhance.py (shades_of_gray)",
+  "title": "Original photo and shades-of-gray model input",
+  "caption": "Side-by-side view of the uploaded photo and the colour-constancy version that the model actually sees. Patient answers appear only as risk flags (age 60+, sun-exposed site)."
+ },
+ {
+  "id": "07",
+  "file": "07_low_result_naevus",
+  "category": "Screening",
+  "evidence": "Verified run",
+  "source": "POST /api/screen, demo photo 08 (PAT_1603, naevus)",
+  "title": "LOW result for a naevus",
+  "caption": "Demo photo 08 is a benign naevus. The top class is NEV with SCC at 0.3%, so the result is LOW, with advice to keep watching the lesion."
+ },
+ {
+  "id": "08",
+  "file": "08_urdu_and_dark_theme",
+  "category": "App UI",
+  "evidence": "Verified run",
+  "source": "web_app/frontend/i18n.js, style.css",
+  "title": "Urdu interface and dark theme",
+  "caption": "Left: the Urdu toggle switches labels and layout to right-to-left. Right: the dark theme after a LOW result. Both were captured from the same session."
+ },
+ {
+  "id": "09",
+  "file": "09_phone_layout",
+  "category": "App UI",
+  "evidence": "Verified run",
+  "source": "web_app/frontend (390 x 844 viewport)",
+  "title": "Phone layout: start, result and heat map",
+  "caption": "The PWA at phone width, screening demo photo 01 (SCC 92.7%, HIGH). The steps stack in one column and the heat map keeps its controls."
+ },
+ {
+  "id": "10",
+  "file": "10_demo_set_scc_probability",
+  "category": "Screening",
+  "evidence": "Verified run",
+  "source": "web_app/demo_results/demo_screening.csv",
+  "title": "SCC probability and referral, 21 demo photos",
+  "caption": "Output of scripts/screen_demo_images.py. All five SCC photos are referred HIGH, including 03 and 04, which the model labels BCC and ACK. Photos 16 to 20 fail the quality gate, and the coffee cup (21) passes it, a known limitation."
+ },
+ {
+  "id": "11",
+  "file": "11_gradcam_scc_demo_photos",
+  "category": "Screening",
+  "evidence": "Verified run",
+  "source": "web_app/demo_results/gradcam (screen_demo_images.py --gradcam)",
+  "title": "Grad-CAM on the five SCC demo photos",
+  "caption": "SCC heat maps from the demo run, with each photo's SCC probability. On 01 and 02 the heat sits on the lesion. On 03 and 04 the SCC score is low and the HIGH referral comes from the BCC and ACK rules."
+ },
+ {
+  "id": "12",
+  "file": "12_dataset_class_balance",
+  "category": "Dataset",
+  "evidence": "Saved result",
+  "source": "web_app/ml/results/dataset_stats.json",
+  "title": "PAD-UFES-20 class balance",
+  "caption": "2,298 smartphone photos from 1,373 patients. SCC is 8.4% of the photos (192), which is why the referral rule puts SCC recall first. BCC, MEL and SCC are all biopsy-proven."
+ },
+ {
+  "id": "13",
+  "file": "13_dataset_age_by_class",
+  "category": "Dataset",
+  "evidence": "Saved result",
+  "source": "web_app/ml/results/dataset_stats.json",
+  "title": "Patient age by diagnosis",
+  "caption": "Mean age with one standard deviation. SCC patients are the oldest (68.9 years) and naevus patients the youngest (35.6), so age carries real signal."
+ },
+ {
+  "id": "14",
+  "file": "14_missing_details_shortcut",
+  "category": "Dataset",
+  "evidence": "Saved result",
+  "source": "web_app/ml/results/metadata_shortcut.json",
+  "title": "Missing patient details leak the label",
+  "caption": "The share of photos with missing details differs sharply by class: 0% for BCC, MEL and SCC, but 80% for SEK. A model given only the \"is missing\" flag already reaches 100% cancer recall, so missingness is a shortcut and not a symptom."
+ },
+ {
+  "id": "15",
+  "file": "15_backbone_comparison",
+  "category": "Model results",
+  "evidence": "Saved result",
+  "source": "web_app/ml/results/model_table.csv",
+  "title": "Backbone comparison: accuracy against CPU time",
+  "caption": "Balanced accuracy of eight frozen ImageNet backbones with a logistic-regression head (5-fold patient-grouped CV) against CPU milliseconds per photo. ConvNeXt-Tiny scored highest (0.610) at 19 ms, so it became the live model."
+ },
+ {
+  "id": "16",
+  "file": "16_enhancement_study",
+  "category": "Model results",
+  "evidence": "Saved result",
+  "source": "web_app/ml/results/enhancement_table.csv",
+  "title": "Image enhancement study (14 techniques)",
+  "caption": "SCC AUC for each enhancement on the same frozen EfficientNet-B0 features. Shades-of-gray scored highest (0.700 against 0.669 with no enhancement), and hair removal (DullRazor) lowered it, so the app uses shades-of-gray."
+ },
+ {
+  "id": "17",
+  "file": "17_confusion_matrix_finetuned",
+  "category": "Model results",
+  "evidence": "Saved result (recomputed)",
+  "source": "web_app/ml/results/colab_final1_fixed/oof_image_probs.npy",
+  "title": "Confusion matrix of the fine-tuned ConvNeXt-Tiny",
+  "caption": "Out-of-fold predictions for all 2,298 photos, recomputed by ml/10_confusion_from_oof.py and matching metrics.json. SCC is confused mostly with BCC (78) and ACK (41), and its recall is 0.349."
+ },
+ {
+  "id": "18",
+  "file": "18_image_vs_patient_details",
+  "category": "Model results",
+  "evidence": "Saved result",
+  "source": "web_app/ml/results/colab_final1_fixed/metrics.json",
+  "title": "Photo only against photo plus patient details",
+  "caption": "Fine-tuned ConvNeXt-Tiny out-of-fold metrics. Adding patient details raised balanced accuracy from 0.680 to 0.725 and SCC recall from 0.349 to 0.500. The live app still uses the photo-only model."
+ },
+ {
+  "id": "19",
+  "file": "19_referral_outcomes_live_rule",
+  "category": "Model results",
+  "evidence": "Saved result (recomputed)",
+  "source": "web_app/backend/app/referral.py on oof_image_probs.npy",
+  "title": "Live referral rule: outcomes by true class",
+  "caption": "The app's referral rule applied to the saved out-of-fold probabilities. 188 of 192 SCC photos are HIGH, 1 is UNCERTAIN and 3 are LOW, while 204 of 244 naevi are LOW."
+ },
+ {
+  "id": "20",
+  "file": "20_patient_leakage_check",
+  "category": "Model results",
+  "evidence": "Saved result",
+  "source": "web_app/ml/results/leakage.json",
+  "title": "Patient-grouped split against random split",
+  "caption": "With a random image split, 55% of test patients also appear in training, which inflates balanced accuracy (0.549 against 0.530). All reported numbers use patient-grouped folds."
+ },
+ {
+  "id": "21",
+  "file": "21_final_model_experiments",
+  "category": "Model results",
+  "evidence": "Saved result",
+  "source": "final_model/docs/results/experiments_cv.csv",
+  "title": "FYP-1 final model: experiments E1 to E10",
+  "caption": "Cross-validated balanced accuracy of the frozen ViT-B/16 + logistic-regression experiments. Patient details (E6) and averaging six views (E8) gave the largest gains. E10 (0.710) is the best experiment marked eligible in the saved table and ships as v0.3.0. Faded bars are the ineligible ones."
+ },
+ {
+  "id": "22",
+  "file": "22_final_model_test_referrals",
+  "category": "Model results",
+  "evidence": "Saved result",
+  "source": "final_model/docs/results/referral_outcomes_test.csv",
+  "title": "Final model v0.3.0 on the held-out test set",
+  "caption": "Referral outcomes on 460 test photos from patients the model never saw. 37 of 39 SCC are High risk and none is rated Low. Balanced accuracy is 0.718 and SCC-alert recall 0.897."
+ },
+ {
+  "id": "23",
+  "file": "23_architecture_deployment",
+  "category": "Design",
+  "evidence": "Project diagram",
+  "source": "web_app/docs/diagrams/ARCH-01_architecture_deployment.drawio",
+  "title": "Architecture and deployment diagram",
+  "caption": "The team's draw.io diagram as drawn at Mid-1 (stale footnote cropped). It shows the browser PWA, the FastAPI routes, the quality, enhancement and metadata modules, the ONNX classifier with Grad-CAM, the referral rules and the SQLite report store, plus the build path from Colab through the GitHub Release to Render."
+ },
+ {
+  "id": "24",
+  "file": "24_end_to_end_pipeline",
+  "category": "Design",
+  "evidence": "Project diagram",
+  "source": "web_app/docs/diagrams/PIPE-01_end_to_end_pipeline.drawio",
+  "title": "End-to-end pipeline from dataset to referral",
+  "caption": "The offline research path (patient-level 5-fold split, a 14-technique enhancement study, an 8-backbone study, a Colab fine-tune and the ONNX export) and the live path from photo to de-identified report."
+ }
+]

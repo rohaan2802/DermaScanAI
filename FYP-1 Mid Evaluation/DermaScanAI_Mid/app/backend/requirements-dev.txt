@@ -1,5 +1,0 @@
--r requirements.txt
--r requirements-torch.txt
-pytest==8.*
-httpx==0.27.*
-ruff==0.7.*

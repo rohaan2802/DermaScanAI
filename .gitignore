@@ -1,12 +1,48 @@
-# regenerable
+# ---- Python ----
 __pycache__/
 *.py[cod]
+*.egg-info/
 .pytest_cache/
 .ruff_cache/
+.coverage
+htmlcov/
 .venv/
 venv/
+test-results.xml
+
+# ---- runtime output (recreated by running the apps) ----
 *.db
 *.log
+web_app/demo_results/*
+!web_app/demo_results/demo_screening.csv
+!web_app/demo_results/demo_screening.json
+final_model/reports/
+
+# ---- model weights: too large for git, published as whole files in Release models-v1 ----
+web_app/backend/weights/*.onnx
+web_app/backend/weights/*.pt
+web_app/backend/weights/*.npz
+**/model_cache/
+final_model/.demo-deps/
+**/colab_outputs/
+
+# ---- training data (PAD-UFES-20 images are downloaded, not committed) ----
+data/img256/
+data/feats/
+data/images/
+data/metadata_with_size.csv
+data/raw/
+
+# ---- build output ----
+build/
+dist/
+**/_internal/
+*.exe
+*.bundle
+*.tar
+*.zip
+
+# ---- LaTeX build files ----
 *.aux
 *.out
 *.toc
@@ -15,19 +51,9 @@ venv/
 *.fls
 *.fdb_latexmk
 *.synctex.gz
-test-results.xml
+
+# ---- OS / editor ----
 Thumbs.db
 desktop.ini
-
-# over 100 MB or build output: upload as whole files to a GitHub Release instead
-**/backend/weights/*.onnx
-**/backend/weights/*.pt
-**/backend/weights/*.npz
-**/model_cache/
-**/colab_outputs/
-**/_internal/
-**/.demo-deps/
-*.bundle
-*.tar
-**/DermaScanAI-model.zip
-**/DermaScanAI__Defense_Prototype/DermaScanAI.exe
+.DS_Store
+~$*

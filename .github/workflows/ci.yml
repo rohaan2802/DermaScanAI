@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop, "feature/**"]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  web_app:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web_app/backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: |
+          pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements-dev.txt
+          pip install onnxscript || true
+      - name: Lint
+        run: ruff check app tests tools
+      - name: Unit + API tests
+        run: pytest -v --junitxml=test-results.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: web_app/backend/test-results.xml
+
+  final_model:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: final_model
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install (core + dev, no torch)
+        run: pip install -e ".[dev]"
+      - name: Lint
+        run: ruff check .
+      - name: Tests
+        run: pytest -q
+
+  docker:
+    needs: web_app
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t dermascanai:${{ github.sha }} web_app
+      - name: Smoke test container
+        run: |
+          docker run -d -p 7860:7860 --name dermascanai-smoke "dermascanai:${{ github.sha }}"
+          for i in $(seq 1 30); do curl -sf localhost:7860/api/health && break; sleep 2; done
+          curl -sf localhost:7860/api/health || { docker logs dermascanai-smoke; exit 1; }

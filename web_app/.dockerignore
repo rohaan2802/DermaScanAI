@@ -1,0 +1,15 @@
+**/__pycache__
+**/*.pyc
+**/*.db
+**/.venv
+**/.pytest_cache
+**/.ruff_cache
+.git
+.github
+docs
+demo_images
+colab
+ml
+backend/tests
+backend/tools/ui_smoke.py
+demo_results

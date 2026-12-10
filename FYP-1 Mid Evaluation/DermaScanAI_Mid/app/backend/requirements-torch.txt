@@ -1,3 +1,0 @@
-# training / model.pt loading / ONNX export (install torch CPU wheel first)
-timm==1.0.*
-onnx==1.*

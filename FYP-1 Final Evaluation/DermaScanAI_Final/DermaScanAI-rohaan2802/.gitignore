@@ -1,9 +1,0 @@
-__pycache__/
-*.pyc
-*.db
-.venv/
-data/
-backend/test-results.xml
-backend/weights/*.pt
-backend/weights/*.onnx
-backend/weights/*.npz

@@ -1,0 +1,723 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DermaScanAI – SCC-focused skin lesion screening (FYP F26-056)</title>
+<meta name="description" content="A phone-photo screening aid that flags possible squamous cell carcinoma and tells the user how urgently to see a dermatologist. Final Year Project F26-056, FAST-NUCES Islamabad.">
+<meta name="theme-color" content="#f4f8f7">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/style.css">
+<script>try{var t=localStorage.getItem('dsa-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+ <div class="nav-in">
+  <a class="brand" href="#top"><img src="favicon.svg" alt="" width="34" height="34"><span>DermaScan<b>AI</b></span></a>
+  <nav aria-label="Sections"><ul id="nav-links" class="links"><li><a href="#s1">Overview</a></li>
+<li><a href="#s5">Workflow</a></li>
+<li><a href="#s6">Structure</a></li>
+<li><a href="#s8">Dataset</a></li>
+<li><a href="#s11">Run</a></li>
+<li><a href="#s14">Results</a></li>
+<li><a href="#s16">Limits</a></li>
+<li><a href="#s18">Figures</a></li>
+<li><a href="#s19">Author</a></li></ul></nav>
+  <button id="theme-toggle" class="icon-btn" type="button" aria-label="Switch to dark theme">
+   <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg>
+   <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
+  </button>
+  <button id="menu-toggle" class="icon-btn menu" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links">
+   <svg class="open-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+   <svg class="close-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
+  </button>
+ </div>
+</header>
+<main id="main">
+<div id="top"></div>
+<section class="hero">
+ <div class="hero-in">
+  <p class="eyebrow">Final Year Project F26-056 · FAST-NUCES Islamabad</p>
+  <h1>DermaScanAI</h1>
+  <p class="lead">A phone-photo screening aid that flags possible squamous cell carcinoma and tells the user how urgently to see a dermatologist. Final Year Project F26-056, FAST-NUCES Islamabad.</p>
+  <div class="badges"><a href="https://dermascanai-flkd.onrender.com" target="_blank" rel="noopener"><img src="https://img.shields.io/badge/Live%20demo-Render-46E3B7?style=for-the-badge&logo=render&logoColor=white" alt="Live demo" height="28"></a>
+<a href="https://rohaan2802.github.io/DermaScanAI/" target="_blank" rel="noopener"><img src="https://img.shields.io/badge/Website-GitHub%20Pages-222222?style=for-the-badge&logo=githubpages&logoColor=white" alt="GitHub Pages" height="28"></a>
+<a href="https://github.com/rohaan2802/DermaScanAI/blob/main/web_app/backend/requirements.txt" target="_blank" rel="noopener"><img src="https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python" height="28"></a>
+<a href="https://github.com/rohaan2802/DermaScanAI/blob/main/web_app/backend/app/main.py" target="_blank" rel="noopener"><img src="https://img.shields.io/badge/FastAPI-0.115-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI" height="28"></a>
+<a href="https://github.com/rohaan2802/DermaScanAI/blob/main/web_app/backend/app/onnx_model.py" target="_blank" rel="noopener"><img src="https://img.shields.io/badge/ONNX%20Runtime-1.31-005CED?style=for-the-badge&logo=onnx&logoColor=white" alt="ONNX Runtime" height="28"></a>
+<a href="https://github.com/rohaan2802/DermaScanAI/tree/main/web_app/frontend" target="_blank" rel="noopener"><img src="https://img.shields.io/badge/Frontend-Vanilla%20JS%20PWA-5A0FC8?style=for-the-badge&logo=pwa&logoColor=white" alt="PWA" height="28"></a>
+<a href="https://data.mendeley.com/datasets/zr7vgbcyr2/1" target="_blank" rel="noopener"><img src="https://img.shields.io/badge/Dataset-PAD--UFES--20-0f766e?style=for-the-badge&logo=databricks&logoColor=white" alt="Dataset" height="28"></a>
+<a href="https://github.com/rohaan2802/DermaScanAI/blob/main/web_app/Dockerfile" target="_blank" rel="noopener"><img src="https://img.shields.io/badge/Docker-Dockerfile-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker" height="28"></a>
+<a href="https://github.com/rohaan2802/DermaScanAI/releases/tag/models-v1" target="_blank" rel="noopener"><img src="https://img.shields.io/badge/Model-models--v1-c2410c?style=for-the-badge&logo=github&logoColor=white" alt="Model release" height="28"></a></div>
+  <div class="cta">
+   <a class="btn primary" href="https://dermascanai-flkd.onrender.com" target="_blank" rel="noopener">Open the live demo</a>
+   <a class="btn" href="https://github.com/rohaan2802/DermaScanAI" target="_blank" rel="noopener">View the repository</a>
+   <a class="btn" href="#s18">See the figures</a>
+  </div>
+  <dl class="stats">
+   <div><dt>2,298</dt><dd>PAD-UFES-20 phone photos, 1,373 patients</dd></div>
+   <div><dt>188 / 192</dt><dd>SCC photos referred HIGH by the live rule (out-of-fold)</dd></div>
+   <div><dt>0.718</dt><dd>balanced accuracy of v0.3.0 on 460 held-out photos</dd></div>
+   <div><dt>418</dt><dd>automated tests passing (66 web app + 352 final model)</dd></div>
+  </dl>
+ </div>
+</section>
+<section id="live" class="reveal"><h2>Live Links</h2><div class="table-wrap"><table class="linktable">
+<thead>
+<tr>
+<th>What</th>
+<th>Link</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Repository</td>
+<td><a href="https://github.com/rohaan2802/DermaScanAI">https://github.com/rohaan2802/DermaScanAI</a></td>
+</tr>
+<tr>
+<td>GitHub Pages</td>
+<td><a href="https://rohaan2802.github.io/DermaScanAI/">https://rohaan2802.github.io/DermaScanAI/</a></td>
+</tr>
+<tr>
+<td>Live demo (Render)</td>
+<td><a href="https://dermascanai-flkd.onrender.com">https://dermascanai-flkd.onrender.com</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>The live demo runs on Render's free plan, so after about 15 idle minutes the first request takes 30 to 60 seconds to wake the service.</p>
+<hr /></section>
+<section id="contents" class="reveal"><h2>Contents</h2><ol class="toc"><li><a href="#s1">Overview</a></li>
+<li><a href="#s2">Problem Statement</a></li>
+<li><a href="#s3">What the Project Does</a></li>
+<li><a href="#s4">What Is Inside</a></li>
+<li><a href="#s5">Workflow and Architecture</a></li>
+<li><a href="#s6">Folder Structure</a></li>
+<li><a href="#s7">Technologies</a></li>
+<li><a href="#s8">Dataset</a></li>
+<li><a href="#s9">Inputs, Methods and Outputs</a></li>
+<li><a href="#s10">Setup</a></li>
+<li><a href="#s11">Build and Run</a></li>
+<li><a href="#s12">Demo Workflow</a></li>
+<li><a href="#s13">Tests</a></li>
+<li><a href="#s14">Results</a></li>
+<li><a href="#s15">Verified, Saved and Illustrative Material</a></li>
+<li><a href="#s16">Limitations</a></li>
+<li><a href="#s17">Verification Log</a></li>
+<li><a href="#s18">Figures</a></li>
+<li><a href="#s19">About the Author</a></li></ol></section>
+<section id="s1" class="reveal"><h2><span class="num">1</span> Overview</h2>
+<p>DermaScanAI takes one photo of a skin lesion, checks that the photo is usable, and returns a referral level (HIGH, UNCERTAIN, LOW or RETAKE) with class probabilities and a Grad-CAM heat map. It is built around one cancer in particular, cutaneous squamous cell carcinoma (SCC). The rules are tuned so that an SCC is very unlikely to be told "low risk", even when the classifier picks the wrong class.</p>
+<p>The repository holds two working implementations from FYP-1:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Folder</th>
+<th>What it is</th>
+<th>Model</th>
+<th>Used for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/rohaan2802/DermaScanAI/tree/main/web_app"><code>web_app/</code></a></td>
+<td>FastAPI backend + vanilla JS progressive web app</td>
+<td>ConvNeXt-Tiny fine-tuned on Colab, exported to ONNX</td>
+<td>Mid evaluation and the live Render demo</td>
+</tr>
+<tr>
+<td><a href="https://github.com/rohaan2802/DermaScanAI/tree/main/final_model"><code>final_model/</code></a></td>
+<td>Python package <code>dermascan</code> v0.3.0 (CLI, local web page, desktop app)</td>
+<td>Frozen ViT-B/16 encoder + our logistic-regression head, with patient details</td>
+<td>FYP-1 final evaluation</td>
+</tr>
+</tbody>
+</table></div>
+<p>Team: <strong>Saifullah Imran</strong> (22I-1310), <strong>Umer Mahmood</strong> (21I-0683) and <strong>Mohammad Rohaan</strong> (22I-2327). Supervisor: <strong>Ms. Labiba Fahad</strong>.</p>
+<blockquote>
+<p>DermaScanAI is screening support for research use. It does not diagnose and it is not a medical device. Only a doctor, usually with a biopsy, can confirm skin cancer.</p>
+</blockquote>
+</section>
+<section id="s2" class="reveal"><h2><span class="num">2</span> Problem Statement</h2>
+<p>SCC is the second most common skin cancer. It is curable when it is removed early, but patients often come late because the lesion looks like a harmless scaly patch, and the precursor, actinic keratosis (ACK), looks very similar. Most public skin-lesion models are trained on dermoscope images (HAM10000, ISIC) and have no separate SCC class. A tool that people can use with a normal phone camera needs three things: it has to reject bad photos, it must not reassure someone who has an SCC, and it has to be honest about what it does not know.</p>
+<p>PAD-UFES-20 is one of the few public datasets of <strong>smartphone</strong> photos with biopsy-proven SCC, so the project is built on it.</p>
+</section>
+<section id="s3" class="reveal"><h2><span class="num">3</span> What the Project Does</h2>
+<ul>
+<li><strong>Quality gate.</strong> Sharpness (variance of the Laplacian), exposure and resolution are checked with PASS/WARN/FAIL tiers calibrated on PAD-UFES-20. A failed photo is never classified.</li>
+<li><strong>Enhancement.</strong> Shades-of-gray colour constancy, chosen by a 14-technique study.</li>
+<li><strong>Classification.</strong> Six classes: ACK, BCC, MEL, NEV, SCC and SEK. The web app uses ConvNeXt-Tiny on ONNX Runtime with no torch at run time. The v0.3.0 package uses a frozen ViT-B/16 with a logistic-regression head over image and patient features.</li>
+<li><strong>Explanation.</strong> An analytic Grad-CAM for the SCC class, computed in numpy from the ONNX feature map.</li>
+<li><strong>Referral rule.</strong> HIGH if SCC ≥ 20%, combined cancer probability ≥ 40%, or the top class is ACK (the SCC precursor). UNCERTAIN if the top probability is under 50% or the photo quality was only borderline. Otherwise LOW.</li>
+<li><strong>Reports.</strong> De-identified history in SQLite, with no names and no images stored. The browser can also keep its own history (IndexedDB), compare two scans of the same lesion, export a PDF and switch to Urdu.</li>
+</ul>
+<p>It matters because the expensive mistake in screening is a missed cancer, not an extra referral. The rule and the thresholds are designed around that: on the saved out-of-fold predictions, the live rule sends 188 of 192 SCC photos to HIGH (Section 14).</p>
+</section>
+<section id="s4" class="reveal"><h2><span class="num">4</span> What Is Inside</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Location</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Web app (maintained)</td>
+<td><a href="https://github.com/rohaan2802/DermaScanAI/tree/main/web_app"><code>web_app/</code></a></td>
+<td><code>backend/app</code> (FastAPI), <code>frontend</code> (PWA), <code>Dockerfile</code>, <code>START_DEMO.bat</code>, <code>scripts/</code></td>
+</tr>
+<tr>
+<td>Web app tests</td>
+<td><a href="https://github.com/rohaan2802/DermaScanAI/tree/main/web_app/backend/tests"><code>web_app/backend/tests</code></a></td>
+<td>11 test files: API, quality gate, referral, ONNX head, frontend, demo script, upload validation</td>
+</tr>
+<tr>
+<td>Research scripts</td>
+<td><a href="https://github.com/rohaan2802/DermaScanAI/tree/main/web_app/ml"><code>web_app/ml</code></a></td>
+<td><code>01_dataset.py</code> to <code>10_confusion_from_oof.py</code>, saved results in <code>ml/results</code></td>
+</tr>
+<tr>
+<td>GPU training notebook</td>
+<td><a href="https://github.com/rohaan2802/DermaScanAI/tree/main/web_app/colab"><code>web_app/colab</code></a></td>
+<td>ConvNeXt-Tiny fine-tune on Colab T4 (5 folds, 12 epochs)</td>
+</tr>
+<tr>
+<td>Demo photos and results</td>
+<td><a href="https://github.com/rohaan2802/DermaScanAI/tree/main/web_app/demo_images"><code>web_app/demo_images</code></a>, <a href="https://github.com/rohaan2802/DermaScanAI/tree/main/web_app/demo_results"><code>web_app/demo_results</code></a></td>
+<td>21 photos with an index PDF, and the CSV/JSON from the demo run</td>
+</tr>
+<tr>
+<td>Final model package</td>
+<td><a href="https://github.com/rohaan2802/DermaScanAI/tree/main/final_model"><code>final_model/</code></a></td>
+<td><code>src/dermascan</code>, <code>training/</code>, <code>tests/</code> (352 tests), <code>models/scc_head.json</code>, model card and results</td>
+</tr>
+<tr>
+<td>Dataset metadata</td>
+<td><a href="https://github.com/rohaan2802/DermaScanAI/tree/main/data"><code>data/</code></a></td>
+<td><code>metadata.csv</code> and <code>meta_folds.csv</code> (PAD-UFES-20, with patient-grouped folds)</td>
+</tr>
+<tr>
+<td>Design diagrams</td>
+<td><a href="https://github.com/rohaan2802/DermaScanAI/tree/main/web_app/docs/diagrams"><code>web_app/docs/diagrams</code></a></td>
+<td>19 draw.io sources with PNG exports (use case, architecture, sequence, ERD, pipeline)</td>
+</tr>
+<tr>
+<td>Reports and decks</td>
+<td><a href="https://github.com/rohaan2802/DermaScanAI/tree/main/reports"><code>reports/</code></a></td>
+<td>Proposal, defense, mid and final reports, presentations, scripts, poster</td>
+</tr>
+<tr>
+<td>Mid report source</td>
+<td><a href="https://github.com/rohaan2802/DermaScanAI/tree/main/web_app/docs/report"><code>web_app/docs/report</code></a></td>
+<td>Report PDF/DOCX and the LaTeX source on the FAST template</td>
+</tr>
+<tr>
+<td>Archive</td>
+<td><a href="https://github.com/rohaan2802/DermaScanAI/tree/main/archive"><code>archive/</code></a></td>
+<td>Defense proof-of-concept notes and samples, earlier Colab runs</td>
+</tr>
+<tr>
+<td>Website</td>
+<td><a href="https://github.com/rohaan2802/DermaScanAI/tree/main/docs"><code>docs/</code></a></td>
+<td>This project's GitHub Pages site and the 24 evidence figures</td>
+</tr>
+</tbody>
+</table></div>
+<p>The trained web-app weights (<code>model.onnx</code>, 111 MB, and <code>head.npz</code>) are kept whole in the GitHub Release <a href="https://github.com/rohaan2802/DermaScanAI/releases/tag/models-v1">models-v1</a>, not in git.</p>
+</section>
+<section id="s5" class="reveal"><h2><span class="num">5</span> Workflow and Architecture</h2>
+<div class="code-wrap"><button class="copy" type="button">Copy</button><pre><code class="language-text"> Offline (research / training)
+ PAD-UFES-20 ─► patient-grouped 5-fold split ─► enhancement study (14) ─► backbone study (8)
+            ─► Colab fine-tune ConvNeXt-Tiny ─► export model.onnx + head.npz ─► Release models-v1
+
+ Run time (web_app, one Docker service)
+ photo ─► /api/quality ─► shades-of-gray ─► ONNX ConvNeXt-Tiny ─► Grad-CAM (SCC)
+       ─► referral rule ─► JSON report ─► SQLite history (no images, no names)
+</code></pre></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Endpoint</th>
+<th>Method</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/api/health</code></td>
+<td>GET</td>
+<td>Model name, <code>trained</code> flag and enhancement in use</td>
+</tr>
+<tr>
+<td><code>/api/quality</code></td>
+<td>POST <code>image</code></td>
+<td>Quality checks only</td>
+</tr>
+<tr>
+<td><code>/api/enhance</code></td>
+<td>POST <code>image</code>, <code>technique</code></td>
+<td>Returns the enhanced photo</td>
+</tr>
+<tr>
+<td><code>/api/screen</code></td>
+<td>POST <code>image</code>, optional <code>patient</code> (JSON), <code>save</code></td>
+<td>Full pipeline: probabilities, Grad-CAM, referral, report id</td>
+</tr>
+<tr>
+<td><code>/api/reports</code></td>
+<td>GET, and GET/DELETE <code>/{id}</code></td>
+<td>Saved de-identified reports</td>
+</tr>
+</tbody>
+</table></div>
+<p>Fig. 23 and Fig. 24 show the team's own draw.io architecture and pipeline diagrams.</p>
+</section>
+<section id="s6" class="reveal"><h2><span class="num">6</span> Folder Structure</h2>
+<div class="code-wrap"><button class="copy" type="button">Copy</button><pre><code class="language-text">DermaScanAI/
+├── README.md
+├── run_app.bat                    Windows: start / demo / test the web app
+├── run_app.sh                     Linux and macOS: same three commands
+├── render.yaml                    Render Blueprint (rootDir: web_app)
+├── .github/workflows/             ci.yml (both packages + Docker), cd.yml, export-onnx.yml
+├── web_app/                       maintained web app (live demo)
+│   ├── backend/
+│   │   ├── app/                   main.py, quality.py, enhance.py, onnx_model.py, model.py,
+│   │   │                          referral.py, metadata.py, reports.py, model_common.py
+│   │   ├── tests/                 pytest suite + samples/scc_sample.png
+│   │   ├── tools/                 export_onnx.py, ui_smoke.py (Playwright end-to-end check)
+│   │   ├── weights/               model.onnx + head.npz (from Release models-v1, gitignored)
+│   │   └── requirements*.txt
+│   ├── frontend/                  index.html, app.js, camera.js, crop.js, i18n.js, pdf.js,
+│   │                              store.js, sw.js, manifest.webmanifest, icons/
+│   ├── demo_images/               21 demo photos + DEMO_IMAGES_INDEX.pdf
+│   ├── demo_results/              demo_screening.csv / .json (output of the demo script)
+│   ├── ml/                        research scripts 01–10 and ml/results (saved metrics, figures)
+│   ├── colab/                     DermaScanAI_Colab_Training_FINAL.ipynb
+│   ├── docs/                      diagrams/, report/ (PDF, DOCX, LaTeX), research/, demo/
+│   ├── scripts/                   setup_local.ps1, start_demo.ps1, run_local.ps1, run_local.sh,
+│   │                              fetch_weights.py, screen_demo_images.py
+│   ├── Dockerfile
+│   └── START_DEMO.bat
+├── final_model/                   dermascan v0.3.0 (FYP-1 final model)
+│   ├── src/dermascan/             cli, service, screening, quality, enhance, encoder, model, web, app/gui
+│   ├── training/                  prepare_data, splits, extract_features, extract_views, train, metrics
+│   ├── tests/                     352 tests (+ fixtures/sample_embeddings.npz)
+│   ├── models/scc_head.json       trained classifier head
+│   ├── samples/                   PAD-UFES-20 test photos + ATTRIBUTION.pdf
+│   ├── docs/                      model card, requirements, architecture, results/
+│   ├── scripts/                   fetch_encoder.py, start_gui_demo.cmd, build_exe.ps1, ...
+│   └── pyproject.toml
+├── data/                          metadata.csv, meta_folds.csv
+├── reports/
+│   ├── fyp1_defense/              proposal/, guidelines/, scripts/, visuals/, defense deck
+│   ├── fyp1_mid/                  mid deck, Platform_Decision.pdf, guidelines/ (rubrics, sample LaTeX)
+│   └── fyp1_final/                final report, presentation, metrics, scripts/, poster/, guidelines/
+├── archive/
+│   ├── defense_prototype/         HOW_TO_RUN.txt, README.pdf, samples_pad/ (proposal-defense POC)
+│   └── mid_colab_runs/            first executed Colab run and the unexecuted template
+├── scripts/                       figure capture and plotting, figures_manifest.json, build_site.py
+└── docs/                          GitHub Pages site (index.html, assets/, figures)
+</code></pre></div>
+<p><strong>Archive notes.</strong> <code>archive/defense_prototype</code> keeps the run notes and sample photos of the proposal-defense proof of concept. That was a desktop app with a stand-in HAM10000 classifier, and its <code>.exe</code> was never in git. <code>archive/mid_colab_runs</code> keeps the first executed Colab notebook from 14 Oct 2026, whose file name records that its best epoch was picked on the test fold, and the blank template. The final notebook in <code>web_app/colab</code> replaced both and uses the last epoch. An older copy of the web app that sat under the final-evaluation folder was removed. Every file in it was identical to, or older than, the same file in <code>web_app/</code>, and it is still in the git history.</p>
+</section>
+<section id="s7" class="reveal"><h2><span class="num">7</span> Technologies</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Tools</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Backend</td>
+<td>Python 3.12, FastAPI 0.115, Uvicorn, Pydantic 2, OpenCV (headless), NumPy</td>
+</tr>
+<tr>
+<td>Inference</td>
+<td>ONNX Runtime 1.31 (CPU), analytic Grad-CAM in NumPy</td>
+</tr>
+<tr>
+<td>Training</td>
+<td>PyTorch, timm (ConvNeXt-Tiny <code>fb_in22k_ft_in1k</code>), scikit-learn, Google Colab T4</td>
+</tr>
+<tr>
+<td>Final model</td>
+<td>Hugging Face Transformers (ViT-B/16), scikit-learn logistic regression, CustomTkinter GUI</td>
+</tr>
+<tr>
+<td>Frontend</td>
+<td>Vanilla JavaScript PWA: service worker, IndexedDB, camera API, canvas crop, PDF export, English/Urdu</td>
+</tr>
+<tr>
+<td>Storage</td>
+<td>SQLite (de-identified reports)</td>
+</tr>
+<tr>
+<td>Delivery</td>
+<td>Docker (two-stage), Render free web service, GitHub Releases for weights, GitHub Actions</td>
+</tr>
+<tr>
+<td>Quality</td>
+<td>pytest, ruff, Playwright UI smoke test</td>
+</tr>
+<tr>
+<td>Design</td>
+<td>draw.io (UML, ERD, sequence and pipeline diagrams), LaTeX (FAST template)</td>
+</tr>
+</tbody>
+</table></div>
+</section>
+<section id="s8" class="reveal"><h2><span class="num">8</span> Dataset</h2>
+<p><strong>PAD-UFES-20</strong> (Pacheco et al., 2020, <em>Data in Brief</em> 32:106221), CC BY 4.0, from the Federal University of Espírito Santo, Brazil. <a href="https://data.mendeley.com/datasets/zr7vgbcyr2/1">Mendeley Data</a>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Photos</td>
+<td>2,298 smartphone photos</td>
+</tr>
+<tr>
+<td>Patients / lesions</td>
+<td>1,373 / 1,641</td>
+</tr>
+<tr>
+<td>Classes</td>
+<td>ACK 730, BCC 845, MEL 52, NEV 244, SCC 192, SEK 235</td>
+</tr>
+<tr>
+<td>Biopsy-proven</td>
+<td>BCC, MEL and SCC 100%; ACK 24.4%, NEV 24.6%, SEK 6.4%</td>
+</tr>
+<tr>
+<td>Patient details</td>
+<td>age, region, Fitzpatrick type, diameter, itch/grew/hurt/changed/bleed/elevation and more; about 35% missing for most fields</td>
+</tr>
+</tbody>
+</table></div>
+<p>What is in this repository: <a href="https://github.com/rohaan2802/DermaScanAI/blob/main/data/metadata.csv"><code>data/metadata.csv</code></a> is the original metadata. <a href="https://github.com/rohaan2802/DermaScanAI/blob/main/data/meta_folds.csv"><code>data/meta_folds.csv</code></a> adds the original image size, an SCC flag and the patient-grouped fold (<code>StratifiedGroupKFold</code>, 5 folds) used by every experiment. The images themselves are not committed. To rerun the research scripts, download the dataset into <code>data/raw/</code> and run <code>web_app/ml/prep.py</code> (square crop, 256 px) and then <code>01_dataset.py</code>. The demo photos in <code>web_app/demo_images</code> and <code>final_model/samples</code> come from PAD-UFES-20, plus derived quality-test copies and one non-skin photo (the scikit-image coffee cup).</p>
+</section>
+<section id="s9" class="reveal"><h2><span class="num">9</span> Inputs, Methods and Outputs</h2>
+<p><strong>Inputs.</strong> A JPEG/PNG photo up to 10 MB (multipart field <code>image</code>) and optional patient details as a JSON object. The web-app model uses the photo only; patient details are shown as risk flags.</p>
+<p><strong>Methods (web app).</strong></p>
+<ol>
+<li>Quality gate: Laplacian variance at 256 px (FAIL &lt; 4, WARN &lt; 10), mean brightness (FAIL &lt; 40 or &gt; 235), shortest side (FAIL &lt; 224 px).</li>
+<li>Shades-of-gray colour constancy.</li>
+<li>ConvNeXt-Tiny fine-tuned for 12 epochs on folds 1–4, exported to ONNX with a NumPy LayerNorm + linear head (<code>head.npz</code>). Fold 0 is held out.</li>
+<li>Grad-CAM for SCC from the last feature map.</li>
+<li>The referral rule in <a href="https://github.com/rohaan2802/DermaScanAI/blob/main/web_app/backend/app/referral.py"><code>referral.py</code></a>.</li>
+</ol>
+<p><strong>Methods (v0.3.0).</strong> Six augmented views per photo through the frozen ViT-B/16, averaged 768-d embeddings, leak-free patient features, and class-balanced multinomial logistic regression (C = 0.003). The SCC alert threshold (7.4%) is set so that at least 90% of validation SCCs trigger it.</p>
+<p><strong>Outputs.</strong> JSON with <code>quality</code>, <code>probabilities</code>, <code>top_class</code>, <code>referral</code> (level, message, reasons), <code>gradcam</code> and <code>enhanced_image</code> as data URLs, <code>patient_flags</code>, <code>missing_fields</code> and <code>report_id</code>. The browser turns this into the result card, the heat-map viewer and a PDF.</p>
+<p><strong>Saved results.</strong> These were produced during the semester and are kept as files:
+- <a href="https://github.com/rohaan2802/DermaScanAI/tree/main/web_app/ml/results"><code>web_app/ml/results</code></a>: dataset stats, backbone table, enhancement table, leakage check, metadata-shortcut study, quality calibration, referral grid and fine-tuned out-of-fold probabilities.
+- <a href="https://github.com/rohaan2802/DermaScanAI/tree/main/final_model/docs/results"><code>final_model/docs/results</code></a>: v0.3.0 CV experiments, held-out test metrics, subgroup and referral tables.</p>
+</section>
+<section id="s10" class="reveal"><h2><span class="num">10</span> Setup</h2>
+<p>You need Python 3.10–3.13 (3.12 is what CI and Docker use) and about 400 MB of disk for the packages and the model.</p>
+<div class="code-wrap"><button class="copy" type="button">Copy</button><pre><code class="language-bash">git clone https://github.com/rohaan2802/DermaScanAI.git
+cd DermaScanAI
+python web_app/scripts/fetch_weights.py      # model.onnx + head.npz from Release models-v1
+</code></pre></div>
+<p>Without the two weight files the app still starts in <strong>demo mode</strong>: quality check and enhancement work, and screening returns <code>MODEL_NOT_LOADED</code> instead of a made-up result.</p>
+</section>
+<section id="s11" class="reveal"><h2><span class="num">11</span> Build and Run</h2>
+<p><strong>Windows</strong></p>
+<div class="code-wrap"><button class="copy" type="button">Copy</button><pre><code class="language-bat">run_app.bat            :: first run creates web_app\backend\.venv, downloads the model if missing, opens the browser
+run_app.bat demo       :: screens the 21 demo photos into web_app\demo_results
+run_app.bat test       :: ruff + pytest
+</code></pre></div>
+<p><strong>Linux / macOS</strong></p>
+<div class="code-wrap"><button class="copy" type="button">Copy</button><pre><code class="language-bash">./run_app.sh           # http://127.0.0.1:8000  (PORT and HOST can be set)
+./run_app.sh demo
+./run_app.sh test
+</code></pre></div>
+<p><strong>Docker</strong> (the same image Render builds; the model is downloaded during the build):</p>
+<div class="code-wrap"><button class="copy" type="button">Copy</button><pre><code class="language-bash">docker build -t dermascanai web_app
+docker run -p 7860:7860 dermascanai          # http://localhost:7860
+</code></pre></div>
+<p><strong>Render.</strong> <code>render.yaml</code> describes the service with <code>rootDir: web_app</code>. The health check path is <code>/api/health</code>.</p>
+<p><strong>Final model v0.3.0</strong></p>
+<div class="code-wrap"><button class="copy" type="button">Copy</button><pre><code class="language-bash">cd final_model
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+pip install -e &quot;.[ml,web]&quot;
+python scripts/fetch_encoder.py              # ViT-B/16 encoder, about 330 MB, into model_cache/
+dermascan screen samples/scc_1.jpg --age 70 --region Face
+dermascan web                                # http://127.0.0.1:8000
+</code></pre></div>
+<p>On Windows, <code>final_model\scripts\start_gui_demo.cmd</code> opens the desktop app.</p>
+</section>
+<section id="s12" class="reveal"><h2><span class="num">12</span> Demo Workflow</h2>
+<p><a href="https://github.com/rohaan2802/DermaScanAI/blob/main/web_app/scripts/screen_demo_images.py"><code>web_app/scripts/screen_demo_images.py</code></a> runs every photo in <code>demo_images/</code> through the same steps as <code>/api/screen</code> and writes <a href="https://github.com/rohaan2802/DermaScanAI/blob/main/web_app/demo_results/demo_screening.csv"><code>demo_screening.csv</code></a> and <a href="https://github.com/rohaan2802/DermaScanAI/blob/main/web_app/demo_results/demo_screening.json"><code>demo_screening.json</code></a>. Add <code>--gradcam</code> to save the heat maps.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Photo</th>
+<th>Label</th>
+<th>Quality</th>
+<th>Top class</th>
+<th>P(SCC)</th>
+<th>Referral</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>01</td>
+<td>SCC</td>
+<td>PASS</td>
+<td>SCC</td>
+<td>0.927</td>
+<td>HIGH</td>
+</tr>
+<tr>
+<td>02</td>
+<td>SCC</td>
+<td>PASS</td>
+<td>SCC</td>
+<td>0.643</td>
+<td>HIGH</td>
+</tr>
+<tr>
+<td>03</td>
+<td>SCC</td>
+<td>PASS</td>
+<td>BCC</td>
+<td>0.008</td>
+<td>HIGH</td>
+</tr>
+<tr>
+<td>04</td>
+<td>SCC</td>
+<td>PASS</td>
+<td>ACK</td>
+<td>0.044</td>
+<td>HIGH</td>
+</tr>
+<tr>
+<td>05</td>
+<td>SCC</td>
+<td>PASS</td>
+<td>BCC</td>
+<td>0.363</td>
+<td>HIGH</td>
+</tr>
+<tr>
+<td>08</td>
+<td>NEV</td>
+<td>PASS</td>
+<td>NEV</td>
+<td>0.003</td>
+<td>LOW</td>
+</tr>
+<tr>
+<td>12</td>
+<td>SEK</td>
+<td>PASS</td>
+<td>ACK</td>
+<td>0.368</td>
+<td>HIGH (false positive)</td>
+</tr>
+<tr>
+<td>14</td>
+<td>BCC</td>
+<td>PASS</td>
+<td>NEV</td>
+<td>0.017</td>
+<td>UNCERTAIN (missed BCC)</td>
+</tr>
+<tr>
+<td>17–20</td>
+<td>quality copies of 02</td>
+<td>FAIL</td>
+<td>–</td>
+<td>–</td>
+<td>RETAKE</td>
+</tr>
+<tr>
+<td>21</td>
+<td>coffee cup</td>
+<td>PASS</td>
+<td>NEV</td>
+<td>0.096</td>
+<td>UNCERTAIN</td>
+</tr>
+</tbody>
+</table></div>
+<p>Summary of the run on 10 Dec 2026: 21 photos, 9 HIGH, 3 LOW, 4 UNCERTAIN, 5 RETAKE, and all 5 SCC photos HIGH. The demo set was hand-picked to show correct cases, errors and quality failures, so its accuracy says nothing about the model in general. The photos come from fold 0, which the exported model did not train on.</p>
+</section>
+<section id="s13" class="reveal"><h2><span class="num">13</span> Tests</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Suite</th>
+<th>Command</th>
+<th>Result on 10 Dec 2026</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Web app unit + API</td>
+<td><code>cd web_app/backend &amp;&amp; pytest -q</code></td>
+<td>66 passed, 1 skipped (ONNX export test needs timm + onnx)</td>
+</tr>
+<tr>
+<td>Web app lint</td>
+<td><code>ruff check app tests tools ../scripts</code></td>
+<td>no issues</td>
+</tr>
+<tr>
+<td>Browser end-to-end</td>
+<td><code>python tools/ui_smoke.py</code> (app running, Playwright)</td>
+<td>44 passed, 0 failed</td>
+</tr>
+<tr>
+<td>Final model</td>
+<td><code>cd final_model &amp;&amp; pytest -q</code></td>
+<td>352 passed with torch installed; 349 passed + 1 skipped without it</td>
+</tr>
+<tr>
+<td>Final model lint</td>
+<td><code>ruff check .</code></td>
+<td>no issues</td>
+</tr>
+</tbody>
+</table></div>
+<p>The tests include a check for an empty upload (it returned HTTP 500 before this pass and now returns 400), patient details that are not a JSON object, the demo script, demo mode without weights, ONNX head consistency, and the quality-gate tiers.</p>
+</section>
+<section id="s14" class="reveal"><h2><span class="num">14</span> Results</h2>
+<p><strong>Web app model (fine-tuned ConvNeXt-Tiny, 5-fold out-of-fold, photo only)</strong>, from <code>ml/results/colab_final1_fixed/metrics.json</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Photo only (live)</th>
+<th>Photo + patient details (offline)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Balanced accuracy (6 classes)</td>
+<td>0.680</td>
+<td>0.725</td>
+</tr>
+<tr>
+<td>Macro AUC</td>
+<td>0.917</td>
+<td>0.938</td>
+</tr>
+<tr>
+<td>SCC AUC</td>
+<td>0.797</td>
+<td>0.821</td>
+</tr>
+<tr>
+<td>SCC recall (top class)</td>
+<td>0.349</td>
+<td>0.500</td>
+</tr>
+<tr>
+<td>Cancer recall</td>
+<td>0.849</td>
+<td>0.891</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Live referral rule on the same out-of-fold predictions</strong> (recomputed with <code>referral.py</code>): SCC photos are 188 HIGH, 1 UNCERTAIN and 3 LOW out of 192. Naevi are 204 LOW out of 244.</p>
+<p><strong>Final model v0.3.0 (E10), held-out test set</strong> of 460 photos from unseen patients, from <code>final_model/docs/results/test_metrics.json</code>: balanced accuracy 0.718, SCC-alert recall 0.897 (95% CI 0.76–0.96), 0% of cancers rated Low risk, and 71.9% of benign lesions rated Low risk.</p>
+<p><strong>Research findings that shaped the design:</strong>
+- ConvNeXt-Tiny was the best of 8 frozen backbones (balanced accuracy 0.610 at 19 ms per photo on CPU).
+- Shades-of-gray gave the best SCC AUC of 14 enhancements (0.700 against 0.669 with none), while hair removal hurt.
+- A random image split leaks patients: 55% of test patients also appear in training.
+- Missing patient details alone predict the cancer classes, so missingness was treated as a shortcut.</p>
+</section>
+<section id="s15" class="reveal"><h2><span class="num">15</span> Verified, Saved and Illustrative Material</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Type</th>
+<th>What it covers</th>
+<th>How to tell</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Verified run</strong></td>
+<td>Figures 1–11, the demo table, the test counts and the live-demo check, all re-run on 10 Dec 2026</td>
+<td>Badge "VERIFIED RUN" on the figure</td>
+</tr>
+<tr>
+<td><strong>Saved result</strong></td>
+<td>Training and CV metrics in <code>ml/results</code> and <code>final_model/docs/results</code>, produced earlier on Colab and CPU (no GPU was available for this pass)</td>
+<td>Badge "SAVED RESULT"; "recomputed" means re-derived today from saved predictions</td>
+</tr>
+<tr>
+<td><strong>Project diagram</strong></td>
+<td>draw.io diagrams drawn by the team during the semester</td>
+<td>Badge "PROJECT DIAGRAM"</td>
+</tr>
+</tbody>
+</table></div>
+<p>Nothing in this README or on the website is a mock-up. The screenshots in <code>web_app/docs/demo/ui_screenshots</code> are older saved output of <code>ui_smoke.py</code>. The report PDFs describe the state at each evaluation and are kept unchanged.</p>
+</section>
+<section id="s16" class="reveal"><h2><span class="num">16</span> Limitations</h2>
+<ul>
+<li>Not a diagnostic device. It has not been validated clinically, and it is trained on one Brazilian dataset with mostly Fitzpatrick II–III skin. The v0.3.0 subgroup table shows SCC recall differs a lot between subgroups, and some groups have only one or two SCC photos.</li>
+<li>SCC is often classified as BCC or ACK (SCC recall 0.349 as top class). The referral rule covers this by referring all three, which also means many benign lesions are referred.</li>
+<li>There is no skin detector, so a non-skin photo that passes the quality gate (the coffee cup, demo photo 21) still gets a screening result. It is UNCERTAIN, but it should be refused.</li>
+<li>The live web app uses the photo only. Patient-detail fusion is used in v0.3.0 and was tested offline for ConvNeXt.</li>
+<li>Render's free plan sleeps when idle, and saved reports live in <code>/tmp</code> there, so they are lost when the service restarts.</li>
+<li>The two FYP-1 models are separate code bases; FYP-2 is planned to merge them.</li>
+</ul>
+</section>
+<section id="s17" class="reveal"><h2><span class="num">17</span> Verification Log</h2>
+<p>Checked on 10 Dec 2026 (PKT) for this version of the repository:</p>
+<ul>
+<li><code>GET https://dermascanai-flkd.onrender.com/api/health</code> returned <code>"trained": true, "model": "convnext_tiny"</code>, and demo photo 02 on the live site gave SCC 64% and HIGH, the same as locally.</li>
+<li>The Docker start command (<code>uvicorn app.main:app --port $PORT</code>) was run under Python with <code>PORT</code> set, and <code>/api/health</code> returned trained. Docker itself was not available on the test machine.</li>
+<li><code>run_app.sh test|serve|demo</code> on Linux. On Windows, <code>run_app.bat test</code> passed (ruff clean; pytest 66 passed, 1 skipped), and the app served from <code>web_app\backend</code> with the same <code>.venv</code> answered <code>/api/health</code> with <code>"trained": true</code>.</li>
+<li>pytest, ruff and the Playwright UI smoke test as listed in Section 13.</li>
+<li>The website was checked at 1440, 820 and 390 px in light and dark themes: navigation, theme toggle, gallery search and filters, zoom, keyboard and swipe, Back to Top, and every relative link and image.</li>
+</ul>
+</section>
+<section id="s18" class="reveal"><h2><span class="num">18</span> Figures</h2>
+<div class="gallery-tools"><label class="search"><span class="sr-only">Search figures</span><input id="fig-search" type="search" placeholder="Search figures, e.g. Grad-CAM, SCC, dataset"></label><div class="chips" role="group" aria-label="Filter by category"><button class="chip on" data-cat="all" aria-pressed="true">All</button><button class="chip" data-cat="App UI" aria-pressed="false">App UI</button><button class="chip" data-cat="Screening" aria-pressed="false">Screening</button><button class="chip" data-cat="Dataset" aria-pressed="false">Dataset</button><button class="chip" data-cat="Model results" aria-pressed="false">Model results</button><button class="chip" data-cat="Design" aria-pressed="false">Design</button></div><p id="fig-count" class="muted" aria-live="polite"></p></div><div class="gallery" id="gallery"><figure class="card" data-i="0" data-cat="App UI" data-text="start screen with the model loaded desktop layout at 1440 px after start-up. the status pill reads &quot;model ready: convnext_tiny&quot;, which comes from /api/health, and the screening-support notice stays above the three steps. app ui"><button class="thumb" type="button" aria-label="Open figure 1: Start screen with the model loaded"><img src="assets/figures/preview/01_start_screen.jpg" width="960" height="600" loading="lazy" alt="Fig. 1: Start screen with the model loaded"></button><figcaption><span class="tag">App UI · Verified run</span><h3>Fig. 1 – Start screen with the model loaded</h3><p>Desktop layout at 1440 px after start-up. The status pill reads &quot;Model ready: convnext_tiny&quot;, which comes from /api/health, and the screening-support notice stays above the three steps.</p></figcaption></figure><figure class="card" data-i="1" data-cat="Screening" data-text="quality gate rejects a blurred photo demo photo 17 is a blurred copy of an scc photo. the sharpness check fails, so the server asks for a retake and the classifier never runs. screening"><button class="thumb" type="button" aria-label="Open figure 2: Quality gate rejects a blurred photo"><img src="assets/figures/preview/02_quality_gate_reject.jpg" width="960" height="600" loading="lazy" alt="Fig. 2: Quality gate rejects a blurred photo"></button><figcaption><span class="tag">Screening · Verified run</span><h3>Fig. 2 – Quality gate rejects a blurred photo</h3><p>Demo photo 17 is a blurred copy of an SCC photo. The sharpness check fails, so the server asks for a retake and the classifier never runs.</p></figcaption></figure><figure class="card" data-i="2" data-cat="App UI" data-text="crop and zoom before screening the crop tool at 2x zoom on demo photo 02. it shows the output size, and the cropped photo is checked for quality again before it can be screened. app ui"><button class="thumb" type="button" aria-label="Open figure 3: Crop and zoom before screening"><img src="assets/figures/preview/03_crop_and_zoom.jpg" width="960" height="600" loading="lazy" alt="Fig. 3: Crop and zoom before screening"></button><figcaption><span class="tag">App UI · Verified run</span><h3>Fig. 3 – Crop and zoom before screening</h3><p>The crop tool at 2x zoom on demo photo 02. It shows the output size, and the cropped photo is checked for quality again before it can be screened.</p></figcaption></figure><figure class="card" data-i="3" data-cat="Screening" data-text="high referral for a biopsy-proven scc demo photo 02 gives scc 64.3% against the 20% referral threshold, with 76% combined cancer probability, so the result is high with next steps. the live render service returned the same result. screening"><button class="thumb" type="button" aria-label="Open figure 4: HIGH referral for a biopsy-proven SCC"><img src="assets/figures/preview/04_high_referral_scc.jpg" width="960" height="600" loading="lazy" alt="Fig. 4: HIGH referral for a biopsy-proven SCC"></button><figcaption><span class="tag">Screening · Verified run</span><h3>Fig. 4 – HIGH referral for a biopsy-proven SCC</h3><p>Demo photo 02 gives SCC 64.3% against the 20% referral threshold, with 76% combined cancer probability, so the result is HIGH with next steps. The live Render service returned the same result.</p></figcaption></figure><figure class="card" data-i="4" data-cat="Screening" data-text="grad-cam heat map for the scc class the heat map for the same photo. the red area is the ulcerated centre that pushed the scc score up. the slider sets the overlay strength. the heat map shows where the model looked, not a diagnosis. screening"><button class="thumb" type="button" aria-label="Open figure 5: Grad-CAM heat map for the SCC class"><img src="assets/figures/preview/05_gradcam_heat_map.jpg" width="960" height="600" loading="lazy" alt="Fig. 5: Grad-CAM heat map for the SCC class"></button><figcaption><span class="tag">Screening · Verified run</span><h3>Fig. 5 – Grad-CAM heat map for the SCC class</h3><p>The heat map for the same photo. The red area is the ulcerated centre that pushed the SCC score up. The slider sets the overlay strength. The heat map shows where the model looked, not a diagnosis.</p></figcaption></figure><figure class="card" data-i="5" data-cat="Screening" data-text="original photo and shades-of-gray model input side-by-side view of the uploaded photo and the colour-constancy version that the model actually sees. patient answers appear only as risk flags (age 60+, sun-exposed site). screening"><button class="thumb" type="button" aria-label="Open figure 6: Original photo and shades-of-gray model input"><img src="assets/figures/preview/06_original_vs_enhanced.jpg" width="960" height="600" loading="lazy" alt="Fig. 6: Original photo and shades-of-gray model input"></button><figcaption><span class="tag">Screening · Verified run</span><h3>Fig. 6 – Original photo and shades-of-gray model input</h3><p>Side-by-side view of the uploaded photo and the colour-constancy version that the model actually sees. Patient answers appear only as risk flags (age 60+, sun-exposed site).</p></figcaption></figure><figure class="card" data-i="6" data-cat="Screening" data-text="low result for a naevus demo photo 08 is a benign naevus. the top class is nev with scc at 0.3%, so the result is low, with advice to keep watching the lesion. screening"><button class="thumb" type="button" aria-label="Open figure 7: LOW result for a naevus"><img src="assets/figures/preview/07_low_result_naevus.jpg" width="960" height="600" loading="lazy" alt="Fig. 7: LOW result for a naevus"></button><figcaption><span class="tag">Screening · Verified run</span><h3>Fig. 7 – LOW result for a naevus</h3><p>Demo photo 08 is a benign naevus. The top class is NEV with SCC at 0.3%, so the result is LOW, with advice to keep watching the lesion.</p></figcaption></figure><figure class="card" data-i="7" data-cat="App UI" data-text="urdu interface and dark theme left: the urdu toggle switches labels and layout to right-to-left. right: the dark theme after a low result. both were captured from the same session. app ui"><button class="thumb" type="button" aria-label="Open figure 8: Urdu interface and dark theme"><img src="assets/figures/preview/08_urdu_and_dark_theme.jpg" width="960" height="600" loading="lazy" alt="Fig. 8: Urdu interface and dark theme"></button><figcaption><span class="tag">App UI · Verified run</span><h3>Fig. 8 – Urdu interface and dark theme</h3><p>Left: the Urdu toggle switches labels and layout to right-to-left. Right: the dark theme after a LOW result. Both were captured from the same session.</p></figcaption></figure><figure class="card" data-i="8" data-cat="App UI" data-text="phone layout: start, result and heat map the pwa at phone width, screening demo photo 01 (scc 92.7%, high). the steps stack in one column and the heat map keeps its controls. app ui"><button class="thumb" type="button" aria-label="Open figure 9: Phone layout: start, result and heat map"><img src="assets/figures/preview/09_phone_layout.jpg" width="960" height="600" loading="lazy" alt="Fig. 9: Phone layout: start, result and heat map"></button><figcaption><span class="tag">App UI · Verified run</span><h3>Fig. 9 – Phone layout: start, result and heat map</h3><p>The PWA at phone width, screening demo photo 01 (SCC 92.7%, HIGH). The steps stack in one column and the heat map keeps its controls.</p></figcaption></figure><figure class="card" data-i="9" data-cat="Screening" data-text="scc probability and referral, 21 demo photos output of scripts/screen_demo_images.py. all five scc photos are referred high, including 03 and 04, which the model labels bcc and ack. photos 16 to 20 fail the quality gate, and the coffee cup (21) passes it, a known limitation. screening"><button class="thumb" type="button" aria-label="Open figure 10: SCC probability and referral, 21 demo photos"><img src="assets/figures/preview/10_demo_set_scc_probability.jpg" width="960" height="600" loading="lazy" alt="Fig. 10: SCC probability and referral, 21 demo photos"></button><figcaption><span class="tag">Screening · Verified run</span><h3>Fig. 10 – SCC probability and referral, 21 demo photos</h3><p>Output of scripts/screen_demo_images.py. All five SCC photos are referred HIGH, including 03 and 04, which the model labels BCC and ACK. Photos 16 to 20 fail the quality gate, and the coffee cup (21) passes it, a known limitation.</p></figcaption></figure><figure class="card" data-i="10" data-cat="Screening" data-text="grad-cam on the five scc demo photos scc heat maps from the demo run, with each photo&#x27;s scc probability. on 01 and 02 the heat sits on the lesion. on 03 and 04 the scc score is low and the high referral comes from the bcc and ack rules. screening"><button class="thumb" type="button" aria-label="Open figure 11: Grad-CAM on the five SCC demo photos"><img src="assets/figures/preview/11_gradcam_scc_demo_photos.jpg" width="960" height="600" loading="lazy" alt="Fig. 11: Grad-CAM on the five SCC demo photos"></button><figcaption><span class="tag">Screening · Verified run</span><h3>Fig. 11 – Grad-CAM on the five SCC demo photos</h3><p>SCC heat maps from the demo run, with each photo&#x27;s SCC probability. On 01 and 02 the heat sits on the lesion. On 03 and 04 the SCC score is low and the HIGH referral comes from the BCC and ACK rules.</p></figcaption></figure><figure class="card" data-i="11" data-cat="Dataset" data-text="pad-ufes-20 class balance 2,298 smartphone photos from 1,373 patients. scc is 8.4% of the photos (192), which is why the referral rule puts scc recall first. bcc, mel and scc are all biopsy-proven. dataset"><button class="thumb" type="button" aria-label="Open figure 12: PAD-UFES-20 class balance"><img src="assets/figures/preview/12_dataset_class_balance.jpg" width="960" height="600" loading="lazy" alt="Fig. 12: PAD-UFES-20 class balance"></button><figcaption><span class="tag">Dataset · Saved result</span><h3>Fig. 12 – PAD-UFES-20 class balance</h3><p>2,298 smartphone photos from 1,373 patients. SCC is 8.4% of the photos (192), which is why the referral rule puts SCC recall first. BCC, MEL and SCC are all biopsy-proven.</p></figcaption></figure><figure class="card" data-i="12" data-cat="Dataset" data-text="patient age by diagnosis mean age with one standard deviation. scc patients are the oldest (68.9 years) and naevus patients the youngest (35.6), so age carries real signal. dataset"><button class="thumb" type="button" aria-label="Open figure 13: Patient age by diagnosis"><img src="assets/figures/preview/13_dataset_age_by_class.jpg" width="960" height="600" loading="lazy" alt="Fig. 13: Patient age by diagnosis"></button><figcaption><span class="tag">Dataset · Saved result</span><h3>Fig. 13 – Patient age by diagnosis</h3><p>Mean age with one standard deviation. SCC patients are the oldest (68.9 years) and naevus patients the youngest (35.6), so age carries real signal.</p></figcaption></figure><figure class="card" data-i="13" data-cat="Dataset" data-text="missing patient details leak the label the share of photos with missing details differs sharply by class: 0% for bcc, mel and scc, but 80% for sek. a model given only the &quot;is missing&quot; flag already reaches 100% cancer recall, so missingness is a shortcut and not a symptom. dataset"><button class="thumb" type="button" aria-label="Open figure 14: Missing patient details leak the label"><img src="assets/figures/preview/14_missing_details_shortcut.jpg" width="960" height="600" loading="lazy" alt="Fig. 14: Missing patient details leak the label"></button><figcaption><span class="tag">Dataset · Saved result</span><h3>Fig. 14 – Missing patient details leak the label</h3><p>The share of photos with missing details differs sharply by class: 0% for BCC, MEL and SCC, but 80% for SEK. A model given only the &quot;is missing&quot; flag already reaches 100% cancer recall, so missingness is a shortcut and not a symptom.</p></figcaption></figure><figure class="card" data-i="14" data-cat="Model results" data-text="backbone comparison: accuracy against cpu time balanced accuracy of eight frozen imagenet backbones with a logistic-regression head (5-fold patient-grouped cv) against cpu milliseconds per photo. convnext-tiny scored highest (0.610) at 19 ms, so it became the live model. model results"><button class="thumb" type="button" aria-label="Open figure 15: Backbone comparison: accuracy against CPU time"><img src="assets/figures/preview/15_backbone_comparison.jpg" width="960" height="600" loading="lazy" alt="Fig. 15: Backbone comparison: accuracy against CPU time"></button><figcaption><span class="tag">Model results · Saved result</span><h3>Fig. 15 – Backbone comparison: accuracy against CPU time</h3><p>Balanced accuracy of eight frozen ImageNet backbones with a logistic-regression head (5-fold patient-grouped CV) against CPU milliseconds per photo. ConvNeXt-Tiny scored highest (0.610) at 19 ms, so it became the live model.</p></figcaption></figure><figure class="card" data-i="15" data-cat="Model results" data-text="image enhancement study (14 techniques) scc auc for each enhancement on the same frozen efficientnet-b0 features. shades-of-gray scored highest (0.700 against 0.669 with no enhancement), and hair removal (dullrazor) lowered it, so the app uses shades-of-gray. model results"><button class="thumb" type="button" aria-label="Open figure 16: Image enhancement study (14 techniques)"><img src="assets/figures/preview/16_enhancement_study.jpg" width="960" height="600" loading="lazy" alt="Fig. 16: Image enhancement study (14 techniques)"></button><figcaption><span class="tag">Model results · Saved result</span><h3>Fig. 16 – Image enhancement study (14 techniques)</h3><p>SCC AUC for each enhancement on the same frozen EfficientNet-B0 features. Shades-of-gray scored highest (0.700 against 0.669 with no enhancement), and hair removal (DullRazor) lowered it, so the app uses shades-of-gray.</p></figcaption></figure><figure class="card" data-i="16" data-cat="Model results" data-text="confusion matrix of the fine-tuned convnext-tiny out-of-fold predictions for all 2,298 photos, recomputed by ml/10_confusion_from_oof.py and matching metrics.json. scc is confused mostly with bcc (78) and ack (41), and its recall is 0.349. model results"><button class="thumb" type="button" aria-label="Open figure 17: Confusion matrix of the fine-tuned ConvNeXt-Tiny"><img src="assets/figures/preview/17_confusion_matrix_finetuned.jpg" width="960" height="600" loading="lazy" alt="Fig. 17: Confusion matrix of the fine-tuned ConvNeXt-Tiny"></button><figcaption><span class="tag">Model results · Saved result (recomputed)</span><h3>Fig. 17 – Confusion matrix of the fine-tuned ConvNeXt-Tiny</h3><p>Out-of-fold predictions for all 2,298 photos, recomputed by ml/10_confusion_from_oof.py and matching metrics.json. SCC is confused mostly with BCC (78) and ACK (41), and its recall is 0.349.</p></figcaption></figure><figure class="card" data-i="17" data-cat="Model results" data-text="photo only against photo plus patient details fine-tuned convnext-tiny out-of-fold metrics. adding patient details raised balanced accuracy from 0.680 to 0.725 and scc recall from 0.349 to 0.500. the live app still uses the photo-only model. model results"><button class="thumb" type="button" aria-label="Open figure 18: Photo only against photo plus patient details"><img src="assets/figures/preview/18_image_vs_patient_details.jpg" width="960" height="600" loading="lazy" alt="Fig. 18: Photo only against photo plus patient details"></button><figcaption><span class="tag">Model results · Saved result</span><h3>Fig. 18 – Photo only against photo plus patient details</h3><p>Fine-tuned ConvNeXt-Tiny out-of-fold metrics. Adding patient details raised balanced accuracy from 0.680 to 0.725 and SCC recall from 0.349 to 0.500. The live app still uses the photo-only model.</p></figcaption></figure><figure class="card" data-i="18" data-cat="Model results" data-text="live referral rule: outcomes by true class the app&#x27;s referral rule applied to the saved out-of-fold probabilities. 188 of 192 scc photos are high, 1 is uncertain and 3 are low, while 204 of 244 naevi are low. model results"><button class="thumb" type="button" aria-label="Open figure 19: Live referral rule: outcomes by true class"><img src="assets/figures/preview/19_referral_outcomes_live_rule.jpg" width="960" height="600" loading="lazy" alt="Fig. 19: Live referral rule: outcomes by true class"></button><figcaption><span class="tag">Model results · Saved result (recomputed)</span><h3>Fig. 19 – Live referral rule: outcomes by true class</h3><p>The app&#x27;s referral rule applied to the saved out-of-fold probabilities. 188 of 192 SCC photos are HIGH, 1 is UNCERTAIN and 3 are LOW, while 204 of 244 naevi are LOW.</p></figcaption></figure><figure class="card" data-i="19" data-cat="Model results" data-text="patient-grouped split against random split with a random image split, 55% of test patients also appear in training, which inflates balanced accuracy (0.549 against 0.530). all reported numbers use patient-grouped folds. model results"><button class="thumb" type="button" aria-label="Open figure 20: Patient-grouped split against random split"><img src="assets/figures/preview/20_patient_leakage_check.jpg" width="960" height="600" loading="lazy" alt="Fig. 20: Patient-grouped split against random split"></button><figcaption><span class="tag">Model results · Saved result</span><h3>Fig. 20 – Patient-grouped split against random split</h3><p>With a random image split, 55% of test patients also appear in training, which inflates balanced accuracy (0.549 against 0.530). All reported numbers use patient-grouped folds.</p></figcaption></figure><figure class="card" data-i="20" data-cat="Model results" data-text="fyp-1 final model: experiments e1 to e10 cross-validated balanced accuracy of the frozen vit-b/16 + logistic-regression experiments. patient details (e6) and averaging six views (e8) gave the largest gains. e10 (0.710) is the best experiment marked eligible in the saved table and ships as v0.3.0. faded bars are the ineligible ones. model results"><button class="thumb" type="button" aria-label="Open figure 21: FYP-1 final model: experiments E1 to E10"><img src="assets/figures/preview/21_final_model_experiments.jpg" width="960" height="600" loading="lazy" alt="Fig. 21: FYP-1 final model: experiments E1 to E10"></button><figcaption><span class="tag">Model results · Saved result</span><h3>Fig. 21 – FYP-1 final model: experiments E1 to E10</h3><p>Cross-validated balanced accuracy of the frozen ViT-B/16 + logistic-regression experiments. Patient details (E6) and averaging six views (E8) gave the largest gains. E10 (0.710) is the best experiment marked eligible in the saved table and ships as v0.3.0. Faded bars are the ineligible ones.</p></figcaption></figure><figure class="card" data-i="21" data-cat="Model results" data-text="final model v0.3.0 on the held-out test set referral outcomes on 460 test photos from patients the model never saw. 37 of 39 scc are high risk and none is rated low. balanced accuracy is 0.718 and scc-alert recall 0.897. model results"><button class="thumb" type="button" aria-label="Open figure 22: Final model v0.3.0 on the held-out test set"><img src="assets/figures/preview/22_final_model_test_referrals.jpg" width="960" height="600" loading="lazy" alt="Fig. 22: Final model v0.3.0 on the held-out test set"></button><figcaption><span class="tag">Model results · Saved result</span><h3>Fig. 22 – Final model v0.3.0 on the held-out test set</h3><p>Referral outcomes on 460 test photos from patients the model never saw. 37 of 39 SCC are High risk and none is rated Low. Balanced accuracy is 0.718 and SCC-alert recall 0.897.</p></figcaption></figure><figure class="card" data-i="22" data-cat="Design" data-text="architecture and deployment diagram the team&#x27;s draw.io diagram as drawn at mid-1 (stale footnote cropped). it shows the browser pwa, the fastapi routes, the quality, enhancement and metadata modules, the onnx classifier with grad-cam, the referral rules and the sqlite report store, plus the build path from colab through the github release to render. design"><button class="thumb" type="button" aria-label="Open figure 23: Architecture and deployment diagram"><img src="assets/figures/preview/23_architecture_deployment.jpg" width="960" height="600" loading="lazy" alt="Fig. 23: Architecture and deployment diagram"></button><figcaption><span class="tag">Design · Project diagram</span><h3>Fig. 23 – Architecture and deployment diagram</h3><p>The team&#x27;s draw.io diagram as drawn at Mid-1 (stale footnote cropped). It shows the browser PWA, the FastAPI routes, the quality, enhancement and metadata modules, the ONNX classifier with Grad-CAM, the referral rules and the SQLite report store, plus the build path from Colab through the GitHub Release to Render.</p></figcaption></figure><figure class="card" data-i="23" data-cat="Design" data-text="end-to-end pipeline from dataset to referral the offline research path (patient-level 5-fold split, a 14-technique enhancement study, an 8-backbone study, a colab fine-tune and the onnx export) and the live path from photo to de-identified report. design"><button class="thumb" type="button" aria-label="Open figure 24: End-to-end pipeline from dataset to referral"><img src="assets/figures/preview/24_end_to_end_pipeline.jpg" width="960" height="600" loading="lazy" alt="Fig. 24: End-to-end pipeline from dataset to referral"></button><figcaption><span class="tag">Design · Project diagram</span><h3>Fig. 24 – End-to-end pipeline from dataset to referral</h3><p>The offline research path (patient-level 5-fold split, a 14-technique enhancement study, an 8-backbone study, a Colab fine-tune and the ONNX export) and the live path from photo to de-identified report.</p></figcaption></figure></div>
+</section>
+<section id="s19" class="reveal"><h2><span class="num">19</span> About the Author</h2>
+<p><strong>Mohammad Rohaan</strong> – BS Computer Science, FAST-NUCES Islamabad (22I-2327)</p>
+<p>On this project I worked on evaluation and testing: balanced accuracy and SCC recall, the referral thresholds, the test suites and the end-to-end checks. I also handled the web app's deployment on Render and this repository.</p>
+<ul>
+<li>GitHub: <a href="https://github.com/rohaan2802">@rohaan2802</a></li>
+<li>Email: <a href="mailto:m.rohaanarshad@gmail.com">m.rohaanarshad@gmail.com</a></li>
+</ul>
+<p>Project F26-056 was built with Saifullah Imran and Umer Mahmood under the supervision of Ms. Labiba Fahad. Umer's repository for the v0.3.0 model is linked in <a href="https://github.com/rohaan2802/DermaScanAI/blob/main/reports/fyp1_final/notes/Umer_Repo_Link.txt"><code>reports/fyp1_final/notes/Umer_Repo_Link.txt</code></a>.</p></section>
+</main>
+<footer class="foot"><p>DermaScanAI · FYP F26-056 · FAST School of Computing, NUCES Islamabad. Screening support only, not a diagnosis.</p></footer>
+<button id="to-top" type="button" aria-label="Back to top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 10h-5.5v8h-7v-8H3z"/></svg></button>
+<div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lb-title" hidden>
+ <div class="lb-bar">
+  <p id="lb-count" class="lb-count"></p>
+  <div class="lb-actions">
+   <button id="lb-zoom" type="button" class="lb-btn" aria-label="Zoom in">+</button>
+   <button id="lb-unzoom" type="button" class="lb-btn" aria-label="Zoom out">−</button>
+   <a id="lb-open" class="lb-btn wide" href="#" target="_blank" rel="noopener">Full size</a>
+   <button id="lb-close" type="button" class="lb-btn" aria-label="Close">✕</button>
+  </div>
+ </div>
+ <div id="lb-stage" class="lb-stage"><img id="lb-img" alt=""></div>
+ <div class="lb-foot">
+  <button id="lb-prev" type="button" class="lb-nav" aria-label="Previous figure">‹ Previous</button>
+  <div class="lb-text"><h3 id="lb-title"></h3><p id="lb-cap"></p></div>
+  <button id="lb-next" type="button" class="lb-nav" aria-label="Next figure">Next ›</button>
+ </div>
+</div>
+<script>window.FIGURES=[{"id": "01", "file": "01_start_screen", "category": "App UI", "evidence": "Verified run", "source": "web_app (local run, 10 Dec 2026)", "title": "Start screen with the model loaded", "caption": "Desktop layout at 1440 px after start-up. The status pill reads \"Model ready: convnext_tiny\", which comes from /api/health, and the screening-support notice stays above the three steps."}, {"id": "02", "file": "02_quality_gate_reject", "category": "Screening", "evidence": "Verified run", "source": "web_app/demo_images/17_quality_blurred_from_PAT_882_1677_789.png", "title": "Quality gate rejects a blurred photo", "caption": "Demo photo 17 is a blurred copy of an SCC photo. The sharpness check fails, so the server asks for a retake and the classifier never runs."}, {"id": "03", "file": "03_crop_and_zoom", "category": "App UI", "evidence": "Verified run", "source": "web_app/frontend/crop.js", "title": "Crop and zoom before screening", "caption": "The crop tool at 2x zoom on demo photo 02. It shows the output size, and the cropped photo is checked for quality again before it can be screened."}, {"id": "04", "file": "04_high_referral_scc", "category": "Screening", "evidence": "Verified run", "source": "POST /api/screen, demo photo 02 (PAT_882, biopsy-proven SCC)", "title": "HIGH referral for a biopsy-proven SCC", "caption": "Demo photo 02 gives SCC 64.3% against the 20% referral threshold, with 76% combined cancer probability, so the result is HIGH with next steps. The live Render service returned the same result."}, {"id": "05", "file": "05_gradcam_heat_map", "category": "Screening", "evidence": "Verified run", "source": "web_app/backend/app/onnx_model.py (analytic Grad-CAM)", "title": "Grad-CAM heat map for the SCC class", "caption": "The heat map for the same photo. The red area is the ulcerated centre that pushed the SCC score up. The slider sets the overlay strength. The heat map shows where the model looked, not a diagnosis."}, {"id": "06", "file": "06_original_vs_enhanced", "category": "Screening", "evidence": "Verified run", "source": "web_app/backend/app/enhance.py (shades_of_gray)", "title": "Original photo and shades-of-gray model input", "caption": "Side-by-side view of the uploaded photo and the colour-constancy version that the model actually sees. Patient answers appear only as risk flags (age 60+, sun-exposed site)."}, {"id": "07", "file": "07_low_result_naevus", "category": "Screening", "evidence": "Verified run", "source": "POST /api/screen, demo photo 08 (PAT_1603, naevus)", "title": "LOW result for a naevus", "caption": "Demo photo 08 is a benign naevus. The top class is NEV with SCC at 0.3%, so the result is LOW, with advice to keep watching the lesion."}, {"id": "08", "file": "08_urdu_and_dark_theme", "category": "App UI", "evidence": "Verified run", "source": "web_app/frontend/i18n.js, style.css", "title": "Urdu interface and dark theme", "caption": "Left: the Urdu toggle switches labels and layout to right-to-left. Right: the dark theme after a LOW result. Both were captured from the same session."}, {"id": "09", "file": "09_phone_layout", "category": "App UI", "evidence": "Verified run", "source": "web_app/frontend (390 x 844 viewport)", "title": "Phone layout: start, result and heat map", "caption": "The PWA at phone width, screening demo photo 01 (SCC 92.7%, HIGH). The steps stack in one column and the heat map keeps its controls."}, {"id": "10", "file": "10_demo_set_scc_probability", "category": "Screening", "evidence": "Verified run", "source": "web_app/demo_results/demo_screening.csv", "title": "SCC probability and referral, 21 demo photos", "caption": "Output of scripts/screen_demo_images.py. All five SCC photos are referred HIGH, including 03 and 04, which the model labels BCC and ACK. Photos 16 to 20 fail the quality gate, and the coffee cup (21) passes it, a known limitation."}, {"id": "11", "file": "11_gradcam_scc_demo_photos", "category": "Screening", "evidence": "Verified run", "source": "web_app/demo_results/gradcam (screen_demo_images.py --gradcam)", "title": "Grad-CAM on the five SCC demo photos", "caption": "SCC heat maps from the demo run, with each photo's SCC probability. On 01 and 02 the heat sits on the lesion. On 03 and 04 the SCC score is low and the HIGH referral comes from the BCC and ACK rules."}, {"id": "12", "file": "12_dataset_class_balance", "category": "Dataset", "evidence": "Saved result", "source": "web_app/ml/results/dataset_stats.json", "title": "PAD-UFES-20 class balance", "caption": "2,298 smartphone photos from 1,373 patients. SCC is 8.4% of the photos (192), which is why the referral rule puts SCC recall first. BCC, MEL and SCC are all biopsy-proven."}, {"id": "13", "file": "13_dataset_age_by_class", "category": "Dataset", "evidence": "Saved result", "source": "web_app/ml/results/dataset_stats.json", "title": "Patient age by diagnosis", "caption": "Mean age with one standard deviation. SCC patients are the oldest (68.9 years) and naevus patients the youngest (35.6), so age carries real signal."}, {"id": "14", "file": "14_missing_details_shortcut", "category": "Dataset", "evidence": "Saved result", "source": "web_app/ml/results/metadata_shortcut.json", "title": "Missing patient details leak the label", "caption": "The share of photos with missing details differs sharply by class: 0% for BCC, MEL and SCC, but 80% for SEK. A model given only the \"is missing\" flag already reaches 100% cancer recall, so missingness is a shortcut and not a symptom."}, {"id": "15", "file": "15_backbone_comparison", "category": "Model results", "evidence": "Saved result", "source": "web_app/ml/results/model_table.csv", "title": "Backbone comparison: accuracy against CPU time", "caption": "Balanced accuracy of eight frozen ImageNet backbones with a logistic-regression head (5-fold patient-grouped CV) against CPU milliseconds per photo. ConvNeXt-Tiny scored highest (0.610) at 19 ms, so it became the live model."}, {"id": "16", "file": "16_enhancement_study", "category": "Model results", "evidence": "Saved result", "source": "web_app/ml/results/enhancement_table.csv", "title": "Image enhancement study (14 techniques)", "caption": "SCC AUC for each enhancement on the same frozen EfficientNet-B0 features. Shades-of-gray scored highest (0.700 against 0.669 with no enhancement), and hair removal (DullRazor) lowered it, so the app uses shades-of-gray."}, {"id": "17", "file": "17_confusion_matrix_finetuned", "category": "Model results", "evidence": "Saved result (recomputed)", "source": "web_app/ml/results/colab_final1_fixed/oof_image_probs.npy", "title": "Confusion matrix of the fine-tuned ConvNeXt-Tiny", "caption": "Out-of-fold predictions for all 2,298 photos, recomputed by ml/10_confusion_from_oof.py and matching metrics.json. SCC is confused mostly with BCC (78) and ACK (41), and its recall is 0.349."}, {"id": "18", "file": "18_image_vs_patient_details", "category": "Model results", "evidence": "Saved result", "source": "web_app/ml/results/colab_final1_fixed/metrics.json", "title": "Photo only against photo plus patient details", "caption": "Fine-tuned ConvNeXt-Tiny out-of-fold metrics. Adding patient details raised balanced accuracy from 0.680 to 0.725 and SCC recall from 0.349 to 0.500. The live app still uses the photo-only model."}, {"id": "19", "file": "19_referral_outcomes_live_rule", "category": "Model results", "evidence": "Saved result (recomputed)", "source": "web_app/backend/app/referral.py on oof_image_probs.npy", "title": "Live referral rule: outcomes by true class", "caption": "The app's referral rule applied to the saved out-of-fold probabilities. 188 of 192 SCC photos are HIGH, 1 is UNCERTAIN and 3 are LOW, while 204 of 244 naevi are LOW."}, {"id": "20", "file": "20_patient_leakage_check", "category": "Model results", "evidence": "Saved result", "source": "web_app/ml/results/leakage.json", "title": "Patient-grouped split against random split", "caption": "With a random image split, 55% of test patients also appear in training, which inflates balanced accuracy (0.549 against 0.530). All reported numbers use patient-grouped folds."}, {"id": "21", "file": "21_final_model_experiments", "category": "Model results", "evidence": "Saved result", "source": "final_model/docs/results/experiments_cv.csv", "title": "FYP-1 final model: experiments E1 to E10", "caption": "Cross-validated balanced accuracy of the frozen ViT-B/16 + logistic-regression experiments. Patient details (E6) and averaging six views (E8) gave the largest gains. E10 (0.710) is the best experiment marked eligible in the saved table and ships as v0.3.0. Faded bars are the ineligible ones."}, {"id": "22", "file": "22_final_model_test_referrals", "category": "Model results", "evidence": "Saved result", "source": "final_model/docs/results/referral_outcomes_test.csv", "title": "Final model v0.3.0 on the held-out test set", "caption": "Referral outcomes on 460 test photos from patients the model never saw. 37 of 39 SCC are High risk and none is rated Low. Balanced accuracy is 0.718 and SCC-alert recall 0.897."}, {"id": "23", "file": "23_architecture_deployment", "category": "Design", "evidence": "Project diagram", "source": "web_app/docs/diagrams/ARCH-01_architecture_deployment.drawio", "title": "Architecture and deployment diagram", "caption": "The team's draw.io diagram as drawn at Mid-1 (stale footnote cropped). It shows the browser PWA, the FastAPI routes, the quality, enhancement and metadata modules, the ONNX classifier with Grad-CAM, the referral rules and the SQLite report store, plus the build path from Colab through the GitHub Release to Render."}, {"id": "24", "file": "24_end_to_end_pipeline", "category": "Design", "evidence": "Project diagram", "source": "web_app/docs/diagrams/PIPE-01_end_to_end_pipeline.drawio", "title": "End-to-end pipeline from dataset to referral", "caption": "The offline research path (patient-level 5-fold split, a 14-technique enhancement study, an 8-backbone study, a Colab fine-tune and the ONNX export) and the live path from photo to de-identified report."}];</script>
+<script src="assets/js/main.js"></script>
+</body>
+</html>

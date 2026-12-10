@@ -1,8 +1,0 @@
-# runtime (Docker image): no torch, inference via ONNX Runtime
-fastapi==0.115.*
-uvicorn[standard]==0.32.*
-python-multipart==0.0.*
-opencv-python-headless==4.10.*
-numpy<2.3
-pydantic==2.*
-onnxruntime==1.*

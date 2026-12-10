@@ -1,4 +1,0 @@
-line-length = 160
-[lint]
-select = ["E", "F"]
-ignore = ["E401", "E702", "E731"]
