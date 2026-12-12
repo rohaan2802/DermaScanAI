@@ -114,7 +114,17 @@ class ScreeningService:
         elif self.head.tta_views:
             # The head was trained on these views of each photo; averaging its
             # prediction over them is steadier than trusting one orientation.
-            embs = self.encoder.embed(enhance.views(rgb, self.head.tta_views))
+            # Render free (~512 MB): cap TTA via DERMASCAN_TTA_MAX / DERMASCAN_LOW_MEM.
+            view_names = list(self.head.tta_views)
+            if os.environ.get("DERMASCAN_LOW_MEM", "").strip().lower() in {"1", "true", "yes"}:
+                view_names = [v for v in view_names if v == "original"] or view_names[:1]
+            try:
+                cap = int(os.environ.get("DERMASCAN_TTA_MAX", "0") or "0")
+            except ValueError:
+                cap = 0
+            if cap > 0:
+                view_names = view_names[:cap]
+            embs = self.encoder.embed(enhance.views(rgb, view_names))
             probs = self.head.predict_views(embs, meta)
         else:
             probs = self.head.predict(self.encoder.embed([rgb])[0], meta)

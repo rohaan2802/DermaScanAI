@@ -1,4 +1,4 @@
-﻿# Render-free Final: ONNX Runtime only (no PyTorch). ~512 MB RAM budget.
+﻿# Render-free Final: ONNX Runtime only. Prefer int8 encoder (~87 MB) for 512 MB RAM.
 FROM python:3.12-slim
 WORKDIR /srv
 
@@ -24,10 +24,18 @@ ENV DERMASCAN_HOME=/srv
 ENV DERMASCAN_MODELS_DIR=/srv/models
 ENV PYTHONPATH=/srv/src
 ENV DERMASCAN_ONNX_ONLY=1
+ENV DERMASCAN_LOW_MEM=1
+ENV DERMASCAN_TTA_MAX=1
+ENV ORT_NUM_THREADS=1
+ENV OMP_NUM_THREADS=1
+ENV OPENBLAS_NUM_THREADS=1
+ENV MKL_NUM_THREADS=1
+ENV MALLOC_ARENA_MAX=2
+ENV WEB_CONCURRENCY=1
 ENV PORT=7860
 
 RUN python /srv/scripts/ensure_weights.py --require \
-    || (echo "BUILD WARNING: encoder.onnx download failed; runtime will retry" && true)
+    || (echo "BUILD WARNING: encoder download failed; runtime will retry" && true)
 
 EXPOSE 7860
 CMD ["sh", "-c", "python /srv/scripts/ensure_weights.py --require && exec uvicorn dermascan.web:create_app --factory --host 0.0.0.0 --port ${PORT:-7860} --workers 1"]

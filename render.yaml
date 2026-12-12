@@ -1,7 +1,5 @@
-# Render Blueprint for the live Final demo (dermascan: ViT-B/16 ONNX + logistic head).
-# Large weights (encoder.onnx) are not in git. They are fetched from GitHub Release
-# models-v1 during Docker build and again on container start if still missing.
-# Mid ConvNeXt pilot remains under web_app/ for FYP-1 mid evidence.
+# Render Blueprint for the live Final demo (dermascan: ViT ONNX int8 + logistic head).
+# Prefer encoder.int8.onnx from Release models-v1 (~87 MB) for free-tier RAM.
 services:
   - type: web
     name: dermascanai
@@ -19,3 +17,13 @@ services:
         value: /srv
       - key: DERMASCAN_MODELS_DIR
         value: /srv/models
+      - key: DERMASCAN_ONNX_ONLY
+        value: "1"
+      - key: DERMASCAN_LOW_MEM
+        value: "1"
+      - key: DERMASCAN_TTA_MAX
+        value: "1"
+      - key: ORT_NUM_THREADS
+        value: "1"
+      - key: WEB_CONCURRENCY
+        value: "1"
