@@ -114,7 +114,7 @@ PAD-UFES-20 is one of the few public datasets of **smartphone** photos with biop
 
 | Area | Location | Contents |
 |------|----------|----------|
-| Web app | [`web_app/`](web_app) | `backend/app` (FastAPI), `frontend` (PWA), `Dockerfile`, `START_DEMO.bat`, `scripts/` |
+| Web app | [`web_app/`](web_app) | `backend/app` (FastAPI), `frontend` (PWA), `Dockerfile`, `run_app.bat`, `scripts/` |
 | Web app tests | [`web_app/backend/tests`](web_app/backend/tests) | 13 test files: API, model info and settings, batch screening, quality gate, referral, ONNX head, frontend, demo script, upload validation |
 | Research scripts | [`web_app/ml`](web_app/ml) | `01_dataset.py` to `10_confusion_from_oof.py`, saved results in `ml/results` |
 | GPU training notebook | [`web_app/colab`](web_app/colab) | ConvNeXt-Tiny fine-tune on a Colab T4 (5 folds, 12 epochs) |
@@ -315,7 +315,7 @@ Held-out test set (460 photos, 39 SCC, unseen patients): balanced accuracy 0.718
 ```text
 DermaScanAI/
 ├── README.md
-├── run_app.bat / run_app.sh       start, demo or test the web app (Windows / Linux, macOS)
+├── run_app.bat                   Final local web (Windows). Mid: web_app\run_app.bat
 ├── render.yaml                    Render Blueprint (rootDir: web_app)
 ├── .github/workflows/             ci.yml (both packages + Docker), cd.yml, export-onnx.yml
 ├── web_app/                       web app (live demo)
@@ -335,7 +335,7 @@ DermaScanAI/
 │   ├── demo_images/ demo_results/ 21 demo photos and the demo run output
 │   ├── docs/                      diagrams/ (draw.io + PNG), report/ (PDF, DOCX, LaTeX), research/, demo/
 │   ├── Dockerfile
-│   └── START_DEMO.bat
+│   └── run_app.bat
 ├── final_model/                   dermascan v0.3.0 (FYP-1 final model)
 │   ├── src/dermascan/             cli, service, screening, quality, enhance, encoder, model, web, gui
 │   ├── training/                  prepare_data, splits, extract_features, extract_views, train, metrics
@@ -381,17 +381,19 @@ Without the two weight files the app still starts in **demo mode**: the quality 
 **Windows**
 
 ```bat
-run_app.bat            :: first run creates web_app\backend\.venv, downloads the model if missing, opens the browser
-run_app.bat demo       :: screens the 21 demo photos into web_app\demo_results
-run_app.bat test       :: ruff + pytest
+run_app.bat                 :: Final ONNX web (needs models\encoder.onnx)
+web_app\run_app.bat          :: Mid ConvNeXt PWA (venv + weights on first run)
+web_app\run_app.bat demo
+web_app\run_app.bat test
 ```
 
 **Linux / macOS**
 
-```bash
-./run_app.sh           # http://127.0.0.1:8000  (PORT and HOST can be set)
-./run_app.sh demo
-./run_app.sh test
+```bat
+run_app.bat                 :: Final live web (root)
+web_app\run_app.bat         :: Mid PWA (record)
+web_app\run_app.bat demo
+web_app\run_app.bat test
 ```
 
 **Docker** (the image Render builds; the model is downloaded during the build):

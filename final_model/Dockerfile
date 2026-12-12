@@ -23,10 +23,11 @@ ENV MODEL_URL=${MODEL_URL}
 ENV DERMASCAN_HOME=/srv
 ENV DERMASCAN_MODELS_DIR=/srv/models
 ENV PYTHONPATH=/srv/src
+ENV DERMASCAN_ONNX_ONLY=1
 ENV PORT=7860
 
 RUN python /srv/scripts/ensure_weights.py --require \
     || (echo "BUILD WARNING: encoder.onnx download failed; runtime will retry" && true)
 
 EXPOSE 7860
-CMD ["sh", "-c", "python /srv/scripts/ensure_weights.py && exec uvicorn dermascan.web:create_app --factory --host 0.0.0.0 --port ${PORT:-7860} --workers 1"]
+CMD ["sh", "-c", "python /srv/scripts/ensure_weights.py --require && exec uvicorn dermascan.web:create_app --factory --host 0.0.0.0 --port ${PORT:-7860} --workers 1"]

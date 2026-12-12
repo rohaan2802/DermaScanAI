@@ -251,7 +251,7 @@
 <tr>
 <td>Web app</td>
 <td><a href="https://github.com/rohaan2802/DermaScanAI/tree/main/web_app"><code>web_app/</code></a></td>
-<td><code>backend/app</code> (FastAPI), <code>frontend</code> (PWA), <code>Dockerfile</code>, <code>START_DEMO.bat</code>, <code>scripts/</code></td>
+<td><code>backend/app</code> (FastAPI), <code>frontend</code> (PWA), <code>Dockerfile</code>, <code>run_app.bat</code>, <code>scripts/</code></td>
 </tr>
 <tr>
 <td>Web app tests</td>
@@ -893,7 +893,7 @@
 <section id="s12" class="reveal"><h2><span class="num">12</span> Folder Structure</h2>
 <div class="code-wrap"><div class="code-bar"><span class="code-lang">Text</span><button class="copy" type="button" aria-label="Copy this Text block">Copy</button></div><pre><code class="language-text">DermaScanAI/
 ├── README.md
-├── run_app.bat / run_app.sh       start, demo or test the web app (Windows / Linux, macOS)
+├── run_app.bat                   Final local web (Windows). Mid: web_app\run_app.bat
 ├── render.yaml                    Render Blueprint (update rootDir to final_model for live Final)
 ├── .github/workflows/             ci.yml (both packages + Docker), cd.yml, export-onnx.yml
 ├── web_app/                       Mid ConvNeXt PWA (pilot / mid evidence)
@@ -913,7 +913,7 @@
 │   ├── demo_images/ demo_results/ 21 demo photos and the demo run output
 │   ├── docs/                      diagrams/ (draw.io + PNG), report/ (PDF, DOCX, LaTeX), research/, demo/
 │   ├── Dockerfile
-│   └── START_DEMO.bat
+│   └── run_app.bat
 ├── final_model/                   dermascan v0.3.0 — live Render demo (ONNX ViT + head)
 │   ├── src/dermascan/             cli, service, screening, quality, enhance, encoder, model, web, gui
 │   ├── training/                  prepare_data, splits, extract_features, extract_views, train, metrics
@@ -991,9 +991,9 @@ run_app.bat demo       :: screens the 21 demo photos into web_app\demo_results
 run_app.bat test       :: ruff + pytest
 </code></pre></div>
 <p><strong>Linux / macOS</strong></p>
-<div class="code-wrap"><div class="code-bar"><span class="code-lang">Shell</span><button class="copy" type="button" aria-label="Copy this Shell block">Copy</button></div><pre><code class="language-bash">./run_app.sh           # http://127.0.0.1:8000  (PORT and HOST can be set)
-./run_app.sh demo
-./run_app.sh test
+<div class="code-wrap"><div class="code-bar"><span class="code-lang">Shell</span><button class="copy" type="button" aria-label="Copy this Shell block">Copy</button></div><pre><code class="language-bash">./run_app.bat           # http://127.0.0.1:8000  (PORT and HOST can be set)
+./run_app.bat demo
+./run_app.bat test
 </code></pre></div>
 <p><strong>Docker</strong> (the image Render builds; the model is downloaded during the build):</p>
 <div class="code-wrap"><div class="code-bar"><span class="code-lang">Shell</span><button class="copy" type="button" aria-label="Copy this Shell block">Copy</button></div><pre><code class="language-bash">docker build -t dermascanai web_app

@@ -1,13 +1,15 @@
 @echo off
-rem Mid ConvNeXt PWA (FYP-1 record / pilot). From repo root: web_app\run_app.bat
-rem   run_app.bat          start Mid demo and open the browser
-rem   run_app.bat demo     screen demo_images -> demo_results
-rem   run_app.bat test     backend tests + ruff
+rem Mid ConvNeXt PWA (FYP-1 record). Only launcher in web_app.
+rem   run_app.bat        start demo + open browser
+rem   run_app.bat demo   screen demo_images -> demo_results
+rem   run_app.bat test   backend tests + ruff
 setlocal
 set "APP=%~dp0"
 if /i "%~1"=="demo" goto demo
 if /i "%~1"=="test" goto test
-call "%APP%START_DEMO.bat" %*
+
+powershell -NoProfile -ExecutionPolicy Bypass -File "%APP%scripts\start_demo.ps1" %*
+if errorlevel 1 pause
 exit /b %errorlevel%
 
 :setup

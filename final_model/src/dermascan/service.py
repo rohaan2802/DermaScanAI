@@ -1,3 +1,4 @@
+import os
 """The core module: one screening, end to end (FR-01 to FR-09).
 
     ScreeningService.screen(photo_bgr, form) -> ScreeningResult
@@ -75,6 +76,11 @@ class ScreeningService:
         if onnx_path.is_file():
             from dermascan.onnx_encoder import OnnxImageEncoder
             encoder = OnnxImageEncoder(onnx_path).load()
+        elif os.environ.get("DERMASCAN_ONNX_ONLY", "").strip() in {"1", "true", "yes"}:
+            raise RuntimeError(
+                f"ONNX encoder missing at {onnx_path}. "
+                "Run scripts/ensure_weights.py or set MODEL_URL to Release models-v1."
+            )
         else:
             encoder = ImageEncoder(head.encoder_id).load()
         if encoder is not None and not encoder.ready:

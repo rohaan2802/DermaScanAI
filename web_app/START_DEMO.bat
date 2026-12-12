@@ -1,4 +1,0 @@
-@echo off
-title DermaScanAI local demo
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\start_demo.ps1" %*
-if errorlevel 1 pause
