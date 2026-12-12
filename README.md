@@ -1,4 +1,4 @@
-<div align="center">
+﻿<div align="center">
 
 # DermaScanAI – SCC-Focused Skin Lesion Screening
 
@@ -6,14 +6,14 @@
 
 [![Live demo](https://img.shields.io/badge/Live%20demo-Render-46E3B7?style=for-the-badge&logo=render&logoColor=white)](https://dermascanai-flkd.onrender.com)
 [![GitHub Pages](https://img.shields.io/badge/Website-GitHub%20Pages-222222?style=for-the-badge&logo=githubpages&logoColor=white)](https://rohaan2802.github.io/DermaScanAI/)
-[![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)](web_app/backend/requirements.txt)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?style=for-the-badge&logo=fastapi&logoColor=white)](web_app/backend/app/main.py)
-[![ONNX Runtime](https://img.shields.io/badge/ONNX%20Runtime-1.31-005CED?style=for-the-badge&logo=onnx&logoColor=white)](web_app/backend/app/onnx_model.py)
+[![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)](final_model/pyproject.toml)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?style=for-the-badge&logo=fastapi&logoColor=white)](final_model/src/dermascan/web.py)
+[![ONNX Runtime](https://img.shields.io/badge/ONNX%20Runtime-1.31-005CED?style=for-the-badge&logo=onnx&logoColor=white)](final_model/src/dermascan/onnx_encoder.py)
 [![PyTorch](https://img.shields.io/badge/PyTorch-training-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white)](web_app/colab/DermaScanAI_Colab_Training_FINAL.ipynb)
 [![scikit-learn](https://img.shields.io/badge/scikit--learn-logistic%20head-F7931E?style=for-the-badge&logo=scikitlearn&logoColor=white)](final_model/training)
 [![Hugging Face](https://img.shields.io/badge/Hugging%20Face-ViT--B%2F16-FFD21E?style=for-the-badge&logo=huggingface&logoColor=black)](final_model/src/dermascan)
 [![PWA](https://img.shields.io/badge/Frontend-Vanilla%20JS%20PWA-5A0FC8?style=for-the-badge&logo=pwa&logoColor=white)](web_app/frontend)
-[![Docker](https://img.shields.io/badge/Docker-Dockerfile-2496ED?style=for-the-badge&logo=docker&logoColor=white)](web_app/Dockerfile)
+[![Docker](https://img.shields.io/badge/Docker-Dockerfile-2496ED?style=for-the-badge&logo=docker&logoColor=white)](final_model/Dockerfile)
 [![Tests](https://img.shields.io/badge/Tests-434%20passed-2E7D32?style=for-the-badge&logo=pytest&logoColor=white)](#16-testing)
 [![Dataset](https://img.shields.io/badge/Dataset-PAD--UFES--20-0f766e?style=for-the-badge&logo=databricks&logoColor=white)](https://doi.org/10.17632/zr7vgbcyr2.1)
 [![Model release](https://img.shields.io/badge/Model-models--v1-c2410c?style=for-the-badge&logo=github&logoColor=white)](https://github.com/rohaan2802/DermaScanAI/releases/tag/models-v1)
@@ -30,7 +30,7 @@
 | GitHub Pages | [https://rohaan2802.github.io/DermaScanAI/](https://rohaan2802.github.io/DermaScanAI/) |
 | Repository | [https://github.com/rohaan2802/DermaScanAI](https://github.com/rohaan2802/DermaScanAI) |
 | PAD-UFES-20 dataset (Mendeley Data) | [https://doi.org/10.17632/zr7vgbcyr2.1](https://doi.org/10.17632/zr7vgbcyr2.1) |
-| Trained web-app model (Release models-v1) | [https://github.com/rohaan2802/DermaScanAI/releases/tag/models-v1](https://github.com/rohaan2802/DermaScanAI/releases/tag/models-v1) |
+| Live Final weights (Release models-v1: encoder.onnx + scc_head) | [https://github.com/rohaan2802/DermaScanAI/releases/tag/models-v1](https://github.com/rohaan2802/DermaScanAI/releases/tag/models-v1) |
 
 ## Contents
 
@@ -68,8 +68,8 @@ The repository holds two working implementations from FYP-1:
 
 | Folder | What it is | Model | Used for |
 |--------|------------|-------|----------|
-| [`web_app/`](web_app) | FastAPI backend + vanilla JS progressive web app | ConvNeXt-Tiny fine-tuned on Colab, exported to ONNX | Mid evaluation and the live Render demo |
-| [`final_model/`](final_model) | Python package `dermascan` v0.3.0 (CLI, local web page, desktop app) | Frozen ViT-B/16 encoder + our logistic-regression head, with patient details | FYP-1 final evaluation |
+| [`web_app/`](web_app) | FastAPI backend + vanilla JS progressive web app | ConvNeXt-Tiny fine-tuned on Colab, exported to ONNX | Mid evaluation and earlier ConvNeXt pilot (kept in repo) |
+| [`final_model/`](final_model) | Python package `dermascan` v0.3.0 (CLI, local web, desktop, Render Docker) | Frozen ViT-B/16 encoder (ONNX) + logistic head + patient details; quality gates | FYP-1 final evaluation and the live Render demo |
 
 Team: **Saifullah Imran** (22I-1310), **Umer Mahmood** (21I-0683) and **Mohammad Rohaan** (22I-2327). Supervisor: **Dr. Labiba Fahad**.
 
@@ -83,7 +83,7 @@ PAD-UFES-20 is one of the few public datasets of **smartphone** photos with biop
 
 ## 3. Key Features
 
-**Progressive web app** ([`web_app/frontend`](web_app/frontend), no framework):
+**Live demo** runs [`final_model/`](final_model) (ViT-B/16 ONNX + logistic head, quality gates, Render-free Docker). The Mid **progressive web app** below ([`web_app/frontend`](web_app/frontend)) remains as the FYP-1 mid / pilot UI:
 
 | Feature | How it works | Code |
 |---------|--------------|------|
@@ -147,11 +147,11 @@ The trained web-app weights (`model.onnx`, 111 MB, and `head.npz`) are kept whol
 
 | Component | File | Role |
 |-----------|------|------|
-| API and routing | [`main.py`](web_app/backend/app/main.py) | Endpoints, upload checks, demo mode, request log, static PWA files |
+| API and routing | [`main.py`](final_model/src/dermascan/web.py) | Endpoints, upload checks, demo mode, request log, static PWA files |
 | Settings | [`config.py`](web_app/backend/app/config.py) | Environment variables, logging, app version |
 | Quality gate | [`quality.py`](web_app/backend/app/quality.py) | Sharpness, exposure and resolution tiers with advice |
 | Enhancement | [`enhance.py`](web_app/backend/app/enhance.py) | 14 techniques; shades-of-gray in production |
-| Classifier | [`onnx_model.py`](web_app/backend/app/onnx_model.py) | ONNX feature map, NumPy LayerNorm + linear head, analytic Grad-CAM |
+| Classifier | [`onnx_model.py`](final_model/src/dermascan/onnx_encoder.py) | ONNX feature map, NumPy LayerNorm + linear head, analytic Grad-CAM |
 | Torch fallback | [`model.py`](web_app/backend/app/model.py) | Same model in PyTorch, used for export and tests |
 | Referral | [`referral.py`](web_app/backend/app/referral.py) | Recall-first decision with reasons |
 | Patient details | [`metadata.py`](web_app/backend/app/metadata.py) | Validation, risk flags, missing fields |
@@ -572,7 +572,7 @@ Demo photo 02 with age 64 and forearm as the site. SCC is 64.3% against the 20% 
 <p align="left"><a href="docs/assets/figures/full/06_gradcam_and_model_input.png"><img src="docs/assets/figures/preview/06_gradcam_and_model_input.jpg" alt="Fig. 6: Grad-CAM heat map and the model&#x27;s input" width="900"></a></p>
 
 Left: the SCC heat map for photo 02. The red area is the ulcerated centre that pushed the SCC score up. Right: the uploaded photo next to the shades-of-gray version the model actually sees. The heat map shows where the model looked; it is not a diagnosis.  
-*Screening · Verified run · Source: `web_app/backend/app/onnx_model.py, enhance.py`*
+*Screening · Verified run · Source: `final_model/src/dermascan/onnx_encoder.py, enhance.py`*
 
 ### 7. LOW result for a naevus
 

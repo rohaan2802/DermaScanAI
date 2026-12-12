@@ -1,12 +1,13 @@
-# Render Blueprint for the DermaScanAI web app (FastAPI + PWA, ConvNeXt-Tiny via ONNX Runtime).
-# Model files (model.onnx + head.npz) are not in git. They are fetched from GitHub Release
+# Render Blueprint for the live Final demo (dermascan: ViT-B/16 ONNX + logistic head).
+# Large weights (encoder.onnx) are not in git. They are fetched from GitHub Release
 # models-v1 during Docker build and again on container start if still missing.
+# Mid ConvNeXt pilot remains under web_app/ for FYP-1 mid evidence.
 services:
   - type: web
     name: dermascanai
     runtime: docker
     plan: free
-    rootDir: web_app
+    rootDir: final_model
     dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /api/health
@@ -14,9 +15,7 @@ services:
     envVars:
       - key: MODEL_URL
         value: https://github.com/rohaan2802/DermaScanAI/releases/download/models-v1
-      - key: DERMA_DB
-        value: /tmp/reports.db
-      - key: DERMA_WEIGHTS_DIR
-        value: /srv/backend/weights
-      - key: TORCH_THREADS
-        value: "1"
+      - key: DERMASCAN_HOME
+        value: /srv
+      - key: DERMASCAN_MODELS_DIR
+        value: /srv/models
