@@ -1,0 +1,16 @@
+{
+  "encoder_id": "Anwarkh1/Skin_Cancer-Image_Classification",
+  "size": 224,
+  "mean": [
+    0.5,
+    0.5,
+    0.5
+  ],
+  "std": [
+    0.5,
+    0.5,
+    0.5
+  ],
+  "embedding_dim": 768,
+  "opset": 17
+}

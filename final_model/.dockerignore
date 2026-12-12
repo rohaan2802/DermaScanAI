@@ -1,0 +1,14 @@
+﻿.git
+.export-venv
+.demo-deps
+.pytest_cache
+.ruff_cache
+model_cache
+reports
+samples
+training
+docs
+tests
+**/__pycache__
+*.onnx
+*.onnx.part

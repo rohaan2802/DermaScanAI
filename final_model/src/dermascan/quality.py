@@ -39,7 +39,7 @@ CLIP_FAIL, CLIP_WARN = 8.0, 3.0           # percent of pixels at <10 or >245
 # Resolution = shorter side of the original photo, in pixels.
 RES_FAIL, RES_WARN = 224, 350
 
-# There is deliberately no "lesion visible" check. The classical Otsu
+# Content gates (skin / face / lesion) are included for pilot demos. The classical Otsu
 # segmentation in the POC's imaging.py was built for dermoscope images; on PAD-UFES-20
 # phone photos it traced skin texture rather than the lesion, so any check
 # built on it would pass or fail at random. Locating the lesion on phone
@@ -123,6 +123,108 @@ def _resolution(original: np.ndarray) -> Check:
     return Check("Resolution", PASS, value)
 
 
+
+# Content gates (ported from web_app for Render pilot): reject junk / selfie / clear skin
+# so the 6-class head is never forced to invent a lesion label.
+SKIN_RATIO_FAIL, SKIN_RATIO_WARN = 0.05, 0.15
+CHROMA_COMPACT_FAIL, CHROMA_COMPACT_WARN = 0.35, 0.55
+FACE_AREA_FAIL, FACE_AREA_WARN = 0.10, 0.05
+LESION_PEAK_FAIL, LESION_PEAK_WARN = 8.0, 12.0
+
+_face_cascade = None
+
+
+def _get_face_cascade():
+    global _face_cascade
+    if _face_cascade is None:
+        clf = getattr(cv2, "CascadeClassifier", None)
+        data = getattr(cv2, "data", None)
+        if clf is None or data is None:
+            _face_cascade = False  # opencv build without Haar
+            return _face_cascade
+        path = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
+        _face_cascade = cv2.CascadeClassifier(path)
+    return _face_cascade
+
+
+def _face_area_ratio(bgr: np.ndarray) -> float:
+    cascade = _get_face_cascade()
+    if cascade is False or cascade.empty():
+        return 0.0
+    h, w = bgr.shape[:2]
+    scale = 400.0 / max(w, 1)
+    small = cv2.resize(bgr, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
+    gray = cv2.equalizeHist(cv2.cvtColor(small, cv2.COLOR_BGR2GRAY))
+    faces = cascade.detectMultiScale(gray, scaleFactor=1.2, minNeighbors=7, minSize=(80, 80))
+    if len(faces) == 0:
+        return 0.0
+    return float(max((fw * fh) / float(small.shape[0] * small.shape[1]) for (_, _, fw, fh) in faces))
+
+
+def _skin_content(bgr: np.ndarray) -> Check:
+    small = cv2.resize(bgr, (256, 256), interpolation=cv2.INTER_AREA)
+    crop = small[32:224, 32:224]
+    ycrcb = cv2.cvtColor(crop, cv2.COLOR_BGR2YCrCb)
+    hsv = cv2.cvtColor(crop, cv2.COLOR_BGR2HSV)
+    lab = cv2.cvtColor(crop, cv2.COLOR_BGR2LAB)
+    classic = float((cv2.inRange(ycrcb, (0, 133, 77), (255, 173, 127)) > 0).mean())
+    broad = cv2.inRange(ycrcb, (0, 120, 70), (255, 185, 140))
+    hsv_skin = cv2.bitwise_or(
+        cv2.inRange(hsv, (0, 15, 30), (35, 200, 255)),
+        cv2.inRange(hsv, (150, 15, 30), (180, 200, 255)),
+    )
+    inter = float((cv2.bitwise_and(broad, hsv_skin) > 0).mean())
+    ab = lab[:, :, 1:].reshape(-1, 2).astype(np.float32)
+    med = np.median(ab, axis=0)
+    compact = float((np.linalg.norm(ab - med, axis=1) < 12.0).mean())
+    value = f"skin={classic:.2f}, compact={compact:.2f}"
+    if compact < CHROMA_COMPACT_FAIL or (classic < SKIN_RATIO_FAIL and inter < 0.05):
+        return Check("Skin content", FAIL, value,
+                     "Not a close-up skin lesion photo. Upload the skin area, not objects or scenery.",
+                     classic)
+    if classic < SKIN_RATIO_FAIL and inter < 0.20 and compact < 0.85:
+        return Check("Skin content", FAIL, value,
+                     "Not a close-up skin lesion photo. Upload the skin area, not objects or scenery.",
+                     classic)
+    if compact < CHROMA_COMPACT_WARN or (classic < SKIN_RATIO_WARN and inter < 0.30):
+        return Check("Skin content", WARN, value,
+                     "Little skin is visible. Move closer so the lesion fills the frame.", classic)
+    return Check("Skin content", PASS, value, score=classic)
+
+
+def _face_selfie(bgr: np.ndarray) -> Check:
+    ratio = _face_area_ratio(bgr)
+    value = f"{ratio:.0%} of frame"
+    if ratio >= FACE_AREA_FAIL:
+        return Check("Face / selfie", FAIL, value,
+                     "Looks like a face or selfie. Crop tightly around one lesion and retake.",
+                     ratio)
+    if ratio >= FACE_AREA_WARN:
+        return Check("Face / selfie", WARN, value,
+                     "A face is visible. Move closer so only the lesion fills the photo.", ratio)
+    return Check("Face / selfie", PASS, value, score=ratio)
+
+
+def _lesion_visible(bgr: np.ndarray) -> Check:
+    small = cv2.resize(bgr, (256, 256), interpolation=cv2.INTER_AREA)
+    gray = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY).astype(np.float32)
+    local = cv2.GaussianBlur(gray, (0, 0), 3)
+    smooth = cv2.GaussianBlur(gray, (0, 0), 25)
+    contrast = np.abs(local - smooth)
+    yy, xx = np.ogrid[:256, :256]
+    center = (xx - 128) ** 2 + (yy - 128) ** 2 <= 70 ** 2
+    peak = float(np.percentile(contrast[center], 95))
+    value = f"contrast={peak:.1f}"
+    if peak < LESION_PEAK_FAIL:
+        return Check("Lesion visible", FAIL, value,
+                     "No clear lesion/spot stands out from the surrounding skin. "
+                     "Photograph one spot up close, or see a doctor if worried.",
+                     peak)
+    if peak < LESION_PEAK_WARN:
+        return Check("Lesion visible", WARN, value,
+                     "Lesion contrast is weak. Center the spot and move closer.", peak)
+    return Check("Lesion visible", PASS, value, score=peak)
+
 def assess(original_bgr: np.ndarray) -> QualityReport:
     """Run every check on a BGR image and return the combined report.
 
@@ -140,4 +242,7 @@ def assess(original_bgr: np.ndarray) -> QualityReport:
         _sharpness(gray),
         _exposure(gray),
         _resolution(original_bgr),
+        _skin_content(original_bgr),
+        _face_selfie(original_bgr),
+        _lesion_visible(original_bgr),
     ])

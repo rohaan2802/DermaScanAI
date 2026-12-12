@@ -171,7 +171,7 @@ function toast(msg, kind) {
   n.classList.toggle('ok', kind === 'ok');
   n.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { n.hidden = true; }, 5000);
+  toastTimer = setTimeout(() => { n.hidden = true; }, 7000);
 }
 
 async function api(path, opts) {

@@ -64,10 +64,19 @@ class ScreeningService:
 
     @classmethod
     def load(cls, head_path=None) -> ScreeningService:
-        """Production wiring: committed head + its pretrained encoder (blocking)."""
+        """Production wiring: committed head + encoder (ONNX preferred for free hosts)."""
+        from dermascan import paths
         from dermascan.encoder import ImageEncoder
+
         head = HeadModel.load(head_path)
-        encoder = ImageEncoder(head.encoder_id).load() if head.uses_image else None
+        if not head.uses_image:
+            return cls(head, None)
+        onnx_path = paths.models_dir() / "encoder.onnx"
+        if onnx_path.is_file():
+            from dermascan.onnx_encoder import OnnxImageEncoder
+            encoder = OnnxImageEncoder(onnx_path).load()
+        else:
+            encoder = ImageEncoder(head.encoder_id).load()
         if encoder is not None and not encoder.ready:
             raise RuntimeError(f"Image encoder failed to load: {encoder.error}")
         return cls(head, encoder)
@@ -110,7 +119,8 @@ class ScreeningService:
             # Explain the class that drove the decision: SCC for an SCC alert,
             # otherwise the most likely class.
             heat_class = "SCC" if decision.rule == 1 else decision.top_class
-            heatmap = self.encoder.gradcam(rgb, self.head, meta_vec, heat_class)
+            if hasattr(self.encoder, "gradcam"):
+                heatmap = self.encoder.gradcam(rgb, self.head, meta_vec, heat_class)
 
         seconds = time.perf_counter() - start
         record = {

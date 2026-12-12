@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -264,7 +264,7 @@ function readFile(file) {
   fr.readAsDataURL(file);
 }
 
-function showError(id, text) { const el = $(id); el.textContent = text; el.classList.remove("hidden"); }
+const TOAST_MS = 7000; let _errTimer = null; function showError(id, text) { const el = $(id); el.textContent = text; el.classList.remove("hidden"); if (id === "photo-err") { clearTimeout(_errTimer); _errTimer = setTimeout(() => el.classList.add("hidden"), TOAST_MS); } }
 
 function form() {
   const ageTxt = $("age").value.trim();

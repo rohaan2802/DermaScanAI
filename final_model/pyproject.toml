@@ -24,6 +24,7 @@ dependencies = [
 [project.optional-dependencies]
 # Image encoder + Grad-CAM. Needed to run the app and to train, not for CI tests.
 ml = ["torch>=2.2", "transformers>=4.40", "huggingface_hub>=0.20"]
+onnx = ["onnxruntime>=1.17"]
 gui = ["customtkinter>=5.2,<6"]
 # Web interface (dermascan web). Tests use FastAPI's TestClient, which needs httpx.
 web = ["fastapi>=0.110", "uvicorn>=0.29"]

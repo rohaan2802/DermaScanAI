@@ -1,0 +1,7 @@
+models/encoder.onnx
+models/encoder.onnx.part
+models/*.onnx
+.export-venv/
+.demo-deps/
+model_cache/
+reports/
