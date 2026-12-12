@@ -1,4 +1,3 @@
-import os
 """The core module: one screening, end to end (FR-01 to FR-09).
 
     ScreeningService.screen(photo_bgr, form) -> ScreeningResult
@@ -24,6 +23,7 @@ how the whole pipeline is tested in CI without PyTorch.
 
 from __future__ import annotations
 
+import os
 import time
 from dataclasses import dataclass, field
 
