@@ -72,9 +72,9 @@ class ScreeningService:
         head = HeadModel.load(head_path)
         if not head.uses_image:
             return cls(head, None)
-        onnx_path = paths.models_dir() / "encoder.onnx"
+        from dermascan.onnx_encoder import OnnxImageEncoder, _pick_onnx
+        onnx_path = _pick_onnx(paths.models_dir())
         if onnx_path.is_file():
-            from dermascan.onnx_encoder import OnnxImageEncoder
             encoder = OnnxImageEncoder(onnx_path).load()
         elif os.environ.get("DERMASCAN_ONNX_ONLY", "").strip() in {"1", "true", "yes"}:
             raise RuntimeError(
