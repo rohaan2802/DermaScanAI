@@ -15,7 +15,8 @@
   --fig-bg:#1b3350;--shadow:0 8px 28px rgba(0,0,0,.45);
 }
 *{box-sizing:border-box}
-html{font-size:110%;scroll-behavior:smooth;scroll-padding-top:calc(var(--nav-h) + 14px)}
+html{font-size:110%;scroll-behavior:smooth;scroll-padding-top:calc(var(--nav-h) + 14px);overflow-x:hidden;max-width:100%}
+body{overflow-x:hidden;max-width:100%;width:100%}
 body{margin:0;background:var(--bg);color:var(--text);font:1rem/1.68 Manrope,system-ui,sans-serif;-webkit-text-size-adjust:100%}
 h1,h2,h3,.brand,.eyebrow,.stats dt{font-family:Fraunces,Georgia,serif}
 a{color:var(--primary);text-underline-offset:3px}
@@ -28,11 +29,12 @@ img{max-width:100%;height:auto}
 
 /* navbar: dark bar in both themes, brand left, sections and buttons right */
 .nav{position:sticky;top:0;z-index:50;background:var(--nav-bg);border-bottom:3px solid var(--nav-active);box-shadow:0 4px 18px rgba(0,0,0,.25)}
-.nav-in{max-width:1560px;margin:0 auto;height:var(--nav-h);display:flex;align-items:center;gap:10px;padding:0 22px}
-.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff;font-weight:800;font-size:1.22rem;margin-right:auto;white-space:nowrap}
+.nav-in{max-width:1560px;margin:0 auto;height:var(--nav-h);display:flex;align-items:center;gap:8px;padding:0 16px 0 18px}
+.brand{display:flex;align-items:center;gap:8px;text-decoration:none;color:#fff;font-weight:800;font-size:.95rem;margin-right:14px;flex:0 0 auto;white-space:nowrap;letter-spacing:-.01em}
 .brand b{color:var(--nav-active)}
 .brand img{background:#fff;border-radius:9px;padding:2px}
-.links{list-style:none;display:flex;gap:2px;margin:0;padding:0;justify-content:flex-end;flex-wrap:nowrap}
+.links{list-style:none;display:flex;gap:2px;margin:0;padding:0;justify-content:flex-start;flex-wrap:nowrap;flex:1 1 auto;min-width:0;overflow:hidden}
+.nav-actions{display:flex;align-items:center;gap:8px;margin-left:8px;margin-right:10px;flex:0 0 auto}
 .links a{display:block;padding:9px 10px;border-radius:9px;color:var(--nav-text);text-decoration:none;font-weight:700;font-size:1.02rem;letter-spacing:0;white-space:nowrap;border:1px solid transparent}
 .links a:hover{background:var(--nav-hover);border-color:rgba(255,255,255,.18);color:#fff}
 .links a.active{color:var(--nav-active-ink);background:var(--nav-active)}
@@ -55,7 +57,7 @@ img{max-width:100%;height:auto}
   .links a{padding:12px 16px;font-size:1.05rem;flex:none}
 }
 @media (max-width:1360px) and (max-height:760px){.links a{padding:9px 16px}}
-@media (max-width:420px){.brand span{font-size:1.05rem}.menu-label{display:none}}
+@media (max-width:420px){.brand span{font-size:.88rem}.menu-label{display:none}}
 
 /* layout */
 main{max-width:1680px;margin:0 auto;padding:0 22px 66px}
@@ -247,4 +249,10 @@ pre code{background:none;border:0;padding:0;white-space:pre;overflow-wrap:normal
 p a,li a{overflow-wrap:anywhere}
 
 /* gallery uses the full width of its section so three cards per row are as large as possible */
-#gallery{margin-left:calc(-1 * clamp(18px,3vw,44px) + 10px);margin-right:calc(-1 * clamp(18px,3vw,44px) + 10px)}
+#gallery{margin-left:0;margin-right:0;max-width:100%}
+
+
+/* no page-level horizontal scrollbar */
+img,svg,video,canvas{max-width:100%}
+.hero-in,.maturity,.depth-grid,.badges,.pill-row,.cta{max-width:100%}
+.badges{overflow:hidden}

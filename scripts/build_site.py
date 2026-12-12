@@ -136,6 +136,7 @@ TEMPLATE = """<!doctype html>
  <div class="nav-in">
   <a class="brand" href="#top"><img src="favicon.svg" alt="" width="34" height="34"><span>DermaScan<b>AI</b></span></a>
   <nav aria-label="Sections"><ul id="nav-links" class="links">{nav}</ul></nav>
+  <div class="nav-actions">
   <button id="theme-toggle" class="icon-btn" type="button" aria-label="Switch to dark theme">
    <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><title>Light theme</title><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg>
    <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
@@ -144,6 +145,7 @@ TEMPLATE = """<!doctype html>
    <svg class="open-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg><span class="menu-label">Menu</span>
    <svg class="close-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
   </button>
+  </div>
  </div>
 </header>
 <main id="main">
