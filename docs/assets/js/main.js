@@ -38,6 +38,9 @@
   var navLinks = $$("a", links);
   var targets = navLinks.map(function (a) { return document.getElementById(a.getAttribute("href").slice(1)); });
   var toTop = $("#to-top");
+  var bttProg = toTop ? toTop.querySelector(".btt-prog") : null;
+  var BTT_CIRC = 2 * Math.PI * 18; /* r=18 in SVG */
+  if (bttProg) bttProg.style.strokeDasharray = String(BTT_CIRC);
   function onScroll() {
     var y = window.scrollY + 90, idx = -1;
     targets.forEach(function (t, i) { if (t && t.getBoundingClientRect().top + window.scrollY <= y) idx = i; });
@@ -46,12 +49,21 @@
       a.classList.toggle("active", i === idx);
       if (i === idx) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
     });
-    toTop.classList.toggle("show", window.scrollY > 700);
+    var scrolled = window.scrollY || doc.scrollTop;
+    toTop.classList.toggle("show", scrolled > 480);
+    if (bttProg) {
+      var max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      var p = Math.min(1, Math.max(0, scrolled / max));
+      bttProg.style.strokeDashoffset = String(BTT_CIRC * (1 - p));
+    }
   }
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("resize", onScroll);
   onScroll();
-  toTop.addEventListener("click", function () { window.scrollTo({ top: 0, behavior: "smooth" }); });
+  toTop.addEventListener("click", function () {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    toTop.blur();
+  });
 
   /* reveal on scroll */
   if ("IntersectionObserver" in window) {

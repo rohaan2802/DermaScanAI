@@ -1,1 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0f6b63"/><circle cx="32" cy="32" r="17" fill="none" stroke="#fff" stroke-width="5"/><path d="M25 30c2-5 9-7 13-3s3 10-2 12-11 0-11-4z" fill="#ff9a6b"/><path d="M44 44l9 9" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg>
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="DermaScanAI">
+  <defs>
+    <linearGradient id="g" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0a5f8a"/>
+      <stop offset="1" stop-color="#0d8a7c"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#g)"/>
+  <circle cx="28" cy="28" r="16" fill="none" stroke="#fff" stroke-width="4.5"/>
+  <circle cx="28" cy="28" r="10" fill="none" stroke="#ffffff55" stroke-width="2"/>
+  <path d="M22 27c1.8-4.5 8.2-6.2 11.5-2.6 2.8 3 1.6 8.2-2.6 9.6-4.2 1.4-9.2-1.2-8.9-7z" fill="#ff9a6b"/>
+  <path d="M39.5 39.5 52 52" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/>
+  <circle cx="50" cy="14" r="3.2" fill="#2ec4b6"/>
+</svg>

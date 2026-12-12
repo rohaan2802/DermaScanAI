@@ -32,6 +32,10 @@
 | PAD-UFES-20 dataset (Mendeley Data) | [https://doi.org/10.17632/zr7vgbcyr2.1](https://doi.org/10.17632/zr7vgbcyr2.1) |
 | Live Final weights (Release models-v1: encoder.onnx + scc_head) | [https://github.com/rohaan2802/DermaScanAI/releases/tag/models-v1](https://github.com/rohaan2802/DermaScanAI/releases/tag/models-v1) |
 
+## Why this looks like a full FYP
+
+DermaScanAI is the product of **6+ months** of FYP-1 work: proposal and defense prototype, Mid ConvNeXt web pilot, Final ViT-B/16 + ONNX Render deploy, 24 evidence figures, and **434** automated tests. Mid stays in `web_app/` for record; the live demo is Final. **Three further iterations** (literature, features, polish) are planned after this pilot step.
+
 ## Contents
 
 1. [Overview](#1-overview)

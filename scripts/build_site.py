@@ -118,7 +118,15 @@ TEMPLATE = """<!doctype html>
 <title>DermaScanAI – SCC-focused skin lesion screening (FYP F26-056)</title>
 <meta name="description" content="{tagline}">
 <meta name="theme-color" content="#0b2545">
+<meta property="og:title" content="DermaScanAI — FYP F26-056">
+<meta property="og:description" content="{tagline}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rohaan2802.github.io/DermaScanAI/">
+<meta property="og:image" content="https://rohaan2802.github.io/DermaScanAI/favicon.svg">
+<meta name="twitter:card" content="summary">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="favicon.svg">
+<link rel="manifest" href="site.webmanifest">
 <link rel="stylesheet" href="assets/css/style.css">
 <script>try{{var t=localStorage.getItem('dsa-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t)}}catch(e){{}}</script>
 </head>
@@ -157,14 +165,41 @@ TEMPLATE = """<!doctype html>
    <div><dt>0.718</dt><dd>balanced accuracy of v0.3.0 on 460 held-out photos</dd></div>
    <div><dt>434</dt><dd>automated tests passing (82 web app + 352 final model)</dd></div>
   </dl>
+  <div class="maturity" aria-label="FYP engineering depth">
+   <article><h3>6+ months of FYP work</h3><p>Proposal → defense prototype → Mid ConvNeXt pilot → Final ViT+ONNX on Render, with reports, posters and a full evidence gallery.</p></article>
+   <article><h3>Two working systems</h3><p>Mid PWA kept for record; Final live path uses ONNX Runtime (no torch), patient details, TTA and content quality gates.</p></article>
+   <article><h3>Evidence-first</h3><p>24 verified figures, 434 automated tests, patient-grouped splits, SCC-first referral rules and a public model release.</p></article>
+   <article><h3>Roadmap (3 more iterations)</h3><p>FYP-2 still plans literature depth, stronger features and product polish — this site documents the launch-ready pilot step.</p></article>
+  </div>
+  <p class="pill-row"><span class="pill"><strong>Live</strong> Final ONNX</span><span class="pill"><strong>Gates</strong> skin · face · lesion</span><span class="pill"><strong>Host</strong> Render free</span><span class="pill"><strong>Release</strong> models-v1</span></p>
  </div>
 </section>
 <section id="live" class="reveal"><h2>Live Links</h2>{live}</section>
+<section id="maturity" class="reveal"><h2>Why this looks like a full FYP</h2>
+<div class="depth-grid">
+ <div>
+  <p>DermaScanAI is not a single notebook demo. Across FYP-1 the team shipped a screened web path, a second stronger Final model, deployment packaging, quality gates that reject junk photos, and documentation that matches the code. The live demo is the Final ONNX stack; the Mid ConvNeXt app remains in <code>web_app/</code> as the mid evaluation artefact.</p>
+  <ul class="depth-list">
+   <li>Clinical framing around SCC alert / referral, not raw top-1 accuracy alone</li>
+   <li>Photo QA before inference (sharpness, exposure, resolution, skin, face/selfie, lesion)</li>
+   <li>Reproducible training notes, Colab and local packages, Docker on Render free</li>
+   <li>Public Pages site + README kept in sync so examiners see one story</li>
+  </ul>
+ </div>
+ <div>
+  <blockquote><p>Next three iterations (planned): deeper literature review, richer product features, and further model/UX hardening for a more professional pilot — without rewriting the FYP-1 evidence trail.</p></blockquote>
+  <p class="muted">Supervisor: Dr. Labiba Fahad · Team F26-056 · FAST-NUCES Islamabad</p>
+ </div>
+</div>
+</section>
 <section id="contents" class="reveal"><h2>Contents</h2><ol class="toc">{toc}</ol></section>
 {content}
 </main>
 <footer class="foot"><p>DermaScanAI · FYP F26-056 · FAST School of Computing, NUCES Islamabad. Screening support only, not a diagnosis.</p></footer>
-<button id="to-top" type="button" aria-label="Back to top" title="Back to top"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4 44 25H32v19H16V25H4z"/></svg></button>
+<button id="to-top" type="button" aria-label="Back to top" title="Back to top">
+ <svg class="btt-ring" viewBox="0 0 44 44" aria-hidden="true"><circle class="btt-track" cx="22" cy="22" r="18"/><circle class="btt-prog" cx="22" cy="22" r="18"/></svg>
+ <span class="btt-core"><svg class="btt-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></span>
+</button>
 <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lb-title" hidden>
  <div class="lb-bar">
   <p id="lb-count" class="lb-count"></p>

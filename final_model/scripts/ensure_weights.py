@@ -10,6 +10,7 @@ import sys
 import urllib.request
 
 DEFAULT_URL = "https://github.com/rohaan2802/DermaScanAI/releases/download/models-v1"
+FALLBACK_URL = "https://github.com/rohaan2802/DermaScanAI/releases/download/models-v1"
 FILES = {
     "encoder.onnx": 200_000_000,  # ViT-B/16 ~300 MB
     "encoder_meta.json": 50,      # tiny
@@ -32,9 +33,19 @@ def needed(models_dir: str) -> list[str]:
     return missing
 
 
+def _bases(base_url: str) -> list[str]:
+    primary = (base_url or DEFAULT_URL).rstrip("/")
+    bases = [primary]
+    # Common misconfig: Render env still points at a non-existent final-onnx-v1 tag.
+    for alt in (DEFAULT_URL, FALLBACK_URL):
+        alt = alt.rstrip("/")
+        if alt not in bases:
+            bases.append(alt)
+    return bases
+
+
 def download(models_dir: str, base_url: str) -> None:
     os.makedirs(models_dir, exist_ok=True)
-    base = (base_url or DEFAULT_URL).rstrip("/")
     opener = urllib.request.build_opener()
     opener.addheaders = [("User-Agent", "DermaScanAI-final-ensure-weights/1.0")]
     urllib.request.install_opener(opener)
@@ -44,25 +55,30 @@ def download(models_dir: str, base_url: str) -> None:
             print(f"{name}: ok ({os.path.getsize(dst):,} bytes)", flush=True)
             continue
         tmp = dst + ".part"
-        url = f"{base}/{name}"
-        print(f"{name}: downloading {url} ...", flush=True)
         last_err = None
-        for attempt in range(1, 4):
-            try:
-                urllib.request.urlretrieve(url, tmp)
-                size = os.path.getsize(tmp)
-                if size < min_size:
-                    raise OSError(f"{name} too small ({size} bytes) — got an error page?")
-                os.replace(tmp, dst)
-                print(f"{name}: saved ({size:,} bytes)", flush=True)
-                last_err = None
+        done = False
+        for base in _bases(base_url):
+            url = f"{base}/{name}"
+            print(f"{name}: downloading {url} ...", flush=True)
+            for attempt in range(1, 4):
+                try:
+                    urllib.request.urlretrieve(url, tmp)
+                    size = os.path.getsize(tmp)
+                    if size < min_size:
+                        raise OSError(f"{name} too small ({size} bytes) — got an error page?")
+                    os.replace(tmp, dst)
+                    print(f"{name}: saved ({size:,} bytes)", flush=True)
+                    last_err = None
+                    done = True
+                    break
+                except Exception as e:
+                    last_err = e
+                    print(f"{name}: attempt {attempt}/3 failed: {e}", flush=True)
+                    if os.path.exists(tmp):
+                        os.remove(tmp)
+            if done:
                 break
-            except Exception as e:
-                last_err = e
-                print(f"{name}: attempt {attempt}/3 failed: {e}", flush=True)
-                if os.path.exists(tmp):
-                    os.remove(tmp)
-        if last_err is not None:
+        if not done:
             raise SystemExit(f"failed to fetch {name}: {last_err}")
 
 
