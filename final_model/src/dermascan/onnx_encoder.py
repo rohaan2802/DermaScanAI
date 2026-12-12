@@ -24,7 +24,7 @@ class OnnxImageEncoder:
         self.size, self.mean, self.std = 224, (0.5, 0.5, 0.5), (0.5, 0.5, 0.5)
         self._sess = None
 
-    def load(self) -> "OnnxImageEncoder":
+    def load(self) -> OnnxImageEncoder:
         try:
             import onnxruntime as ort
 

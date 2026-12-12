@@ -26,6 +26,7 @@ def main(argv=None) -> int:
 
     import numpy as np
     import torch
+
     from dermascan.encoder import ENCODER_ID, ImageEncoder
 
     enc = ImageEncoder(ENCODER_ID).load()

@@ -59,7 +59,7 @@ extend-exclude = ["build", "dist", "data", "model_cache"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP"]
-ignore = ["E501", "UP038"]  # UP038 is deprecated in newer ruff (isinstance tuples are fine)
+ignore = ["E501"] 
 
 [tool.coverage.run]
 source = ["dermascan"]
