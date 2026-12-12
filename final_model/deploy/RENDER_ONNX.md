@@ -18,14 +18,14 @@ Produces:
 - `models/encoder.onnx` (~300 MB)
 - `models/encoder_meta.json`
 
-Upload both to a GitHub Release tag, e.g. `final-onnx-v1`, same repo as Mid weights.
+Upload both to a GitHub Release tag, e.g. `models-v1`, same repo as Mid weights.
 (`scc_head.json` stays in the image / git.)
 
 ## Render
 
 1. New Web Service → Docker
 2. Root directory: `final_model` (or point Dockerfile path there)
-3. Env (optional): `MODEL_URL=https://github.com/<you>/DermaScanAI/releases/download/final-onnx-v1`
+3. Env (optional): `MODEL_URL=https://github.com/<you>/DermaScanAI/releases/download/models-v1`
 4. Instance: Free (512 MB). Expect cold starts; keep `--workers 1`.
 
 App entry: `dermascan web` / FastAPI `create_app` with quality gates (skin / face / lesion).

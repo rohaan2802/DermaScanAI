@@ -9,7 +9,7 @@ import os
 import sys
 import urllib.request
 
-DEFAULT_URL = "https://github.com/rohaan2802/DermaScanAI/releases/download/final-onnx-v1"
+DEFAULT_URL = "https://github.com/rohaan2802/DermaScanAI/releases/download/models-v1"
 FILES = {
     "encoder.onnx": 200_000_000,  # ViT-B/16 ~300 MB
     "encoder_meta.json": 50,      # tiny

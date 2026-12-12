@@ -18,7 +18,7 @@ RUN pip install --no-cache-dir \
       "uvicorn>=0.29" \
       "onnxruntime==1.*"
 
-ARG MODEL_URL=https://github.com/rohaan2802/DermaScanAI/releases/download/final-onnx-v1
+ARG MODEL_URL=https://github.com/rohaan2802/DermaScanAI/releases/download/models-v1
 ENV MODEL_URL=${MODEL_URL}
 ENV DERMASCAN_HOME=/srv
 ENV DERMASCAN_MODELS_DIR=/srv/models
