@@ -498,7 +498,7 @@ Supervisor: Dr. Labiba Fahad. FAST School of Computing, NUCES Islamabad, session
 
 - Not a diagnostic device. It has not been validated clinically, and it is trained on one Brazilian dataset with mostly Fitzpatrick II–III skin. The v0.3.0 subgroup table shows that SCC recall differs a lot between subgroups, and some groups have only one or two SCC photos.
 - SCC is often predicted as BCC or ACK (SCC recall 0.349 as the top class). The referral rule covers this by referring all three, which also means many benign lesions are referred.
-- There is no skin detector, so a non-skin photo that passes the quality gate (the coffee cup, demo photo 21) still gets a result. It is UNCERTAIN, but it should be refused.
+- Content gates use classical colour + Haar heuristics (not a trained lesion localizer), so unusual lighting, heavy phone filters, or partial occlusion can still cause false retakes or rare false passes.
 - The live web app uses the photo only. Patient-detail fusion is used in v0.3.0 and was tested offline for ConvNeXt.
 - On Render, saved reports live in the container's temporary storage and are lost when the service restarts.
 - The two FYP-1 models are separate code bases; FYP-2 is planned to merge them.

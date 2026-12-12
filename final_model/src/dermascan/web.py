@@ -14,6 +14,7 @@ Endpoints (JSON unless stated)
     POST /api/quality              {"image"} -> quality checks + enhanced preview
     POST /api/screen               {"image", "form"} -> result with heatmap
     GET  /api/reports              saved screenings, newest first (summary only)
+    DELETE /api/reports            clear all local report files
     GET  /api/reports/{id}         one saved report
     GET  /api/reports/{id}/thumbnail   its thumbnail (JPEG)
 
@@ -140,6 +141,7 @@ def create_app(service_factory=None, *, load_in_background: bool = True, reports
     """Build the FastAPI app. Tests pass a factory that returns a service with a fake encoder."""
     from fastapi import FastAPI, HTTPException
     from fastapi.responses import FileResponse, HTMLResponse
+    from fastapi.staticfiles import StaticFiles
     from pydantic import BaseModel, Field
 
     if service_factory is None:
@@ -174,6 +176,12 @@ def create_app(service_factory=None, *, load_in_background: bool = True, reports
             return decode_image(data)
         except BadImage as exc:
             raise HTTPException(400, str(exc)) from exc
+
+    app.mount("/static", StaticFiles(directory=str(STATIC)), name="static")
+
+    @app.get("/favicon.svg")
+    def favicon():
+        return FileResponse(STATIC / "favicon.svg", media_type="image/svg+xml")
 
     @app.get("/", response_class=HTMLResponse)
     def index():
@@ -230,6 +238,11 @@ def create_app(service_factory=None, *, load_in_background: bool = True, reports
     def list_saved():
         keep = ("id", "created", "level", "headline", "details_summary", "model_version")
         return [{k: r.get(k) for k in keep} for r in reports.list_reports(reports_folder)]
+
+    @app.delete("/api/reports")
+    def clear_saved():
+        n = reports.clear_reports(reports_folder)
+        return {"cleared": n}
 
     def report_id_or_404(report_id: str) -> str:
         if not _REPORT_ID.match(report_id):

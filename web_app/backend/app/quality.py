@@ -18,14 +18,13 @@ THRESH = {
     "brightness_low": {"fail": 40, "warn": 80},
     "brightness_high": {"fail": 235, "warn": 210},
     "min_side": {"fail": 224, "warn": 300},
-    # classic YCrCb skin fraction (center crop)
-    "skin_ratio": {"fail": 0.05, "warn": 0.15},
-    # fraction of pixels near median Lab a/b — objects are chromatically scattered
-    "chroma_compact": {"fail": 0.35, "warn": 0.55},
-    # largest detected face as fraction of the frame (selfies are not lesion close-ups)
-    "face_area": {"fail": 0.10, "warn": 0.05},
-    # center lesion salience vs smooth surrounding skin (Lab residual peak)
-    "lesion_peak": {"fail": 8.0, "warn": 12.0},
+    # multi-signal skin detector (center crop) — aligned with final_model gates
+    "skin_ratio": {"fail": 0.12, "warn": 0.22},
+    "chroma_compact": {"fail": 0.42, "warn": 0.62},
+    # selfie / full-face block (stricter than FYP-1 demo defaults)
+    "face_area": {"fail": 0.035, "warn": 0.022},
+    "lesion_peak": {"fail": 12.0, "warn": 16.0},
+    "lesion_focal": {"fail": 0.98, "warn": 1.15},
 }
 
 _face_cascade = None
@@ -56,7 +55,7 @@ def _face_area_ratio(bgr: np.ndarray) -> float:
     gray = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
     gray = cv2.equalizeHist(gray)
     # Strict settings: avoid flagging lesion texture as a face (PAD-UFES demos).
-    faces = cascade.detectMultiScale(gray, scaleFactor=1.2, minNeighbors=7, minSize=(80, 80))
+    faces = cascade.detectMultiScale(gray, scaleFactor=1.08, minNeighbors=4, minSize=(36, 36))
     if len(faces) == 0:
         return 0.0
     areas = [float(fw * fh) / float(small.shape[0] * small.shape[1]) for (_, _, fw, fh) in faces]
@@ -82,35 +81,42 @@ def _lesion_salience(bgr: np.ndarray) -> dict:
 
     yy, xx = np.ogrid[:256, :256]
     center = (xx - 128) ** 2 + (yy - 128) ** 2 <= 70 ** 2
+    ring = ((xx - 128) ** 2 + (yy - 128) ** 2 <= 120 ** 2) & (~center)
     peak = float(np.percentile(contrast[center], 95))
+    ring_peak = float(np.percentile(contrast[ring], 95)) if np.any(ring) else peak
+    focal = peak / max(ring_peak, 1e-3)
     c90 = float(np.percentile(residual[center], 90))
-    return {"peak": peak, "c90": c90}
+    return {"peak": peak, "c90": c90, "focal": focal}
 
 
 def _skin_metrics(bgr: np.ndarray) -> dict:
-    """Skin-likeness metrics for an out-of-domain gate (not a medical skin detector)."""
+    """Multi-signal skin detector metrics (colourspace ∩ lighting gate)."""
     small = cv2.resize(bgr, (256, 256), interpolation=cv2.INTER_AREA)
     crop = small[32:224, 32:224]
 
     ycrcb = cv2.cvtColor(crop, cv2.COLOR_BGR2YCrCb)
     hsv = cv2.cvtColor(crop, cv2.COLOR_BGR2HSV)
     lab = cv2.cvtColor(crop, cv2.COLOR_BGR2LAB)
-
-    classic = cv2.inRange(ycrcb, (0, 133, 77), (255, 173, 127))
-    broad = cv2.inRange(ycrcb, (0, 120, 70), (255, 185, 140))
-    hsv_skin = cv2.bitwise_or(
-        cv2.inRange(hsv, (0, 15, 30), (35, 200, 255)),
-        cv2.inRange(hsv, (150, 15, 30), (180, 200, 255)),
+    y, cr, cb = cv2.split(ycrcb)
+    cr_f = cr.astype(np.float32) - 150.0
+    cb_f = cb.astype(np.float32) - 100.0
+    elliptical = ((cr_f / 38.0) ** 2 + (cb_f / 28.0) ** 2) <= 1.0
+    classic = cv2.inRange(ycrcb, (0, 133, 77), (255, 173, 127)) > 0
+    broad = cv2.inRange(ycrcb, (0, 120, 70), (255, 185, 140)) > 0
+    hsv_skin = (
+        (cv2.inRange(hsv, (0, 18, 40), (28, 180, 245)) > 0)
+        | (cv2.inRange(hsv, (155, 18, 40), (180, 180, 245)) > 0)
     )
-    inter = cv2.bitwise_and(broad, hsv_skin)
+    lit = (y > 58) & (y < 235)
+    skin = (elliptical & broad & hsv_skin & lit) | (classic & hsv_skin & lit)
 
     ab = lab[:, :, 1:].reshape(-1, 2).astype(np.float32)
     med = np.median(ab, axis=0)
     compact = float((np.linalg.norm(ab - med, axis=1) < 12.0).mean())
 
     return {
-        "classic": float((classic > 0).mean()),
-        "inter": float((inter > 0).mean()),
+        "classic": float(classic.mean()),
+        "inter": float(skin.mean()),
         "compact": compact,
     }
 
@@ -150,11 +156,25 @@ def check(img) -> dict:
     )
     sal = _lesion_salience(img)
     lesion_status = _tier(sal["peak"], **THRESH["lesion_peak"])
+    if sal["focal"] < THRESH["lesion_focal"]["fail"]:
+        lesion_status = "FAIL"
+    elif sal["focal"] < THRESH["lesion_focal"]["warn"] and lesion_status == "PASS":
+        lesion_status = "WARN"
+    # Strict selfie policy: WARN face also blocks screening
+    if face_status == "WARN":
+        face_status = "FAIL"
     checks = {
         "sharpness": {"value": round(sharp, 2), "status": _tier(sharp, **THRESH["sharpness"])},
         "resolution": {"value": min(h, w), "status": _tier(min(h, w), **THRESH["min_side"])},
+        "skin_detector": {
+            "value": round(skin["inter"], 3),
+            "classic": round(skin["classic"], 3),
+            "compactness": round(skin["compact"], 3),
+            "status": skin_status,
+        },
+        # keep legacy key for older UI/tests
         "skin_content": {
-            "value": round(skin["classic"], 3),
+            "value": round(skin["inter"], 3),
             "compactness": round(skin["compact"], 3),
             "status": skin_status,
         },
@@ -164,6 +184,7 @@ def check(img) -> dict:
         },
         "lesion_visible": {
             "value": round(sal["peak"], 2),
+            "focal": round(sal["focal"], 2),
             "status": lesion_status,
         },
     }
@@ -199,10 +220,10 @@ def check(img) -> dict:
         advice.append(
             "The lesion contrast is weak. Move closer and center the spot so it fills more of the frame."
         )
-    if checks["skin_content"]["status"] == "FAIL":
+    if checks["skin_detector"]["status"] == "FAIL":
         advice.append(
-            "This does not look like a close-up skin lesion photo. "
-            "Upload a clear photo of the skin area (not objects, food, screens or scenery)."
+            "Skin detector rejected this photo. Upload a clear close-up of the skin lesion "
+            "(not objects, food, screens, clothes or scenery)."
         )
     elif checks["skin_content"]["status"] == "WARN":
         advice.append(

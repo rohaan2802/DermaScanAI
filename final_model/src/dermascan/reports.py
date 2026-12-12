@@ -93,6 +93,27 @@ def list_reports(folder: Path | None = None) -> list:
     return sorted(out, key=lambda r: (r.get("created", ""), r.get("id", "")), reverse=True)
 
 
+def clear_reports(folder: Path | None = None) -> int:
+    """Delete every local DSA-*.json report and matching .jpg thumbnail. Returns count removed."""
+    folder = Path(folder) if folder else paths.reports_dir()
+    if not folder.is_dir():
+        return 0
+    removed = 0
+    for path in list(folder.glob("DSA-*.json")):
+        stem = path.stem
+        try:
+            path.unlink(missing_ok=True)
+            removed += 1
+        except OSError:
+            continue
+        thumb = folder / f"{stem}.jpg"
+        try:
+            thumb.unlink(missing_ok=True)
+        except OSError:
+            pass
+    return removed
+
+
 def thumbnail_path(report_id: str, folder: Path | None = None) -> Path:
     folder = Path(folder) if folder else paths.reports_dir()
     return folder / f"{report_id}.jpg"

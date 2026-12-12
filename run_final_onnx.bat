@@ -1,5 +1,5 @@
 @echo off
-rem FINAL web ? waits until model is ready, then opens browser (no manual reload).
+rem DermaScanAI FINAL - ONNX Runtime (Render path). Port 8010. Also: run_final_pytorch.bat
 rem Mid PWA: web_app\run_app.bat
 setlocal EnableDelayedExpansion
 cd /d "%~dp0final_model" || exit /b 1
@@ -31,6 +31,7 @@ echo Ensuring deps...
 
 set "DERMASCAN_HOME=%CD%"
 set "DERMASCAN_ONNX_ONLY=1"
+set "DERMASCAN_ENCODER=onnx"
 set "DERMASCAN_LOW_MEM=1"
 set "PYTHONPATH=%CD%\src"
 
@@ -41,11 +42,11 @@ for /f "tokens=5" %%p in ('netstat -ano ^| findstr ":!PORT! .*LISTENING"') do (
 )
 
 echo.
-echo Starting FINAL server on !URL!
+echo Starting FINAL ONNX server on !URL!
 echo Waiting until model is ready before opening the browser...
 echo.
 
-start "DermaScanAI-FINAL" /MIN "%PY%" -m dermascan.cli web --host 127.0.0.1 --port !PORT!
+start "DermaScanAI-FINAL-ONNX" /MIN "%PY%" -m dermascan.cli web --host 127.0.0.1 --port !PORT!
 
 set /a n=0
 :wait
@@ -69,7 +70,7 @@ goto wait
 echo Ready. Opening !URL!
 start "" "!URL!"
 echo.
-echo Keep this window open. Close the minimized DermaScanAI-FINAL window to stop.
+echo Keep this window open. Close minimized DermaScanAI-FINAL-ONNX to stop.
 :hold
 pause
 exit /b 0

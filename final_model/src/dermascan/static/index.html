@@ -1,120 +1,894 @@
-﻿<!doctype html>
-<html lang="en">
+<!doctype html>
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DermaScanAI</title>
+<title>DermaScanAI — SCC screening pilot (FYP F26-056)</title>
+<meta name="description" content="Phone-photo SCC-focused skin lesion screening support. Final Year Project F26-056, FAST-NUCES Islamabad. Quality gates, ONNX ViT encoder, referral rules, Grad-CAM.">
+<meta name="theme-color" content="#0D243A">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #F4F7F8; --surface: #FFFFFF; --band: #EEF6F8; --navy: #0D243A;
-    --teal: #2297A9; --teal-dark: #1B7A89; --ink: #121820; --grey: #4C5763;
-    --muted: #7A8692; --rule: #D2DEE4; --img: #E7EEF1;
-    --low: #1D7F6B; --low-bg: #DDF1EC; --rev: #8A5A0E; --rev-bg: #FDF3E1;
-    --high: #B23A2E; --high-bg: #F8E1DE;
+    --bg: #F2F6F8; --surface: #FFFFFF; --band: #E8F3F5; --navy: #0D243A;
+    --teal: #1F8FA3; --teal-dark: #177A8A; --teal-soft: #D7EFF3;
+    --ink: #101820; --grey: #445160; --muted: #6E7C8A; --rule: #C9D8DF; --img: #E4EDF1;
+    --low: #1A7462; --low-bg: #D9F0EA; --rev: #8A5A0E; --rev-bg: #FBF0DC;
+    --high: #B23A2E; --high-bg: #F7E0DD;
+    --accent: #E8A05A; --ok: #2F9E6E; --warn: #C9891A; --bad: #C24A3E;
+    --shadow: 0 12px 32px rgba(13,36,58,.09); --shadow-sm: 0 4px 14px rgba(13,36,58,.06);
+    --nav-h: 76px; --gap: 30px; --radius: 14px; --gap-sm: 16px;
+    --focus: 0 0 0 3px rgba(31,143,163,.35);
+    --header-ink: #E8F1F7; --header-muted: #B7CBD8;
+  }
+  [data-theme="dark"] {
+    --bg: #060e18; --surface: #0c1929; --band: #12263c; --navy: #041018;
+    --teal: #2ec9b5; --teal-dark: #1fb9a4; --teal-soft: #12353a;
+    --ink: #e6eef8; --grey: #a9bcd0; --muted: #859bb2; --rule: #243f5c; --img: #18324c;
+    --low: #34d399; --low-bg: #0a3d30; --rev: #fbbf24; --rev-bg: #3d2a08;
+    --high: #fb7185; --high-bg: #4a0b1c;
+    --accent: #f0b27a; --ok: #34d399; --warn: #fbbf24; --bad: #fb7185;
+    --shadow: 0 14px 36px rgba(0,0,0,.45); --shadow-sm: 0 4px 16px rgba(0,0,0,.35);
+    --focus: 0 0 0 3px rgba(46,201,181,.4);
+    --header-ink: #e8f1f7; --header-muted: #9eb6c9;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink);
-         font: 15px/1.5 "Segoe UI", system-ui, -apple-system, Arial, sans-serif; }
-  header { background: var(--navy); color: #fff; padding: 14px 20px;
-           display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
-  header h1 { font-size: 19px; margin: 0; letter-spacing: .2px; }
-  header .sub { color: #C9DAE6; font-size: 13px; }
-  header nav { margin-left: auto; display: flex; gap: 6px; }
-  header nav button { background: transparent; color: #C9DAE6; border: 1px solid #2c4560;
-                      border-radius: 6px; padding: 6px 12px; cursor: pointer; font: inherit; }
-  header nav button.on { background: var(--teal); border-color: var(--teal); color: #fff; }
-  .status { font-size: 13px; color: #C9DAE6; display: flex; align-items: center; gap: 6px; }
-  .dot { width: 9px; height: 9px; border-radius: 50%; background: #F5B549; }
-  .dot.ok { background: #5FD3A0; } .dot.bad { background: #F08A80; }
-  main { max-width: 1040px; margin: 0 auto; padding: 18px; }
-  .card { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px;
-          padding: 18px; margin-bottom: 16px; }
-  .card h2 { font-size: 16px; margin: 0 0 10px; color: var(--navy); }
-  .step { display: inline-block; width: 22px; height: 22px; border-radius: 50%;
-          background: var(--teal); color: #fff; text-align: center; font-size: 13px;
-          line-height: 22px; margin-right: 8px; }
-  .muted { color: var(--muted); font-size: 13px; }
-  .row { display: flex; gap: 16px; flex-wrap: wrap; }
+  html { scroll-behavior: smooth; overflow-x: clip; max-width: 100%; }
+  body { overflow-x: clip; max-width: 100%; }
+  body {
+    margin: 0; background:
+      radial-gradient(1200px 500px at 10% -10%, color-mix(in srgb, var(--teal) 16%, transparent), transparent 60%),
+      radial-gradient(900px 420px at 100% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 55%),
+      var(--bg);
+    color: var(--ink); font: 20px/1.75 Manrope, system-ui, sans-serif; padding-top: calc(var(--nav-h) + 10px);
+  }
+  h1,h2,h3,.brand-title { font-family: Fraunces, Georgia, serif; letter-spacing: .01em; }
+  a { color: var(--teal-dark); }
+  :focus-visible { outline: none; box-shadow: var(--focus); }
+
+  header {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 40; background: color-mix(in srgb, var(--navy) 94%, #000);
+    color: #fff; padding: 12px clamp(14px, 3vw, 22px); display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    box-shadow: 0 6px 22px rgba(0,0,0,.28); border-bottom: 3px solid var(--teal); backdrop-filter: blur(8px);
+  }
+  .brand-wrap { display: flex; align-items: center; gap: 14px; flex: 0 1 auto; min-width: 0; }
+  .brand-wrap .brand-title { margin: 0; line-height: 1.1; }
+  .brand-wrap img {
+    width: 40px; height: 40px; border-radius: 11px; background: #fff; padding: 2px; flex: 0 0 auto;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--teal) 55%, #fff);
+    transition: transform .25s ease, box-shadow .25s ease;
+  }
+  .brand-wrap:hover img { transform: rotate(-6deg) scale(1.05); }
+  .nav-toggle {
+    display: none; width: 44px; height: 44px; margin-left: auto; border-radius: 11px; cursor: pointer;
+    border: 1.5px solid color-mix(in srgb, #fff 28%, transparent);
+    background: color-mix(in srgb, #16365f 80%, var(--teal)); padding: 10px 9px;
+    flex-direction: column; justify-content: space-between;
+  }
+  .nav-toggle span { display: block; height: 2.5px; border-radius: 2px; background: #fff; transition: .2s; }
+  .nav-toggle[aria-expanded="true"] span:nth-child(1) { transform: translateY(9px) rotate(45deg); }
+  .nav-toggle[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
+  .nav-toggle[aria-expanded="true"] span:nth-child(3) { transform: translateY(-9px) rotate(-45deg); }
+  header nav.main-nav { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  html.nav-lock, body.nav-lock { overflow: hidden !important; height: 100%; touch-action: none; overscroll-behavior: none; }
+  body.nav-lock { position: fixed; left: 0; right: 0; width: 100%; }
+  .nav-backdrop {
+    display: none; position: fixed; inset: 0; z-index: 35;
+    background: rgba(5, 12, 22, .55); backdrop-filter: blur(2px);
+  }
+  .nav-backdrop.show { display: block; }
+  header { z-index: 40; }
+  header nav .tab:not(.on) { background: transparent; color: var(--header-muted); }
+  .btn:active { transform: scale(.98); }
+  .nav-toggle:active { transform: scale(.96); }
+  #view-screen .card, #view-history .card, #view-about .card { width: 100%; }
+  header h1 { font-size: 28px; margin: 0; }
+  header .sub { color: var(--header-muted); font-size: 17px; margin-top: 2px; }
+  .status { font-size: 18.5px; color: var(--header-muted); display: flex; align-items: center; gap: 8px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px rgba(232,160,90,.25); }
+  .dot.ok { background: #5FD3A0; box-shadow: 0 0 0 3px rgba(95,211,160,.28); }
+  .dot.bad { background: #F08A80; box-shadow: 0 0 0 3px rgba(240,138,128,.28); }
+  @keyframes navPulse {
+    0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--teal) 55%, transparent), 0 0 18px color-mix(in srgb, var(--teal) 45%, transparent); }
+    50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--teal) 0%, transparent), 0 0 28px color-mix(in srgb, var(--teal) 70%, transparent); }
+  }
+  @keyframes navShine {
+    0% { transform: translateX(-120%) skewX(-18deg); opacity: 0; }
+    30% { opacity: .55; }
+    100% { transform: translateX(160%) skewX(-18deg); opacity: 0; }
+  }
+  header nav .tab {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    background: color-mix(in srgb, #fff 4%, transparent);
+    color: var(--header-muted);
+    border: 2px solid color-mix(in srgb, #fff 28%, transparent);
+    border-radius: 12px;
+    padding: 12px 20px;
+    cursor: pointer;
+    font: 700 21px/1.05 Manrope, sans-serif;
+    letter-spacing: .02em;
+    transition: background .28s ease, color .28s ease, border-color .28s ease,
+                transform .22s cubic-bezier(.2,.8,.2,1), box-shadow .28s ease, filter .28s ease;
+  }
+  header nav .tab::before {
+    content: "";
+    position: absolute; inset: 0;
+    background: linear-gradient(115deg, transparent 30%, color-mix(in srgb, #fff 45%, transparent) 50%, transparent 70%);
+    transform: translateX(-120%) skewX(-18deg);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 1;
+  }
+  header nav .tab::after {
+    content: "";
+    position: absolute; left: 12px; right: 12px; bottom: 5px; height: 2px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--teal) 80%, #fff), transparent);
+    opacity: 0;
+    transform: scaleX(.4);
+    transition: opacity .25s, transform .25s;
+    z-index: 1;
+  }
+  header nav .tab:hover {
+    color: #fff;
+    border-color: color-mix(in srgb, var(--teal) 85%, #fff);
+    background: color-mix(in srgb, var(--teal) 22%, transparent);
+    transform: translateY(-3px) scale(1.04);
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--teal) 40%, transparent),
+      0 0 22px color-mix(in srgb, var(--teal) 55%, transparent),
+      0 10px 24px rgba(0,0,0,.28);
+    filter: brightness(1.08);
+  }
+  header nav .tab:hover::before { animation: navShine .85s ease; }
+  header nav .tab:hover::after { opacity: 1; transform: scaleX(1); }
+  header nav .tab.on {
+    background: linear-gradient(145deg, color-mix(in srgb, var(--teal) 92%, #fff), var(--teal-dark));
+    border-color: color-mix(in srgb, #fff 55%, var(--teal));
+    color: #fff;
+    text-shadow: 0 0 12px color-mix(in srgb, #fff 55%, transparent);
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, #fff 25%, transparent),
+      0 0 20px color-mix(in srgb, var(--teal) 65%, transparent),
+      0 8px 20px rgba(0,0,0,.3);
+    animation: navPulse 2.4s ease-in-out infinite;
+  }
+  header nav .tab.on::after { opacity: .9; transform: scaleX(1); background: #fff; }
+  header nav .tab:active { transform: translateY(0) scale(.97); filter: brightness(.98); }
+  header .icon-btn {
+    height: 46px; width: 46px; display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 13px; border: 2px solid color-mix(in srgb, #fff 32%, transparent);
+    background: color-mix(in srgb, #16365f 75%, var(--teal)); color: #fff; cursor: pointer; padding: 0;
+    transition: background .25s, transform .22s cubic-bezier(.2,.8,.2,1), border-color .25s, box-shadow .25s, filter .25s;
+  }
+  header .icon-btn:hover {
+    transform: translateY(-3px) scale(1.08) rotate(-6deg);
+    border-color: color-mix(in srgb, var(--teal) 80%, #fff);
+    box-shadow: 0 0 18px color-mix(in srgb, var(--teal) 60%, transparent), 0 10px 22px rgba(0,0,0,.28);
+    filter: brightness(1.1);
+  }
+  header .icon-btn:active { transform: scale(.95); }
+  header .icon-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; }
+  header .icon-btn .moon { fill: #ffd166; stroke: none; }
+  header .icon-btn .sun circle { fill: #ffd166; }
+  [data-theme="light"] .sun, [data-theme="dark"] .moon { display: none; }
+
+  main { max-width: none; width: 100%; margin: 0 auto; padding: 16px clamp(10px, 1.6vw, 18px) 28px; display: grid; gap: var(--gap); box-sizing: border-box; }
+  #view-screen, #view-history, #view-about { display: grid; gap: var(--gap); min-width: 0; max-width: 100%; }
+  #view-screen, #view-about { overflow-x: clip; }
+  .stack { display: grid; gap: var(--gap-sm); }
+  .card {
+    background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius);
+    padding: clamp(20px, 3vw, 28px); box-shadow: var(--shadow-sm);
+    transition: box-shadow .25s, border-color .25s, transform .2s;
+  }
+  .card:hover { box-shadow: var(--shadow); border-color: color-mix(in srgb, var(--teal) 32%, var(--rule)); transform: translateY(-2px); }
+  .card h2 { font-size: 25px; margin: 0 0 16px; color: var(--navy); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  [data-theme="dark"] .card h2 { color: var(--ink); }
+  .step {
+    display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+    background: linear-gradient(145deg, var(--teal), var(--teal-dark)); color: #fff; font: 700 17.5px/1 Manrope, sans-serif;
+    box-shadow: 0 4px 10px color-mix(in srgb, var(--teal) 35%, transparent);
+  }
+  .muted { color: var(--muted); font-size: 17.5px; }
+  .lead { font-size: 20px; color: var(--grey); margin: 0 0 20px; max-width: min(90ch, 100%); }
+
+  .pill-row { display: flex; flex-wrap: wrap; gap: 12px; }
+  header nav .demo-ready-nav {
+    border-color: color-mix(in srgb, var(--accent) 65%, #fff);
+    color: #fff;
+    background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 45%, transparent), color-mix(in srgb, var(--teal) 35%, transparent));
+    white-space: nowrap;
+    box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 35%, transparent);
+  }
+  header nav .demo-ready-nav:hover {
+    background: linear-gradient(145deg, var(--accent), var(--teal));
+    border-color: #fff;
+    color: #fff;
+    box-shadow: 0 0 26px color-mix(in srgb, var(--accent) 65%, transparent), 0 8px 20px rgba(0,0,0,.28);
+  }
+  .hist-when {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    line-height: 1.25;
+  }
+  .hist-date { font-weight: 700; color: var(--ink); white-space: nowrap; }
+  .hist-time { font-size: 0.92em; color: var(--muted); white-space: nowrap; }
+  .hist-demo-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin: 2px 0 0;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--teal-dark);
+    border: 1px solid color-mix(in srgb, var(--teal) 45%, var(--rule));
+    background: var(--teal-soft);
+    padding: 3px 8px;
+    border-radius: 999px;
+  }
+
+  .pill {
+    font: 700 17.0px/1.2 Manrope, sans-serif; padding: 11px 15px; border-radius: 999px;
+    border: 1px solid var(--rule); background: var(--band); color: var(--grey);
+    transition: transform .15s, border-color .2s, background .2s;
+  }
+  .pill:hover { transform: translateY(-1px); border-color: var(--teal); background: var(--teal-soft); }
+  .pill strong { color: var(--teal-dark); margin-right: 4px; }
+
+  .maturity { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 16px; }
+  .maturity article {
+    background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius);
+    padding: 18px 18px 20px; box-shadow: var(--shadow-sm); transition: transform .22s, border-color .22s, box-shadow .22s;
+  }
+  .maturity article:hover { transform: translateY(-4px); border-color: var(--teal); box-shadow: var(--shadow); }
+  .maturity h3 { margin: 0 0 8px; font-size: 19px; color: var(--teal-dark); }
+  .maturity p { margin: 0; font-size: 17px; color: var(--muted); line-height: 1.55; }
+
+  .pipeline {
+    display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 14px; margin: 8px 0 0; padding: 0;
+  }
+  .pipeline li {
+    list-style: none; background: var(--band); border: 1px solid var(--rule); border-radius: 12px;
+    padding: 16px 14px 18px; position: relative; transition: border-color .2s, background .2s, transform .2s, box-shadow .2s;
+  }
+  .pipeline li:hover { border-color: var(--teal); background: var(--teal-soft); transform: translateY(-3px); box-shadow: var(--shadow-sm); }
+  .pipeline strong { display: block; font-size: 17px; color: var(--ink); margin-bottom: 6px; }
+  .pipeline span { font-size: 18.0px; color: var(--muted); line-height: 1.5; }
+
+  .demo-grid {
+    display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 18px; margin-top: 10px;
+  }
+  .demo {
+    border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; background: var(--surface);
+    box-shadow: var(--shadow-sm); transition: transform .22s, box-shadow .22s, border-color .22s;
+    display: flex; flex-direction: column;
+  }
+  .demo:hover { transform: translateY(-4px); box-shadow: var(--shadow); border-color: var(--teal); }
+  .demo figure { margin: 0; background: var(--img); aspect-ratio: 16/11; overflow: hidden; }
+  .demo img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+    transition: transform .35s ease;
+  }
+  .demo:hover img { transform: scale(1.04); }
+  .demo .body { padding: 14px 16px 16px; display: grid; gap: 8px; }
+  .demo h3 { margin: 0; font-size: 19px; color: var(--ink); }
+  .demo p { margin: 0; font-size: 17px; color: var(--muted); line-height: 1.5; }
+  .demo .tag {
+    display: inline-flex; align-self: start; font: 700 14.5px/1 Manrope,sans-serif; letter-spacing: .04em;
+    text-transform: uppercase; padding: 5px 8px; border-radius: 999px; background: var(--teal-soft); color: var(--teal-dark);
+  }
+
+  .facts { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 16px; }
+  .fact {
+    border: 1px dashed var(--rule); border-radius: 12px; padding: 16px 18px; background: color-mix(in srgb, var(--band) 70%, var(--surface));
+    transition: border-color .2s, transform .2s, background .2s;
+  }
+  .fact:hover { border-color: var(--teal); transform: translateY(-2px); background: var(--teal-soft); }
+  .fact b { display: block; font-size: 18px; color: var(--teal-dark); margin-bottom: 6px; }
+  .fact span { font-size: 18.5px; color: var(--muted); line-height: 1.5; }
+
+  .row { display: flex; gap: 20px; flex-wrap: wrap; }
   .col { flex: 1 1 300px; min-width: 0; }
-  .drop { border: 2px dashed var(--rule); border-radius: 10px; padding: 26px; text-align: center;
-          background: var(--band); cursor: pointer; }
-  .drop.over { border-color: var(--teal); }
-  .btn { background: var(--teal); color: #fff; border: 0; border-radius: 7px; padding: 10px 18px;
-         font: 600 15px/1 inherit; cursor: pointer; }
-  .btn:hover { background: var(--teal-dark); }
-  .btn:disabled { background: #9fb4bb; cursor: default; }
-  .btn.ghost { background: transparent; color: var(--teal-dark); border: 1px solid var(--rule); }
+  .drop {
+    border: 2px dashed var(--rule); border-radius: var(--radius); padding: clamp(28px, 4vw, 40px) 22px; text-align: center;
+    background: var(--band); cursor: pointer; transition: border-color .2s, background .2s, transform .15s;
+  }
+  .drop strong { font-size: 21px; display: inline-block; margin-bottom: 6px; }
+  .drop:hover, .drop.over { border-color: var(--teal); background: var(--teal-soft); }
+  .btn {
+    background: linear-gradient(145deg, var(--teal), var(--teal-dark)); color: #fff; border: 0; border-radius: 10px;
+    padding: 15px 28px; font: 700 20.0px/1 Manrope, sans-serif; cursor: pointer;
+    box-shadow: 0 8px 18px color-mix(in srgb, var(--teal) 28%, transparent);
+    transition: transform .15s, filter .15s, box-shadow .2s;
+  }
+  .btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
+  .btn:active { transform: translateY(0) scale(.98); }
+  .btn:disabled { background: #9fb4bb; box-shadow: none; cursor: default; filter: none; transform: none; }
+  .btn.ghost {
+    background: transparent; color: var(--teal-dark); border: 1.5px solid var(--rule); box-shadow: none;
+  }
+  .btn.ghost:hover { border-color: var(--teal); background: var(--teal-soft); }
+
   figure { margin: 0; }
-  figure img { width: 100%; border-radius: 8px; background: var(--img); display: block; }
-  figcaption { font-size: 12px; color: var(--muted); margin-top: 4px; }
-  .checks { display: grid; gap: 6px; margin-top: 10px; }
-  .chk { display: flex; gap: 10px; align-items: baseline; font-size: 14px; }
-  .pill { font: 600 11px/1 inherit; padding: 4px 7px; border-radius: 10px; min-width: 44px;
-          text-align: center; }
-  .PASS { background: #DCEFE3; color: #2C7A52; } .WARN { background: var(--rev-bg); color: var(--rev); }
-  .FAIL { background: #F7DEDB; color: #AB362D; }
-  label.f { display: block; font-size: 13px; color: var(--grey); margin: 8px 0 4px; }
-  input[type=number], select { font: inherit; padding: 7px 9px; border: 1px solid var(--rule);
-          border-radius: 6px; background: #fff; width: 100%; max-width: 240px; }
-  .sym { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center;
-         margin-top: 6px; }
-  .seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 7px; overflow: hidden; }
-  .seg button { border: 0; background: #fff; padding: 6px 11px; font: 13px inherit; cursor: pointer;
-                color: var(--grey); }
+  figure img { width: 100%; border-radius: 10px; background: var(--img); display: block; }
+  figcaption { font-size: 18.0px; color: var(--muted); margin-top: 8px; }
+  .checks { display: grid; gap: 10px; margin-top: 16px; }
+  .chk { display: flex; gap: 12px; align-items: baseline; font-size: 17px; }
+  .chk .pill { font: 700 15.0px/1 Manrope,sans-serif; padding: 6px 9px; border-radius: 999px; min-width: 48px; text-align: center; }
+  .PASS { background: color-mix(in srgb, var(--ok) 18%, var(--surface)); color: var(--ok); }
+  .WARN { background: var(--rev-bg); color: var(--rev); }
+  .FAIL { background: color-mix(in srgb, var(--bad) 16%, var(--surface)); color: var(--bad); }
+
+  label.f { display: block; font-size: 18px; color: var(--grey); margin: 12px 0 6px; font-weight: 600; }
+  input[type=number], select {
+    font: inherit; padding: 9px 11px; border: 1.5px solid var(--rule); border-radius: 8px;
+    background: var(--surface); color: var(--ink); width: 100%; max-width: 260px;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input[type=number]:hover, select:hover { border-color: color-mix(in srgb, var(--teal) 45%, var(--rule)); }
+  .sym { display: grid; grid-template-columns: 1fr auto; gap: 8px 14px; align-items: center; margin-top: 8px; }
+  .seg { display: inline-flex; border: 1.5px solid var(--rule); border-radius: 9px; overflow: hidden; }
+  .seg button {
+    border: 0; background: var(--surface); padding: 7px 12px; font: 600 15px Manrope,sans-serif;
+    cursor: pointer; color: var(--grey); transition: background .15s, color .15s;
+  }
   .seg button + button { border-left: 1px solid var(--rule); }
+  .seg button:hover { background: var(--band); }
   .seg button.on { background: var(--teal); color: #fff; }
-  details { margin-top: 12px; } summary { cursor: pointer; color: var(--grey); font-size: 14px; }
-  .level { border-radius: 10px; padding: 16px 18px; margin-bottom: 12px; }
-  .level .tag { font: 700 12px/1 inherit; letter-spacing: .6px; text-transform: uppercase; }
-  .level h3 { margin: 6px 0 4px; font-size: 21px; }
-  .lvl-low { background: var(--low-bg); color: var(--low); }
-  .lvl-rev { background: var(--rev-bg); color: var(--rev); }
-  .lvl-high { background: var(--high-bg); color: var(--high); }
-  .level p { color: var(--ink); margin: 4px 0 0; }
-  ul.reasons { margin: 6px 0 0; padding-left: 18px; color: var(--grey); font-size: 14px; }
-  .bar { display: grid; grid-template-columns: 170px 1fr 52px; gap: 8px; align-items: center;
-         font-size: 13px; margin: 5px 0; }
-  .track { height: 9px; background: var(--img); border-radius: 5px; overflow: hidden; }
-  .fill { height: 100%; background: var(--teal); border-radius: 5px; }
-  .fill.cancer { background: var(--high); } .fill.precancer { background: #D9962B; }
-  .scc { position: relative; height: 12px; background: var(--img); border-radius: 6px; margin: 8px 0 2px; }
+  details { margin-top: 14px; }
+  summary { cursor: pointer; color: var(--grey); font-size: 16.5px; font-weight: 600; }
+
+  .level { border-radius: var(--radius); padding: 18px 20px; margin-bottom: 14px; border: 1px solid transparent; }
+  .level .tag { font: 800 16.0px/1 Manrope,sans-serif; letter-spacing: .7px; text-transform: uppercase; }
+  .level h3 { margin: 8px 0 6px; font-size: 29px; }
+  .lvl-low { background: var(--low-bg); color: var(--low); border-color: color-mix(in srgb, var(--low) 25%, transparent); }
+  .lvl-rev { background: var(--rev-bg); color: var(--rev); border-color: color-mix(in srgb, var(--rev) 25%, transparent); }
+  .lvl-high { background: var(--high-bg); color: var(--high); border-color: color-mix(in srgb, var(--high) 25%, transparent); }
+  .level p { color: var(--ink); margin: 4px 0 0; font-size: 18px; }
+  ul.reasons { margin: 8px 0 0; padding-left: 20px; color: var(--grey); font-size: 16.5px; display: grid; gap: 4px; }
+  .bar { display: grid; grid-template-columns: 170px 1fr 56px; gap: 10px; align-items: center; font-size: 18.0px; margin: 6px 0; }
+  .track { height: 10px; background: var(--img); border-radius: 6px; overflow: hidden; }
+  .fill { height: 100%; background: var(--teal); border-radius: 6px; }
+  .fill.cancer { background: var(--high); } .fill.precancer { background: var(--accent); }
+  .scc { position: relative; height: 12px; background: var(--img); border-radius: 6px; margin: 10px 0 4px; }
   .scc .fill { position: absolute; left: 0; top: 0; }
-  .scc .thr { position: absolute; top: -4px; width: 2px; height: 20px; background: var(--navy); }
-  .err { background: #F7DEDB; color: #7d2820; border-radius: 8px; padding: 10px 12px; margin-top: 10px; }
-  .disclaimer { font-size: 12px; color: var(--muted); text-align: center; margin: 8px 0 20px; }
-  table.hist { width: 100%; border-collapse: collapse; font-size: 14px; }
-  table.hist th, table.hist td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--rule); vertical-align: middle; }
-  table.hist img { width: 56px; height: 56px; object-fit: cover; border-radius: 6px; }
-  .hidden { display: none !important; }
-  @media (max-width: 560px) { .bar { grid-template-columns: 110px 1fr 46px; } header nav { margin-left: 0; } }
+  .scc .thr { position: absolute; top: -4px; width: 2px; height: 20px; background: var(--ink); }
+  .err { background: color-mix(in srgb, var(--bad) 14%, var(--surface)); color: var(--bad); border: 1px solid color-mix(in srgb, var(--bad) 30%, transparent); border-radius: 10px; padding: 12px 14px; margin-top: 12px; }
+  .disclaimer {
+    font-size: 18.5px; color: var(--muted); text-align: center; margin: 0 0 36px; padding: 16px 18px;
+    border: 1px solid var(--rule); border-radius: 10px; background: color-mix(in srgb, var(--band) 55%, transparent);
+  }
+  
+  .x-scroll { width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+  .x-scroll > * { min-width: min(100%, max-content); }
+  .pill-row, .tech-row, .pipeline, .maturity { }
+  .hist-risk .pill { margin: 0; white-space: nowrap; }
+  .hist-headline {
+    color: var(--ink); font-weight: 600; line-height: 1.45;
+    display: block;
+  }
+  .seg.heat-seg { margin-bottom: 10px; }
+  .seg.heat-seg button:disabled { opacity: .45; cursor: not-allowed; }
+  .heat-note { font-size: 13.5px; color: var(--muted); margin: 0 0 10px; }
+
+  main { min-width: 0; max-width: 100%; }
+  #view-history, #view-history .stack {
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+    overflow: visible;
+  }
+  #view-history .card {
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+    overflow: hidden;
+  }
+  .hist-wrap {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x pan-y;
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    background: var(--surface);
+    padding: 8px 8px 12px;
+    scrollbar-gutter: stable;
+  }
+  .hist-wrap::-webkit-scrollbar { height: 12px; }
+  .hist-wrap::-webkit-scrollbar-track { background: var(--band); border-radius: 999px; }
+  .hist-wrap::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--teal) 65%, #7a8a99);
+    border-radius: 999px;
+  }
+  /* PC: fill the full card width */
+  .hist-scroll-inner {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .hist-wrap table.hist {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    border-collapse: collapse;
+    margin: 0;
+    table-layout: fixed;
+  }
+  /* even column rhythm: photo | date | risk | result | details */
+  .hist-wrap table.hist th:nth-child(1),
+  .hist-wrap table.hist td:nth-child(1) { width: 7%; }
+  .hist-wrap table.hist th:nth-child(2),
+  .hist-wrap table.hist td:nth-child(2) { width: 18%; }
+  .hist-wrap table.hist th:nth-child(3),
+  .hist-wrap table.hist td:nth-child(3) { width: 14%; }
+  .hist-wrap table.hist th:nth-child(4),
+  .hist-wrap table.hist td:nth-child(4) { width: 31%; }
+  .hist-wrap table.hist th:nth-child(5),
+  .hist-wrap table.hist td:nth-child(5) { width: 30%; }
+  .hist-wrap table.hist thead th {
+    padding: 14px 16px;
+    font-size: 14.5px;
+    font-weight: 700;
+    letter-spacing: .02em;
+    text-transform: none;
+    color: var(--muted);
+    background: color-mix(in srgb, var(--band) 70%, var(--surface));
+    border-bottom: 1px solid var(--rule);
+    white-space: nowrap;
+    vertical-align: middle;
+  }
+  .hist-wrap table.hist td {
+    padding: 14px 16px;
+    vertical-align: middle;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .hist-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
+  .hist-head h2 { margin: 0 0 6px; }
+  .hist-head .muted { margin: 0; }
+  table.hist { width: 100%; border-collapse: collapse; font-size: 17px; table-layout: fixed; }
+  table.hist th, table.hist td { text-align: left; padding: 14px 16px; border-bottom: 1px solid var(--rule); vertical-align: middle; }
+  table.hist img { width: 58px; height: 58px; object-fit: cover; border-radius: 8px; }
+  .hidden, #view-screen.hidden, #view-history.hidden, #view-about.hidden { display: none !important; }
+
+  /* Back to top — responsive + interactive */
+  #to-top {
+    position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom));
+    width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%;
+    background: var(--surface); color: var(--teal); cursor: pointer; z-index: 70;
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transform: translateY(18px) scale(.9); transition: .32s cubic-bezier(.2,.85,.2,1);
+    box-shadow: var(--shadow); border: 1.5px solid var(--rule);
+  }
+  #to-top.show { opacity: 1; visibility: visible; pointer-events: auto; transform: none; }
+  #to-top:hover, #to-top:focus-visible {
+    background: linear-gradient(145deg, var(--teal), var(--teal-dark)); color: #fff;
+    transform: translateY(-4px) scale(1.06); border-color: transparent;
+    box-shadow: 0 14px 28px color-mix(in srgb, var(--teal) 40%, transparent);
+  }
+  #to-top:active { transform: translateY(-1px) scale(.98); }
+  #to-top .btt-ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+  #to-top .btt-ring circle { fill: none; stroke-width: 3.2; stroke-linecap: round; }
+  #to-top .btt-track { stroke: var(--rule); }
+  #to-top .btt-prog { stroke: var(--teal); stroke-dasharray: 113.1; stroke-dashoffset: 113.1; transition: stroke-dashoffset .1s linear; }
+  #to-top:hover .btt-prog { stroke: #fff; }
+  #to-top .btt-core {
+    position: absolute; inset: 8px; border-radius: 50%; display: grid; place-items: center;
+    background: color-mix(in srgb, var(--teal) 14%, var(--surface)); transition: background .2s;
+  }
+  #to-top:hover .btt-core { background: transparent; }
+  #to-top .btt-arrow {
+    width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6;
+    stroke-linecap: round; stroke-linejoin: round;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    #to-top.show .btt-arrow { animation: btt-bob 1.7s ease-in-out infinite; }
+    #to-top.show { animation: btt-in .35s cubic-bezier(.2,.85,.2,1); }
+  }
+  @keyframes btt-bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-3px)} }
+  @keyframes btt-in { from{opacity:0;transform:translateY(14px) scale(.92)} to{opacity:1;transform:none} }
+
+  .section-kicker {
+    font: 800 16.0px/1 Manrope,sans-serif; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--teal-dark); margin: 0 0 8px;
+  }
+  .detail-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+  .detail-list li {
+    display: grid; grid-template-columns: 28px 1fr; gap: 12px; align-items: start;
+    padding: 14px 16px; border: 1px solid var(--rule); border-radius: 12px; background: var(--band);
+    transition: border-color .2s, transform .2s, background .2s;
+  }
+  .detail-list li:hover { border-color: var(--teal); background: var(--teal-soft); transform: translateX(3px); }
+  .detail-list .n {
+    width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center;
+    background: var(--teal); color: #fff; font: 800 15.5px/1 Manrope,sans-serif;
+  }
+  .detail-list strong { display: block; font-size: 18.5px; margin-bottom: 4px; color: var(--ink); }
+  .detail-list span { font-size: 17px; color: var(--muted); line-height: 1.5; }
+  .timeline { display: grid; gap: 14px; margin: 8px 0 0; padding: 0; list-style: none; border-left: 2px solid var(--rule); }
+  .timeline li { padding: 0 0 4px 18px; position: relative; }
+  .timeline li::before {
+    content: ""; position: absolute; left: -7px; top: 8px; width: 12px; height: 12px; border-radius: 50%;
+    background: var(--teal); box-shadow: 0 0 0 4px color-mix(in srgb, var(--teal) 22%, transparent);
+  }
+  .timeline strong { display: block; font-size: 18px; color: var(--ink); margin-bottom: 4px; }
+  .timeline span { font-size: 16.5px; color: var(--muted); line-height: 1.5; }
+  .tech-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  .tech {
+    font: 700 17.0px/1.2 Manrope,sans-serif; padding: 11px 13px; border-radius: 10px;
+    border: 1px solid var(--rule); background: var(--surface); color: var(--grey);
+    transition: border-color .2s, color .2s, transform .15s, background .2s;
+  }
+  .tech:hover { border-color: var(--teal); color: var(--teal-dark); background: var(--teal-soft); transform: translateY(-2px); }
+
+
+  .capture-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 16px; }
+  .capture-actions .btn { min-width: min(100%, 200px); }
+  .btn.secondary {
+    background: var(--surface); color: var(--teal-dark); border: 1.5px solid var(--rule); box-shadow: none;
+  }
+  .btn.secondary:hover { border-color: var(--teal); background: var(--teal-soft); filter: none; }
+  .device-chip {
+    display: inline-flex; align-items: center; gap: 8px; margin: 0 0 14px;
+    font: 700 17.5px/1.2 Manrope,sans-serif; padding: 10px 13px; border-radius: 999px;
+    border: 1px solid var(--rule); background: var(--band); color: var(--grey);
+  }
+  .device-chip .dot-live {
+    width: 9px; height: 9px; border-radius: 50%; background: var(--ok);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 25%, transparent);
+  }
+  .feat-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 16px; margin-top: 8px; }
+  .feat {
+    border: 1px solid var(--rule); border-radius: 14px; padding: 18px; background: var(--surface);
+    box-shadow: var(--shadow-sm); transition: transform .2s, border-color .2s, box-shadow .2s;
+  }
+  .feat:hover { transform: translateY(-3px); border-color: var(--teal); box-shadow: var(--shadow); }
+  .feat .ico {
+    width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; margin-bottom: 12px;
+    background: linear-gradient(145deg, var(--teal), var(--teal-dark)); color: #fff;
+    font: 800 18.5px/1 Manrope,sans-serif;
+  }
+  .feat h3 { margin: 0 0 8px; font-size: 19px; color: var(--ink); }
+  .feat p { margin: 0; font-size: 16.5px; color: var(--muted); line-height: 1.55; }
+  .cam-modal {
+    position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 16px;
+    background: rgba(6,14,24,.72); backdrop-filter: blur(6px);
+  }
+  .cam-modal.hidden { display: none !important; }
+  .cam-sheet {
+    width: min(560px, 100%); background: var(--surface); color: var(--ink); border-radius: 16px;
+    border: 1px solid var(--rule); box-shadow: var(--shadow); overflow: hidden;
+    display: grid; gap: 0;
+  }
+  .cam-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 16px; border-bottom: 1px solid var(--rule); background: var(--band);
+  }
+  .cam-head h3 { margin: 0; font-size: 20px; }
+  .cam-body { padding: 14px 16px 16px; display: grid; gap: 12px; }
+  .cam-video-wrap {
+    position: relative; border-radius: 12px; overflow: hidden; background: #000; aspect-ratio: 3/4; max-height: 58vh;
+  }
+  .cam-video-wrap video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cam-guide {
+    pointer-events: none; position: absolute; inset: 12% 14%; border: 2px dashed rgba(255,255,255,.75);
+    border-radius: 14px; box-shadow: 0 0 0 999px rgba(0,0,0,.28);
+  }
+  .cam-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .cam-actions .btn { flex: 1 1 140px; }
+  .cam-note { font-size: 18.5px; color: var(--muted); margin: 0; }
+  @media (max-width: 980px) { .feat-grid { grid-template-columns: 1fr 1fr; } }
+
+  @media (max-width: 980px) {
+    .maturity, .pipeline, .demo-grid, .facts { grid-template-columns: 1fr 1fr; }
+    :root { --gap: 24px; }
+  }
+  @media (max-width: 720px) {
+    :root { --gap: 18px; --radius: 12px; --nav-h: 112px; }
+    html, body { overflow-x: clip; max-width: 100%; }
+    body {
+      font-size: 16.5px;
+      line-height: 1.55;
+      padding-top: calc(var(--nav-h) + 8px);
+    }
+    #view-screen, #view-about, main { overflow-x: clip; max-width: 100%; }
+    header {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 40;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px;
+      padding: 10px 12px;
+      max-height: none;
+    }
+    .brand-wrap { flex: 1 1 auto; gap: 10px; min-width: 0; }
+    .brand-wrap img { width: 34px; height: 34px; }
+    header h1 { font-size: 20px; }
+    .status {
+      order: 3; width: 100%;
+      font-size: 13px; gap: 6px;
+      padding: 6px 8px; border-radius: 8px;
+      background: color-mix(in srgb, #fff 8%, transparent);
+    }
+    .nav-toggle { display: inline-flex; flex: 0 0 auto; margin-left: auto; }
+    header nav.main-nav {
+      display: none !important;
+      order: 4; width: 100%; margin-left: 0;
+      flex-direction: column; align-items: stretch;
+      gap: 8px; padding: 10px 0 6px;
+      background: color-mix(in srgb, var(--navy) 96%, #000);
+      border-top: 1px solid color-mix(in srgb, #fff 12%, transparent);
+    }
+    header nav.main-nav.open { display: flex !important; }
+    header nav.main-nav .tab {
+      width: 100%; min-height: 52px; opacity: .92;
+      font-size: 18.5px !important; padding: 14px 16px;
+      border-width: 2px;
+    }
+    header nav.main-nav .tab.on { opacity: 1; }
+    header nav.main-nav .tab:not(.on) {
+      background: color-mix(in srgb, #fff 5%, transparent);
+    }
+    header nav.main-nav .tab:hover,
+    header nav.main-nav .tab:active {
+      transform: none;
+      box-shadow: 0 0 18px color-mix(in srgb, var(--teal) 45%, transparent);
+    }
+    header nav.main-nav .icon-btn {
+      width: 100%; height: 52px; border-radius: 12px;
+      box-shadow: 0 0 12px color-mix(in srgb, var(--teal) 30%, transparent);
+    }
+
+    main { padding: 12px 10px 24px; gap: 16px; }
+    .card { padding: 16px 14px; border-radius: 12px; }
+    .card:hover, .maturity article:hover, .demo:hover, .pipeline li:hover, .fact:hover, .feat:hover { transform: none; }
+    .card h2 { font-size: 18.5px; margin: 0 0 10px; }
+    .lead { font-size: 15.5px; margin: 0 0 12px; max-width: 100%; }
+    .muted { font-size: 14px; }
+    .pill-row { gap: 8px; }
+    .pill { font-size: 12px; padding: 8px 10px; }
+    .pilot-tags {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 12px;
+      width: 100%;
+      max-width: 100%;
+    }
+    .pilot-tags .pill {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+      text-align: center;
+      font-size: 16.5px;
+      line-height: 1.4;
+      font-weight: 700;
+      padding: 16px 18px;
+      border-radius: 14px;
+      border: 2.5px solid color-mix(in srgb, var(--teal) 40%, var(--rule));
+      background: color-mix(in srgb, var(--band) 80%, var(--surface));
+    }
+    .pilot-tags .pill strong {
+      display: block;
+      margin: 0 0 4px;
+      font-size: 13px;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: var(--teal-dark);
+    }
+    header nav.main-nav .demo-ready-nav {
+      width: 100%;
+      min-height: 48px;
+      font-size: 16px !important;
+      opacity: 1;
+      border-width: 2px;
+      border-color: color-mix(in srgb, var(--teal) 70%, #fff);
+      background: color-mix(in srgb, var(--teal) 35%, transparent);
+      color: #fff;
+    }
+    .maturity, .pipeline, .demo-grid, .facts, .feat-grid { grid-template-columns: 1fr; gap: 12px; }
+    .maturity article, .feat, .fact { padding: 14px; }
+    .maturity h3, .feat h3 { font-size: 16.5px; }
+    .maturity p, .feat p, .fact span { font-size: 14.5px; }
+
+    .drop { padding: 20px 14px; }
+    .drop strong { font-size: 17px; }
+    .capture-actions { gap: 10px; margin-top: 14px; }
+    .capture-actions .btn { min-width: 100%; width: 100%; min-height: 48px; font-size: 16px; }
+    .btn { min-height: 48px; width: 100%; font-size: 16px; padding: 12px 16px; }
+    .btn.ghost { width: auto; min-width: 140px; }
+    .hist-head { flex-direction: column; align-items: stretch; gap: 12px; }
+    .hist-head .btn { width: 100%; }
+
+    .row { gap: 14px; }
+    .col { flex: 1 1 100%; }
+    label.f { font-size: 15px; }
+    input[type=number], select {
+      max-width: none; width: 100%; min-height: 48px; font-size: 16px;
+    }
+    .sym { grid-template-columns: 1fr; gap: 10px; }
+    .seg { width: 100%; display: flex; }
+    .seg button { flex: 1; min-height: 44px; font-size: 14.5px; padding: 8px 6px; }
+
+    .bar { grid-template-columns: 1fr; gap: 4px 0; font-size: 14px; }
+    .bar .track { height: 12px; }
+    .level h3 { font-size: 22px; }
+    .level p { font-size: 15.5px; }
+
+    #view-history .card {
+      overflow: hidden !important;
+      min-width: 0;
+      padding-left: 12px; padding-right: 12px;
+    }
+    .hist-wrap {
+      overflow-x: auto !important;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-x pan-y;
+    }
+    .hist-scroll-inner {
+      width: max-content !important;
+      min-width: 920px !important;
+      max-width: none !important;
+    }
+    .hist-wrap table.hist {
+      width: 920px !important;
+      min-width: 920px !important;
+      font-size: 14.5px;
+    }
+    .hist-wrap table.hist th:nth-child(1),
+    .hist-wrap table.hist td:nth-child(1) { width: 72px; }
+    .hist-wrap table.hist th:nth-child(2),
+    .hist-wrap table.hist td:nth-child(2) { width: 118px; }
+    .hist-when { align-items: flex-start; gap: 5px; }
+    .hist-date { font-size: 13.5px; }
+    .hist-time { font-size: 12.5px; }
+    .hist-demo-badge { font-size: 10.5px; padding: 3px 7px; }
+    .hist-wrap table.hist th:nth-child(3),
+    .hist-wrap table.hist td:nth-child(3) { width: 130px; }
+    .hist-wrap table.hist th:nth-child(4),
+    .hist-wrap table.hist td:nth-child(4) { width: 280px; }
+    .hist-wrap table.hist th:nth-child(5),
+    .hist-wrap table.hist td:nth-child(5) { width: 278px; }
+    .hist-wrap table.hist thead th,
+    .hist-wrap table.hist td { padding: 12px 14px; vertical-align: middle; }
+    .hist-wrap table.hist img { width: 48px; height: 48px; }
+    .hist-headline { font-size: 14.5px; line-height: 1.45; }
+    /* main screen: wrap instead of page/section horizontal scrollbars */
+    .x-scroll { overflow-x: visible; max-width: 100%; }
+    .pill-row, .tech-row {
+      overflow-x: visible;
+      flex-wrap: wrap;
+      padding-bottom: 0;
+      max-width: 100%;
+    }
+    .pipeline, .maturity { overflow-x: visible; max-width: 100%; }
+    .bar span:first-child { overflow-wrap: anywhere; }
+    .detail-list li:hover { transform: none; }
+    .card, .drop, .row, .col, .feat-grid, .demo-grid, .facts { max-width: 100%; min-width: 0; }
+
+    .device-chip { font-size: 12.5px; padding: 8px 10px; max-width: 100%; }
+    .detail-list li { grid-template-columns: 28px 1fr; padding: 12px; }
+    .detail-list strong { font-size: 15.5px; }
+    .detail-list span { font-size: 14px; }
+    .pipeline li { padding: 14px 12px; }
+    .pipeline strong { font-size: 15px; }
+    .pipeline span { font-size: 13.5px; }
+    .tech-row { gap: 8px; }
+    .tech { font-size: 12.5px; padding: 9px 10px; }
+
+    .cam-modal { padding: 10px; align-items: end; }
+    .cam-sheet { width: 100%; max-height: min(92dvh, 920px); border-radius: 16px 16px 10px 10px; }
+    .cam-video-wrap { aspect-ratio: 3/4; max-height: 48dvh; }
+    .cam-actions .btn { flex: 1 1 100%; min-height: 48px; }
+    .cam-head h3 { font-size: 17px; }
+
+    #to-top {
+      width: 48px; height: 48px;
+      right: max(12px, env(safe-area-inset-right));
+      bottom: max(16px, env(safe-area-inset-bottom));
+    }
+    .disclaimer { font-size: 13.5px; padding: 12px; margin-bottom: 20px; }
+  }
+  @media (max-width: 420px) {
+    :root { --nav-h: 108px; }
+    header h1 { font-size: 18.5px; }
+    .card h2 { font-size: 17.5px; }
+    body { font-size: 16px; padding-top: calc(var(--nav-h) + 8px); }
+    .status { font-size: 12.5px; }
+    main { padding: 10px 8px 22px; }
+  }
 </style>
+<script>try{var t=localStorage.getItem('dsa-app-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 </head>
 <body>
+<div id="nav-backdrop" class="nav-backdrop" hidden></div>
 <header>
-  <div>
-    <h1>DermaScanAI</h1>
-    <div class="sub">SCC-focused skin lesion screening support</div>
+  <div class="brand-wrap">
+    <img src="/favicon.svg" width="40" height="40" alt="DermaScanAI icon">
+    <h1 class="brand-title">DermaScanAI</h1>
   </div>
   <div class="status"><span id="dot" class="dot"></span><span id="status">Loading model…</span></div>
-  <nav>
-    <button id="tab-screen" class="on" type="button">Screen</button>
-    <button id="tab-history" type="button">History</button>
+  <button id="nav-toggle" class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="main-nav">
+    <span></span><span></span><span></span>
+  </button>
+  <nav id="main-nav" class="main-nav">
+    <button id="tab-screen" class="tab on" type="button">Screen</button>
+    <button id="tab-history" class="tab" type="button">History</button>
+    <button id="tab-about" class="tab" type="button">Project</button>
+    <button id="demo-ready" class="tab demo-ready-nav" type="button" title="Reset form and restore demo history">Demo ready</button>
+    <button id="theme-toggle" class="icon-btn" type="button" aria-label="Switch to dark theme" title="Light / dark">
+      <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
+    </button>
   </nav>
 </header>
 
 <main>
   <section id="view-screen">
+    <div class="pill-row pilot-tags" aria-label="Pilot tags">
+      <span class="pill"><strong>Live</strong> Final ONNX · ViT encoder</span>
+      <span class="pill"><strong>Gates</strong> skin · face · lesion · focus</span>
+      <span class="pill"><strong>FYP</strong> F26-056 · 6–12 month track</span>
+      <span class="pill"><strong>Stack</strong> FastAPI · ONNX Runtime · referral rules</span>
+    </div>
+
+    <div class="maturity" aria-label="Project depth">
+      <article><h3>Proposal → Mid → Final</h3><p>Full FYP arc: literature, ConvNeXt Mid pilot, then Final ViT+ONNX path with reports, tests and evidence figures.</p></article>
+      <article><h3>Quality before prediction</h3><p>Sharpness, exposure, resolution, skin content, face/selfie and lesion-visible gates block junk photos early.</p></article>
+      <article><h3>SCC-first referral</h3><p>Rules favour not missing squamous cell carcinoma. Screening support only — not a diagnosis or medical device.</p></article>
+      <article><h3>Render-ready deploy</h3><p>Torch-free ONNX Runtime on free tier. Heatmap, history and PDF-style evidence prepared across iterations.</p></article>
+    </div>
+
+
     <div class="card">
+      <p class="section-kicker">What this pilot does</p>
+      <h2>Detail-oriented screening loop</h2>
+      <p class="lead">Built as a multi-month FYP artefact: gates first, then ONNX inference, then SCC-priority referral language a clinician can review.</p>
+      <ul class="detail-list">
+        <li><span class="n">1</span><div><strong>Photo intake with framing guidance</strong><span>Close-up, daylight, lesion centred. Drag-drop or camera capture on phone.</span></div></li>
+        <li><span class="n">2</span><div><strong>Hard quality gates before scoring</strong><span>Sharpness, exposure, resolution, skin content, face/selfie and lesion-visible checks — junk photos never reach the encoder.</span></div></li>
+        <li><span class="n">3</span><div><strong>Optional context, never required</strong><span>Age, body site and symptom toggles stay optional; fairness fields are stored separately from model inputs.</span></div></li>
+        <li><span class="n">4</span><div><strong>Six-class scores + SCC alert</strong><span>Probabilities across lesion classes with a validation-tuned SCC threshold that prefers not missing squamous cell carcinoma.</span></div></li>
+        <li><span class="n">5</span><div><strong>Explain + retain locally</strong><span>Referral level, reasons, optional heatmap, and retained screening history.</span></div></li>
+        <li><span class="n">6</span><div><strong>Device class auto-detect</strong><span>UA + userAgentData detect phone/tablet vs laptop. Mobile shows back/front live capture; laptop only webcam — no fake dual-camera UI.</span></div></li>
+        <li><span class="n">7</span><div><strong>Dark / light + motion chrome</strong><span>Theme persistence, interactive hover states, scroll-progress back-to-top and responsive touch targets.</span></div></li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <p class="section-kicker">Screening flow</p>
       <h2><span class="step">1</span>Photo</h2>
+      <p class="lead">Upload or live-capture a close-up daylight photo with the lesion centred. Quality gates run before the ONNX encoder.</p>
+      <div id="device-chip" class="device-chip" aria-live="polite"><span class="dot-live"></span><span id="device-label">Detecting device…</span></div>
       <div id="drop" class="drop" tabindex="0">
-        <strong>Choose or take a photo of the lesion</strong><br>
-        <span class="muted">Close up, in focus, in daylight, lesion in the middle. JPG, PNG, BMP or WebP.</span><br><br>
-        <button class="btn" type="button" id="pick">Choose photo</button>
-        <input id="file" type="file" accept="image/*" capture="environment" class="hidden">
+        <strong>Add a lesion photo</strong><br>
+        <span class="muted">JPG, PNG, BMP or WebP · lesion in the middle · in focus · daylight preferred</span>
+        <div class="capture-actions" id="capture-actions">
+          <button class="btn" type="button" id="pick">Choose from gallery</button>
+          <button class="btn secondary hidden" type="button" id="cam-back">Live · back camera</button>
+          <button class="btn secondary hidden" type="button" id="cam-front">Live · front camera</button>
+          <button class="btn secondary hidden" type="button" id="cam-desk">Live · webcam</button>
+        </div>
+        <input id="file" type="file" accept="image/*" class="hidden">
       </div>
-      <div id="photo-area" class="row hidden" style="margin-top:14px">
-        <figure class="col"><img id="img-orig" alt="Uploaded photo"><figcaption>Your photo (the model sees this)</figcaption></figure>
-        <figure class="col"><img id="img-enh" alt="Enhanced photo"><figcaption>Enhanced for viewing: colour balance, contrast, noise</figcaption></figure>
+      <div id="photo-area" class="row hidden" style="margin-top:18px">
+        <figure class="col"><img id="img-orig" alt="Uploaded photo"><figcaption>Your photo (model input)</figcaption></figure>
+        <figure class="col"><img id="img-enh" alt="Enhanced photo"><figcaption>Enhanced view: colour · contrast · noise</figcaption></figure>
       </div>
       <div id="checks" class="checks"></div>
       <div id="photo-err" class="err hidden"></div>
@@ -141,7 +915,7 @@
           <div class="col"><label class="f" for="fitz">Skin type (Fitzpatrick)</label><select id="fitz"></select></div>
         </div>
       </details>
-      <div style="margin-top:16px; display:flex; gap:10px; align-items:center; flex-wrap:wrap">
+      <div style="margin-top:18px; display:flex; gap:12px; align-items:center; flex-wrap:wrap">
         <button class="btn" type="button" id="go" disabled>Screen this photo</button>
         <span id="go-note" class="muted">Choose a usable photo first.</span>
       </div>
@@ -155,37 +929,178 @@
         <div class="col">
           <strong>Why</strong>
           <ul id="reasons" class="reasons"></ul>
-          <div style="margin-top:14px"><strong>SCC alert</strong>
+          <div style="margin-top:16px"><strong>SCC alert</strong>
             <div class="scc"><div id="scc-fill" class="fill cancer"></div><div id="scc-thr" class="thr"></div></div>
             <div id="scc-text" class="muted"></div>
           </div>
-          <div style="margin-top:14px"><strong>All six classes</strong><div id="probs"></div></div>
+          <div style="margin-top:16px"><strong>All six classes</strong><div id="probs"></div></div>
         </div>
         <div class="col">
-          <div class="seg" style="margin-bottom:8px">
+          <div class="seg heat-seg" style="margin-bottom:10px">
             <button id="show-heat" class="on" type="button">Heatmap</button><button id="show-photo" type="button">Photo</button>
           </div>
+          <p id="heat-note" class="heat-note hidden">Heatmap is not available on this ONNX deploy (no Grad-CAM). Showing the screened photo.</p>
           <figure><img id="res-img" alt="Result image"><figcaption id="res-cap"></figcaption></figure>
         </div>
       </div>
       <p id="saved" class="muted"></p>
       <button class="btn ghost" type="button" id="again">Screen another photo</button>
     </div>
+
+
+    <div class="card">
+      <p class="section-kicker">Pilot feature set</p>
+      <h2>What you can do in this Render build</h2>
+      <p class="lead">Beyond a single upload button — device-aware capture, gates, scoring, explainability and local retention designed like a semester-long FYP artefact.</p>
+      <div class="feat-grid">
+        <article class="feat"><div class="ico">01</div><h3>Device-aware capture</h3><p>Phones expose back + front live cameras. Laptops/desktops only get the single webcam — mobile facing options stay hidden.</p></article>
+        <article class="feat"><div class="ico">02</div><h3>Gallery or live frame</h3><p>Pick an existing photo or open a guided live preview with a lesion framing box before capture.</p></article>
+        <article class="feat"><div class="ico">03</div><h3>Quality gate battery</h3><p>Sharpness, exposure, resolution, skin content, face/selfie and lesion-visible checks block junk inputs early.</p></article>
+        <article class="feat"><div class="ico">04</div><h3>Optional clinical context</h3><p>Age, body site and symptom toggles remain optional; fairness fields never drive the model score.</p></article>
+        <article class="feat"><div class="ico">05</div><h3>SCC-first referral</h3><p>Six-class probabilities plus a validation-tuned SCC alert that prefers not missing squamous cell carcinoma.</p></article>
+        <article class="feat"><div class="ico">06</div><h3>Heatmap + history</h3><p>Attention overlay for review, screening history, dark/light theme and mobile-safe navigation.</p></article>
+      </div>
+    </div>
+
+    <div class="card" id="demo-outputs">
+      <p class="section-kicker">Sample demo outputs</p>
+      <h2>Six evidence shots from the pilot</h2>
+      <p class="lead">Representative UI / evaluation captures used in FYP write-ups — high referral, low risk, quality gate, Grad-CAM, SCC demo strip, and Final test referrals.</p>
+      <div class="demo-grid">
+        <article class="demo">
+          <figure><img src="/static/demos/01_high_referral_scc.jpg" alt="High referral SCC demo" loading="lazy"></figure>
+          <div class="body"><span class="tag">High referral</span><h3>SCC-leaning case</h3><p>Live rule flags a high SCC alert with referral advice and attention map.</p></div>
+        </article>
+        <article class="demo">
+          <figure><img src="/static/demos/02_low_result_naevus.jpg" alt="Low risk naevus demo" loading="lazy"></figure>
+          <div class="body"><span class="tag">Low risk</span><h3>Naevus-like result</h3><p>Gates pass; class probabilities lean benign with a low referral level.</p></div>
+        </article>
+        <article class="demo">
+          <figure><img src="/static/demos/03_quality_gate_retake.jpg" alt="Quality gate retake" loading="lazy"></figure>
+          <div class="body"><span class="tag">Quality gate</span><h3>Retake advice</h3><p>Blur, framing and lesion-visible checks block junk photos before inference.</p></div>
+        </article>
+        <article class="demo">
+          <figure><img src="/static/demos/04_gradcam_attention.jpg" alt="Grad-CAM attention" loading="lazy"></figure>
+          <div class="body"><span class="tag">Explainability</span><h3>Grad-CAM view</h3><p>Where the encoder attended — attention for review, not proof of diagnosis.</p></div>
+        </article>
+        <article class="demo">
+          <figure><img src="/static/demos/05_scc_probability_demo.jpg" alt="SCC probability demo set" loading="lazy"></figure>
+          <div class="body"><span class="tag">Evaluation</span><h3>SCC probability strip</h3><p>Demo set of SCC alert scores used in Mid/Final evaluation write-ups.</p></div>
+        </article>
+        <article class="demo">
+          <figure><img src="/static/demos/06_final_test_referrals.jpg" alt="Final model test referrals" loading="lazy"></figure>
+          <div class="body"><span class="tag">Final model</span><h3>Test-set referrals</h3><p>Referral outcomes on the held-out Final evaluation split.</p></div>
+        </article>
+      </div>
+    </div>
   </section>
 
   <section id="view-history" class="hidden">
     <div class="card">
-      <h2>Past screenings on this computer</h2>
-      <p class="muted">Stored only on this computer, without names or IDs.</p>
-      <table class="hist"><thead><tr><th></th><th>Date</th><th>Result</th><th>Details given</th></tr></thead>
-        <tbody id="hist-body"></tbody></table>
+      <p class="section-kicker">History</p>
+      <div class="hist-head">
+        <div>
+          <h2>Screening history</h2>
+        </div>
+        <button class="btn ghost" type="button" id="clear-history">Clear history</button>
+      </div>
+      <div class="hist-wrap" id="hist-wrap">
+        <div class="hist-scroll-inner">
+          <table class="hist"><thead><tr><th></th><th>Date</th><th>Risk</th><th>Result</th><th>Details given</th></tr></thead>
+          <tbody id="hist-body"></tbody></table>
+        </div>
+      </div>
     </div>
   </section>
 
-  <p class="disclaimer">Screening support only. This is not a diagnosis and not a medical device. Only a clinician can confirm what a lesion is.</p>
+  <section id="view-about" class="hidden">
+    <div class="card stack">
+      <p class="section-kicker">Final year project</p>
+      <h2>DermaScanAI · F26-056</h2>
+      <p class="lead">Phone-photo, SCC-focused skin lesion screening support built across a multi-semester FYP track at FAST-NUCES Islamabad. Mid established the ConvNeXt pilot; Final ships a ViT encoder via ONNX Runtime for lean cloud deploy.</p>
+      <div class="facts">
+        <div class="fact"><b>6–12 month depth</b><span>Proposal, dataset work, training loops, referral rules, UI, tests, figures and deployment iterations.</span></div>
+        <div class="fact"><b>Six-class head</b><span>SCC, BCC, AK, melanoma, naevus and SEK-style categories with SCC-priority alerting.</span></div>
+        <div class="fact"><b>Safety posture</b><span>Not a diagnosis. Clinician confirmation required. Quality gates before any model score.</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <p class="section-kicker">System pipeline</p>
+      <h2>From photo to referral advice</h2>
+      <div class="x-scroll"><ul class="pipeline">
+        <li><strong>1 · Capture</strong><span>Gallery upload or live capture — phones get back+front; laptops get webcam only.</span></li>
+        <li><strong>2 · Quality</strong><span>Focus, exposure, skin, face/selfie and lesion-visible gates.</span></li>
+        <li><strong>3 · Encode</strong><span>Final ViT features via ONNX Runtime (torch-free on Render).</span></li>
+        <li><strong>4 · Score</strong><span>Six-class probabilities + SCC alert threshold from validation.</span></li>
+        <li><strong>5 · Explain</strong><span>Referral level, reasons, optional heatmap, local history.</span></li>
+      </ul></div>
+    </div>
+    <div class="card stack">
+      <p class="section-kicker">What was built</p>
+      <h2>Engineering surface area</h2>
+      <div class="maturity" style="margin:0">
+        <article><h3>Models &amp; export</h3><p>Training experiments, backbone comparisons, ONNX / int8-oriented export for free-tier memory.</p></article>
+        <article><h3>Service API</h3><p>FastAPI health, options, quality, screen and report endpoints with structured errors.</p></article>
+        <article><h3>Evidence pack</h3><p>Confusion matrices, ROC/PR, Grad-CAM demos, architecture and deployment figures.</p></article>
+        <article><h3>Pilot UI</h3><p>Screening flow, dark/light theme, history, demo gallery and mobile-safe back-to-top.</p></article>
+      </div>
+    </div>
+
+    <div class="card">
+      <p class="section-kicker">FYP timeline</p>
+      <h2>How the year was spent</h2>
+      <ul class="timeline">
+        <li><strong>Months 1–3 · Foundations</strong><span>Problem framing, SCC-focused literature, dataset survey, ethics/disclaimer posture, and baseline experiment plan.</span></li>
+        <li><strong>Months 4–6 · Mid pilot</strong><span>ConvNeXt Mid path, quality gates, referral rules, UI flows, Grad-CAM demos and Mid evaluation figures.</span></li>
+        <li><strong>Months 7–9 · Final model</strong><span>ViT/ONNX export, torch-free service path, memory-aware deploy, int8-oriented weights, regression tests.</span></li>
+        <li><strong>Months 10–12 · Harden &amp; evidence</strong><span>Docs/Pages, demo gallery, theme polish, Render free pilot, more iterations on features and write-ups.</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <p class="section-kicker">Tech surface</p>
+      <h2>What the deployed pilot exposes</h2>
+      <p class="lead">A single Render service serves the screening UI plus JSON APIs used by quality checks, scoring and local history.</p>
+      <div class="tech-row">
+        <span class="tech">FastAPI</span><span class="tech">ONNX Runtime</span><span class="tech">ViT encoder</span>
+        <span class="tech">Quality gates</span><span class="tech">SCC alert threshold</span><span class="tech">Heatmap</span>
+        <span class="tech">Local reports</span><span class="tech">Dark / light UI</span><span class="tech">Mobile-first layout</span>
+      </div>
+    </div>
+  </section>
+
+  <p class="disclaimer">Screening support only. This is not a diagnosis and not a medical device. Only a clinician can confirm what a lesion is. FYP F26-056 · DermaScanAI.</p>
 </main>
 
+
+<div id="cam-modal" class="cam-modal hidden" role="dialog" aria-modal="true" aria-labelledby="cam-title">
+  <div class="cam-sheet">
+    <div class="cam-head">
+      <h3 id="cam-title">Live capture</h3>
+      <button type="button" class="btn ghost" id="cam-close">Close</button>
+    </div>
+    <div class="cam-body">
+      <p class="cam-note" id="cam-facing-note">Centre the lesion inside the guide. Hold steady in daylight.</p>
+      <div class="cam-video-wrap">
+        <video id="cam-video" autoplay playsinline muted></video>
+        <div class="cam-guide" aria-hidden="true"></div>
+      </div>
+      <div class="cam-actions">
+        <button type="button" class="btn" id="cam-shot">Capture frame</button>
+        <button type="button" class="btn secondary hidden" id="cam-switch">Switch camera</button>
+        <button type="button" class="btn ghost" id="cam-cancel">Cancel</button>
+      </div>
+      <p class="cam-note" id="cam-err" hidden></p>
+    </div>
+  </div>
+</div>
+
+<button id="to-top" type="button" aria-label="Back to top" title="Back to top">
+  <svg class="btt-ring" viewBox="0 0 44 44" aria-hidden="true"><circle class="btt-track" cx="22" cy="22" r="18"/><circle class="btt-prog" cx="22" cy="22" r="18"/></svg>
+  <span class="btt-core"><svg class="btt-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></span>
+</button>
+
 <script>
+
 const $ = (id) => document.getElementById(id);
 let opts = null, imageData = null, usable = false, lastResult = null;
 const answers = {};
@@ -203,6 +1118,37 @@ function option(sel, values, blank) {
   if (blank) sel.add(new Option(blank, "Unknown"));
   values.forEach(v => sel.add(new Option(v, v)));
 }
+
+/* theme + back-to-top */
+(function () {
+  const doc = document.documentElement;
+  const themeBtn = $("theme-toggle");
+  function setTheme(t, save) {
+    doc.setAttribute('data-theme', t);
+    themeBtn.setAttribute('aria-label', t === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', t === 'dark' ? '#041018' : '#0D243A');
+    if (save) try { localStorage.setItem('dsa-app-theme', t); } catch (e) {}
+  }
+  setTheme(doc.getAttribute('data-theme') || 'light', false);
+  themeBtn.addEventListener('click', () => setTheme(doc.getAttribute('data-theme') === 'dark' ? 'light' : 'dark', true));
+
+  const toTop = $("to-top");
+  const prog = toTop.querySelector('.btt-prog');
+  const CIRC = 2 * Math.PI * 18;
+  if (prog) prog.style.strokeDasharray = String(CIRC);
+  function onScroll() {
+    const y = window.scrollY || doc.scrollTop;
+    toTop.classList.toggle('show', y > 360);
+    if (prog) {
+      const max = Math.max(1, doc.scrollHeight - window.innerHeight);
+      prog.style.strokeDashoffset = String(CIRC * (1 - Math.min(1, y / max)));
+    }
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+  toTop.addEventListener('click', () => { window.scrollTo({ top: 0, behavior: 'smooth' }); toTop.blur(); });
+})();
 
 async function init() {
   opts = await api("/api/options");
@@ -287,7 +1233,7 @@ function showResult(r) {
   $("probs").innerHTML = r.probabilities.map(p => `<div class="bar"><span>${p.name}</span>
      <div class="track"><div class="fill ${p.group}" style="width:${(p.p * 100).toFixed(1)}%"></div></div>
      <span>${(p.p * 100).toFixed(1)}%</span></div>`).join("");
-  setImage(true);
+  setImage(!!r.heatmap);
   $("saved").textContent = (r.report_id ? `Saved as ${r.report_id}. ` : "") + `Took ${r.seconds} s.` +
     (r.missing_answers ? ` ${r.missing_answers} question(s) left unanswered.` : "");
   $("result").classList.remove("hidden");
@@ -297,10 +1243,19 @@ function showResult(r) {
 function setImage(heat) {
   if (!lastResult) return;
   const hasHeat = !!lastResult.heatmap;
-  heat = heat && hasHeat;
+  const heatBtn = $("show-heat");
+  const photoBtn = $("show-photo");
+  const note = $("heat-note");
+  heatBtn.disabled = !hasHeat;
+  if (note) note.classList.toggle("hidden", hasHeat);
+  if (!hasHeat) heat = false;
+  else heat = !!heat;
   $("res-img").src = heat ? lastResult.heatmap : lastResult.photo;
-  $("res-cap").textContent = heat ? `Where the model looked for "${lastResult.heatmap_class}". It shows attention, not proof.` : "Photo as screened";
-  $("show-heat").classList.toggle("on", heat); $("show-photo").classList.toggle("on", !heat);
+  $("res-cap").textContent = heat
+    ? `Where the model looked for "${lastResult.heatmap_class}". It shows attention, not proof.`
+    : "Photo as screened";
+  heatBtn.classList.toggle("on", heat);
+  photoBtn.classList.toggle("on", !heat);
 }
 
 async function go() {
@@ -315,42 +1270,599 @@ async function go() {
   $("go").textContent = "Screen this photo"; refreshGo();
 }
 
-async function history() {
-  const rows = await api("/api/reports");
-  $("hist-body").innerHTML = rows.length ? "" : `<tr><td colspan="4" class="muted">No screenings yet.</td></tr>`;
+
+  window.__bindHistDrag = function bindHistDragScroll(){
+    const wrap = document.getElementById("hist-wrap");
+    if (!wrap || wrap.dataset.dragBound) return;
+    wrap.dataset.dragBound = "1";
+    let down = false, startX = 0, startLeft = 0, moved = false;
+    const onDown = (x) => { down = true; moved = false; startX = x; startLeft = wrap.scrollLeft; wrap.style.cursor = "grabbing"; };
+    const onMove = (x, ev) => {
+      if (!down) return;
+      const dx = x - startX;
+      if (Math.abs(dx) > 3) moved = true;
+      wrap.scrollLeft = startLeft - dx;
+      if (moved && ev.cancelable) ev.preventDefault();
+    };
+    const onUp = () => { down = false; wrap.style.cursor = "grab"; };
+    wrap.style.cursor = "grab";
+    wrap.addEventListener("mousedown", (e) => { if (e.button === 0) onDown(e.pageX); });
+    window.addEventListener("mousemove", (e) => onMove(e.pageX, e));
+    window.addEventListener("mouseup", onUp);
+    wrap.addEventListener("touchstart", (e) => { if (e.touches[0]) onDown(e.touches[0].pageX); }, { passive: true });
+    wrap.addEventListener("touchmove", (e) => { if (e.touches[0]) onMove(e.touches[0].pageX, e); }, { passive: false });
+    wrap.addEventListener("touchend", onUp);
+    wrap.addEventListener("touchcancel", onUp);
+  };
+  window.__bindHistDrag();
+
+const DEMO_HISTORY = [
+  {
+    demo: true,
+    thumb: "/static/demos/history/scc_3.jpg",
+    created: "2026-12-19T12:40:18",
+    level: "Needs review",
+    headline: "Retake recommended — face / selfie",
+    details_summary: "Real sample · face detected (8%) · crop tightly to one lesion"
+  },
+  {
+    demo: true,
+    thumb: "/static/demos/history/ack_1.jpg",
+    created: "2026-12-19T11:05:44",
+    level: "Needs review",
+    headline: "Retake recommended — face / selfie",
+    details_summary: "Real ACK sample · face + lesion-visible gates failed"
+  },
+  {
+    demo: true,
+    thumb: "/static/demos/history/ack_2.jpg",
+    created: "2026-12-18T16:22:09",
+    level: "Needs review",
+    headline: "Retake recommended — lesion visible",
+    details_summary: "Real ACK sample · no clear centred lesion spot"
+  },
+  {
+    demo: true,
+    thumb: "/static/demos/history/bcc_1.jpg",
+    created: "2026-12-18T10:11:33",
+    level: "Needs review",
+    headline: "Retake recommended — face / selfie",
+    details_summary: "Real BCC sample · also low resolution warning"
+  },
+  {
+    demo: true,
+    thumb: "/static/demos/history/quality_test_too_dark.jpg",
+    created: "2026-12-17T08:03:21",
+    level: "Needs review",
+    headline: "Retake recommended — exposure",
+    details_summary: "Deliberately darkened sample · daylight preferred"
+  },
+  {
+    demo: true,
+    thumb: "/static/demos/02_low_result_naevus.jpg",
+    created: "2026-12-16T19:48:02",
+    level: "Low risk",
+    headline: "No warning signs found",
+    details_summary: "Demo UI capture · naevus-like low referral"
+  },
+  {
+    demo: true,
+    thumb: "/static/demos/history/sek_2.jpg",
+    created: "2026-12-16T14:27:55",
+    level: "High risk",
+    headline: "Possible squamous cell carcinoma",
+    details_summary: "Real SEK-labelled sample · model SCC alert (test case)"
+  },
+  {
+    demo: true,
+    thumb: "/static/demos/history/scc_2.jpg",
+    created: "2026-12-15T21:09:40",
+    level: "High risk",
+    headline: "Possible squamous cell carcinoma",
+    details_summary: "85 y, scalp · biopsy-confirmed SCC sample screened live"
+  },
+  {
+    demo: true,
+    thumb: "/static/demos/history/mel_1.jpg",
+    created: "2026-12-15T13:55:12",
+    level: "High risk",
+    headline: "Possible melanoma",
+    details_summary: "73 y, chest, changed · biopsy-confirmed melanoma sample"
+  },
+  {
+    demo: true,
+    thumb: "/static/demos/history/bcc_2.jpg",
+    created: "2026-12-14T17:30:08",
+    level: "High risk",
+    headline: "Possible squamous cell carcinoma",
+    details_summary: "83 y, chest · BCC sample · SCC-alert path"
+  },
+
+  {
+    demo: true,
+    thumb: "/static/demos/history/scc_1.jpg",
+    created: "2026-12-20T08:05:10",
+    level: "High risk",
+    headline: "Possible basal cell carcinoma",
+    details_summary: "53 y, face, itches; grew; has bled; is raised"
+  },
+  {
+    demo: true,
+    thumb: "/static/demos/history/scc_2.jpg",
+    created: "2026-12-19T09:12:11",
+    level: "High risk",
+    headline: "Possible squamous cell carcinoma",
+    details_summary: "85 y, scalp, itches; is raised"
+  },
+  {
+    demo: true,
+    thumb: "/static/demos/history/bcc_2.jpg",
+    created: "2026-12-14T14:47:16",
+    level: "High risk",
+    headline: "Possible squamous cell carcinoma",
+    details_summary: "83 y, chest, itches; grew; hurts; has bled; is raised"
+  },
+  {
+    demo: true,
+    thumb: "/static/demos/history/mel_1.jpg",
+    created: "2026-12-13T15:54:17",
+    level: "High risk",
+    headline: "Possible melanoma",
+    details_summary: "73 y, chest, changed"
+  },
+  {
+    demo: true,
+    thumb: "/static/demos/history/nev_1.jpg",
+    created: "2026-12-12T16:11:18",
+    level: "Low risk",
+    headline: "No warning signs found",
+    details_summary: "52 y, face, is raised"
+  },
+  {
+    demo: true,
+    thumb: "/static/demos/history/nev_2.jpg",
+    created: "2026-12-11T17:18:19",
+    level: "Low risk",
+    headline: "No warning signs found",
+    details_summary: "35 y, face, itches; grew; is raised"
+  },
+  {
+    demo: true,
+    thumb: "/static/demos/history/sek_1.jpg",
+    created: "2026-12-10T08:25:20",
+    level: "Low risk",
+    headline: "No warning signs found",
+    details_summary: "52 y, chest, is raised"
+  },
+  {
+    demo: true,
+    thumb: "/static/demos/history/sek_2.jpg",
+    created: "2026-12-09T09:32:21",
+    level: "High risk",
+    headline: "Possible squamous cell carcinoma",
+    details_summary: "56 y, arm, has bled; is raised"
+  },
+  {
+    demo: true,
+    thumb: "/static/demos/history/quality_test_blurred.jpg",
+    created: "2026-12-08T10:39:22",
+    level: "Needs review",
+    headline: "Retake recommended — sharpness",
+    details_summary: "Photo is blurred. Hold the phone still, tap the lesion to focus, and move a little further"
+  },
+  {
+    demo: true,
+    thumb: "/static/demos/history/quality_test_too_dark.jpg",
+    created: "2026-12-07T11:46:23",
+    level: "Needs review",
+    headline: "Retake recommended — sharpness",
+    details_summary: "Photo is blurred. Hold the phone still, tap the lesion to focus, and move a little further"
+  },
+  {
+    demo: true,
+    thumb: "/static/demos/06_final_test_referrals.jpg",
+    created: "2026-11-24T15:26:30",
+    level: "Needs review",
+    headline: "Retake recommended — not a lesion photo",
+    details_summary: "Objects/scenery rejected · upload a close-up lesion"
+  },
+  {
+    demo: true,
+    thumb: "/static/demos/06_final_test_referrals.jpg",
+    created: "2026-11-23T14:25:30",
+    level: "Needs review",
+    headline: "Retake recommended — skin content",
+    details_summary: "Little skin visible · move closer to the lesion"
+  },
+  {
+    demo: true,
+    thumb: "/static/demos/history/quality_test_too_dark.jpg",
+    created: "2026-11-22T13:24:30",
+    level: "Needs review",
+    headline: "Retake recommended — exposure",
+    details_summary: "Too dark · use daylight, avoid shadows"
+  },
+  {
+    demo: true,
+    thumb: "/static/demos/03_quality_gate_retake.jpg",
+    created: "2026-11-20T11:22:30",
+    level: "Needs review",
+    headline: "Retake recommended — lesion visible",
+    details_summary: "No clear lesion/spot stands out from skin"
+  },
+  {
+    demo: true,
+    thumb: "/static/demos/03_quality_gate_retake.jpg",
+    created: "2026-11-19T10:21:30",
+    level: "Needs review",
+    headline: "Retake recommended — face / selfie",
+    details_summary: "Looks like a face or selfie · crop to one lesion"
+  },
+  {
+    demo: true,
+    thumb: "/static/demos/05_scc_probability_demo.jpg",
+    created: "2026-11-16T15:18:30",
+    level: "Needs review",
+    headline: "Benign-looking, but cancer not ruled out",
+    details_summary: "Cancer probability at recall-first threshold"
+  },
+  {
+    demo: true,
+    thumb: "/static/demos/04_gradcam_attention.jpg",
+    created: "2026-11-15T14:17:30",
+    level: "Needs review",
+    headline: "The model is not confident",
+    details_summary: "Top-class probability below confidence gate"
+  },
+  {
+    demo: true,
+    thumb: "/static/demos/history/ack_1.jpg",
+    created: "2026-11-14T13:16:30",
+    level: "Needs review",
+    headline: "Possible actinic keratosis (pre-cancerous)",
+    details_summary: "42 y, forearm, sun-damage patch"
+  },
+  {
+    demo: true,
+    thumb: "/static/demos/01_high_referral_scc.jpg",
+    created: "2026-11-13T12:15:30",
+    level: "High risk",
+    headline: "Possible skin cancer",
+    details_summary: "Combined cancer probability elevated"
+  },
+  {
+    demo: true,
+    thumb: "/static/demos/history/bcc_1.jpg",
+    created: "2026-11-11T10:13:30",
+    level: "High risk",
+    headline: "Possible basal cell carcinoma",
+    details_summary: "56 y, chest, itches; is raised"
+  },
+  {
+    demo: true,
+    thumb: "/static/demos/history/scc_1.jpg",
+    created: "2026-11-10T09:12:30",
+    level: "High risk",
+    headline: "Possible squamous cell carcinoma",
+    details_summary: "72 y, face, grew; has bled"
+  },
+];
+
+function renderHistoryRows(rows) {
+  const body = $("hist-body");
+  body.innerHTML = "";
+  if (!rows.length) {
+    body.innerHTML = `<tr><td colspan="5" class="muted">No screenings yet.</td></tr>`;
+    return;
+  }
   rows.forEach(r => {
     const tr = document.createElement("tr");
-    tr.innerHTML = `<td><img alt="" src="/api/reports/${encodeURIComponent(r.id)}/thumbnail"></td><td></td><td></td><td class="muted"></td>`;
-    tr.children[1].textContent = (r.created || "").replace("T", " ");
-    tr.children[2].innerHTML = `<span class="pill ${r.level === "High risk" ? "FAIL" : r.level === "Low risk" ? "PASS" : "WARN"}"></span> `;
-    tr.children[2].firstChild.textContent = r.level;
-    tr.children[2].append(r.headline || "");
-    tr.children[3].textContent = r.details_summary || "";
-    $("hist-body").appendChild(tr);
+    const lvlClass = r.level === "High risk" ? "FAIL" : r.level === "Low risk" ? "PASS" : "WARN";
+    const src = r.demo ? r.thumb : `/api/reports/${encodeURIComponent(r.id)}/thumbnail`;
+    tr.innerHTML = `<td><img alt="" src="${src}"></td><td></td><td class="hist-risk"></td><td></td><td class="muted"></td>`;
+    const dateCell = tr.children[1];
+    dateCell.classList.add("hist-date-cell");
+    const raw = (r.created || "").replace("T", " ").trim();
+    const parts = raw.split(/\s+/);
+    const datePart = parts[0] || "";
+    const timePart = parts.slice(1).join(" ") || "";
+    const when = document.createElement("div");
+    when.className = "hist-when";
+    const dEl = document.createElement("span");
+    dEl.className = "hist-date";
+    dEl.textContent = datePart;
+    when.appendChild(dEl);
+    if (timePart) {
+      const tEl = document.createElement("span");
+      tEl.className = "hist-time";
+      tEl.textContent = timePart;
+      when.appendChild(tEl);
+    }
+    if (r.demo) {
+      const badge = document.createElement("span");
+      badge.className = "hist-demo-badge";
+      badge.textContent = "Demo";
+      when.appendChild(badge);
+    }
+    dateCell.appendChild(when);
+    tr.children[2].innerHTML = `<span class="pill ${lvlClass}"></span>`;
+    tr.children[2].querySelector(".pill").textContent = r.level || "";
+    const hl = document.createElement("span");
+    hl.className = "hist-headline";
+    hl.textContent = r.headline || "";
+    tr.children[3].appendChild(hl);
+    tr.children[4].textContent = r.details_summary || "";
+    body.appendChild(tr);
   });
 }
 
+let demoHistoryOn = sessionStorage.getItem("dermascan_demo_history") !== "0";
+
+function setDemoHistoryOn(on) {
+  demoHistoryOn = !!on;
+  sessionStorage.setItem("dermascan_demo_history", demoHistoryOn ? "1" : "0");
+}
+
+async function history() {
+  let rows = [];
+  try { rows = await api("/api/reports"); } catch (_) { rows = []; }
+  // Keep demo samples visible even after real screenings (append below saved rows)
+  const showingDemo = demoHistoryOn;
+  const merged = showingDemo ? rows.concat(DEMO_HISTORY) : rows;
+  renderHistoryRows(merged);
+  if (typeof window.__bindHistDrag === "function") window.__bindHistDrag();
+  const clearBtn = $("clear-history");
+  if (clearBtn) clearBtn.disabled = !merged.length;
+}
+
+function resetScreeningUI() {
+  imageData = null;
+  usable = false;
+  lastResult = null;
+  $("file").value = "";
+  $("photo-area").classList.add("hidden");
+  $("checks").innerHTML = "";
+  $("photo-err").classList.add("hidden");
+  $("form-err").classList.add("hidden");
+  $("result").classList.add("hidden");
+  $("age").value = "";
+  if ($("region").options.length) $("region").selectedIndex = 0;
+  if ($("sex").options.length) $("sex").selectedIndex = 0;
+  if ($("fitz").options.length) $("fitz").selectedIndex = 0;
+  Object.keys(answers).forEach(k => { answers[k] = "Unknown"; });
+  document.querySelectorAll("#symptoms .seg button").forEach(b => {
+    b.classList.toggle("on", (b.textContent || "").trim() === "Don't know" || (b.textContent || "").trim() === "Unknown");
+  });
+  // prefer Don't know / Unknown button per segment
+  document.querySelectorAll("#symptoms .seg").forEach(seg => {
+    [...seg.children].forEach(c => c.classList.remove("on"));
+    const unk = [...seg.children].find(c => /don.?t know|unknown/i.test(c.textContent || ""));
+    if (unk) unk.classList.add("on");
+  });
+  refreshGo();
+}
+
+async function demoReady() {
+  if (!confirm("Reset the screening form and restore demo history samples?")) return;
+  const btn = $("demo-ready");
+  btn.disabled = true;
+  btn.textContent = "Preparing…";
+  try {
+    resetScreeningUI();
+    setDemoHistoryOn(true);
+    try { await fetch("/api/reports", { method: "DELETE" }); } catch (_) {}
+    await history();
+    tab("screen");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Demo ready";
+  }
+}
+
+async function clearHistory() {
+  if (!confirm("Clear all screening history (including demo samples on screen)?")) return;
+  const btn = $("clear-history");
+  btn.disabled = true; btn.textContent = "Clearing…";
+  try {
+    const r = await fetch("/api/reports", { method: "DELETE" });
+    let data = null; try { data = await r.json(); } catch (_) {}
+    if (!r.ok) throw new Error((data && data.detail) || "Could not clear history");
+    setDemoHistoryOn(false); // stop demo rows from reappearing after clear
+    await history();
+  } catch (e) {
+    alert(e.message || "Could not clear history");
+  } finally {
+    btn.textContent = "Clear history";
+  }
+}
+
+const navToggle = $("nav-toggle");
+const mainNav = $("main-nav");
+const navBackdrop = $("nav-backdrop");
+let navScrollY = 0;
+function isMobileNav() {
+  return window.matchMedia("(max-width: 720px)").matches;
+}
+function setNavOpen(open) {
+  open = !!open && isMobileNav();
+  if (open) mainNav.classList.add("open");
+  else mainNav.classList.remove("open");
+  navToggle.setAttribute("aria-expanded", open ? "true" : "false");
+  navToggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+  if (navBackdrop) {
+    navBackdrop.classList.toggle("show", open);
+    navBackdrop.hidden = !open;
+  }
+  if (open) {
+    navScrollY = window.scrollY || document.documentElement.scrollTop || 0;
+    document.documentElement.classList.add("nav-lock");
+    document.body.classList.add("nav-lock");
+    document.body.style.top = "-" + navScrollY + "px";
+  } else {
+    const wasLocked = document.body.classList.contains("nav-lock");
+    document.documentElement.classList.remove("nav-lock");
+    document.body.classList.remove("nav-lock");
+    document.body.style.top = "";
+    if (wasLocked) window.scrollTo(0, navScrollY);
+  }
+}
+navToggle.onclick = (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  const willOpen = !mainNav.classList.contains("open");
+  setNavOpen(willOpen);
+};
+if (navBackdrop) navBackdrop.onclick = () => setNavOpen(false);
 function tab(name) {
   $("view-screen").classList.toggle("hidden", name !== "screen");
   $("view-history").classList.toggle("hidden", name !== "history");
+  $("view-about").classList.toggle("hidden", name !== "about");
   $("tab-screen").classList.toggle("on", name === "screen");
   $("tab-history").classList.toggle("on", name === "history");
+  $("tab-about").classList.toggle("on", name === "about");
+  setNavOpen(false);
   if (name === "history") history();
+}
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && mainNav.classList.contains("open")) setNavOpen(false);
+});
+window.addEventListener("resize", () => {
+  if (!isMobileNav()) setNavOpen(false);
+});
+setNavOpen(false);
+
+
+/* device class: phone/tablet => dual cameras; laptop/desktop => webcam only */
+function detectDeviceKind() {
+  try {
+    if (navigator.userAgentData && typeof navigator.userAgentData.mobile === "boolean") {
+      return navigator.userAgentData.mobile ? "mobile" : "desktop";
+    }
+  } catch (_) {}
+  const ua = navigator.userAgent || "";
+  if (/Android.+Mobile|iPhone|iPod|Windows Phone|webOS|BlackBerry|IEMobile|Opera Mini/i.test(ua)) return "mobile";
+  if (/iPad|Tablet|Android(?!.*Mobile)/i.test(ua)) return "tablet";
+  // iPadOS 13+ may report as Mac — treat touch Mac without mouse hover as tablet
+  if (/Macintosh/i.test(ua) && (navigator.maxTouchPoints || 0) > 1) return "tablet";
+  return "desktop";
+}
+
+const deviceKind = detectDeviceKind();
+const isHandheld = deviceKind === "mobile" || deviceKind === "tablet";
+
+function applyDeviceCaptureUI() {
+  const label = $("device-label");
+  const back = $("cam-back"), front = $("cam-front"), desk = $("cam-desk"), sw = $("cam-switch");
+  if (isHandheld) {
+    label.textContent = (deviceKind === "tablet" ? "Tablet detected" : "Phone detected") + " · back + front live capture available";
+    back.classList.remove("hidden"); front.classList.remove("hidden"); desk.classList.add("hidden");
+    sw.classList.remove("hidden");
+  } else {
+    label.textContent = "Laptop / desktop detected · single webcam only (no mobile camera switch)";
+    back.classList.add("hidden"); front.classList.add("hidden"); desk.classList.remove("hidden");
+    sw.classList.add("hidden");
+  }
+}
+
+let camStream = null, camFacing = "environment";
+
+async function stopCam() {
+  if (camStream) { camStream.getTracks().forEach(tr => tr.stop()); camStream = null; }
+  const v = $("cam-video"); if (v) v.srcObject = null;
+}
+
+async function openCam(facing) {
+  const modal = $("cam-modal");
+  const err = $("cam-err");
+  err.hidden = true; err.textContent = "";
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    err.hidden = false; err.textContent = "Live camera is not supported in this browser. Use Choose from gallery.";
+    modal.classList.remove("hidden"); return;
+  }
+  // Desktop: never allow dual facing UX
+  if (!isHandheld) facing = "user";
+  camFacing = facing;
+  $("cam-title").textContent = !isHandheld ? "Laptop webcam" : (facing === "environment" ? "Back camera" : "Front camera");
+  $("cam-facing-note").textContent = !isHandheld
+    ? "Using the built-in / attached webcam only. Centre the lesion in the guide."
+    : (facing === "environment"
+      ? "Back camera · centre the lesion inside the guide. Hold steady in daylight."
+      : "Front camera · useful for self-visible sites. Centre the lesion in the guide.");
+  modal.classList.remove("hidden");
+  await stopCam();
+  try {
+    const constraints = isHandheld
+      ? { audio: false, video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1440 } } }
+      : { audio: false, video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 960 } } };
+    camStream = await navigator.mediaDevices.getUserMedia(constraints);
+    const v = $("cam-video");
+    v.srcObject = camStream;
+    await v.play().catch(() => {});
+  } catch (e) {
+    err.hidden = false;
+    err.textContent = "Could not open camera. Allow permission, or use Choose from gallery. (" + (e && e.name ? e.name : "error") + ")";
+  }
+}
+
+async function closeCam() {
+  await stopCam();
+  $("cam-modal").classList.add("hidden");
+}
+
+function captureFrame() {
+  const v = $("cam-video");
+  if (!v || !v.videoWidth) {
+    $("cam-err").hidden = false; $("cam-err").textContent = "Camera not ready yet — wait a moment."; return;
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = v.videoWidth; canvas.height = v.videoHeight;
+  canvas.getContext("2d").drawImage(v, 0, 0);
+  const data = canvas.toDataURL("image/jpeg", 0.92);
+  closeCam();
+  // feed into same pipeline as file upload
+  imageData = data; usable = false; refreshGo();
+  $("photo-err").classList.add("hidden"); $("result").classList.add("hidden");
+  (async () => {
+    try {
+      const q = await api("/api/quality", {image: imageData});
+      $("img-orig").src = q.photo; $("img-enh").src = q.enhanced;
+      $("photo-area").classList.remove("hidden");
+      showChecks(q.quality); usable = q.usable;
+      if (!q.usable) showError("photo-err", "This photo cannot be used. Please retake it using the advice above.");
+    } catch (e) { showError("photo-err", (e.detail && (e.detail.message || e.detail)) || "Could not use this capture."); }
+    refreshGo();
+  })();
 }
 
 $("pick").onclick = (e) => { e.stopPropagation(); $("file").click(); };
-$("drop").onclick = () => $("file").click();
+$("capture-actions").onclick = (e) => e.stopPropagation();
+$("drop").onclick = (e) => { if (e.target.closest("button")) return; $("file").click(); };
 $("file").onchange = (e) => readFile(e.target.files[0]);
 $("drop").ondragover = (e) => { e.preventDefault(); $("drop").classList.add("over"); };
 $("drop").ondragleave = () => $("drop").classList.remove("over");
 $("drop").ondrop = (e) => { e.preventDefault(); $("drop").classList.remove("over"); readFile(e.dataTransfer.files[0]); };
+$("cam-back").onclick = (e) => { e.stopPropagation(); if (!isHandheld) return; openCam("environment"); };
+$("cam-front").onclick = (e) => { e.stopPropagation(); if (!isHandheld) return; openCam("user"); };
+$("cam-desk").onclick = (e) => { e.stopPropagation(); if (isHandheld) return; openCam("user"); };
+$("cam-switch").onclick = () => { if (!isHandheld) return; openCam(camFacing === "environment" ? "user" : "environment"); };
+$("cam-shot").onclick = captureFrame;
+$("cam-close").onclick = closeCam;
+$("cam-cancel").onclick = closeCam;
+$("cam-modal").addEventListener("click", (e) => { if (e.target.id === "cam-modal") closeCam(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("cam-modal").classList.contains("hidden")) closeCam(); });
 $("go").onclick = go;
 $("again").onclick = () => { $("result").classList.add("hidden"); $("file").value = ""; window.scrollTo({top: 0, behavior: "smooth"}); };
 $("show-heat").onclick = () => setImage(true);
 $("show-photo").onclick = () => setImage(false);
 $("tab-screen").onclick = () => tab("screen");
 $("tab-history").onclick = () => tab("history");
+$("clear-history").onclick = clearHistory;
+$("demo-ready").onclick = demoReady;
+$("tab-about").onclick = () => tab("about");
+applyDeviceCaptureUI();
 init();
+
 </script>
 </body>
 </html>

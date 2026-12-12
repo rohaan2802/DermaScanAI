@@ -74,9 +74,14 @@ class ScreeningService:
             return cls(head, None)
         from dermascan.onnx_encoder import OnnxImageEncoder, _pick_onnx
         onnx_path = _pick_onnx(paths.models_dir())
-        if onnx_path.is_file():
+        prefer = os.environ.get("DERMASCAN_ENCODER", "").strip().lower()
+        force_torch = prefer in {"torch", "pytorch", "pt"}
+        force_onnx = prefer in {"onnx"} or os.environ.get("DERMASCAN_ONNX_ONLY", "").strip().lower() in {"1", "true", "yes"}
+        if force_torch:
+            encoder = ImageEncoder(head.encoder_id).load()
+        elif onnx_path.is_file():
             encoder = OnnxImageEncoder(onnx_path).load()
-        elif os.environ.get("DERMASCAN_ONNX_ONLY", "").strip() in {"1", "true", "yes"}:
+        elif force_onnx:
             raise RuntimeError(
                 f"ONNX encoder missing at {onnx_path}. "
                 "Run scripts/ensure_weights.py or set MODEL_URL to Release models-v1."
