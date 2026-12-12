@@ -82,4 +82,4 @@ def test_report_serialises(scc_photo):
     """FR-09: the quality result is stored with the report."""
     data = quality.assess(scc_photo).as_dict()
     assert data["status"] in {quality.PASS, quality.WARN, quality.FAIL}
-    assert {c["name"] for c in data["checks"]} == {"Sharpness", "Exposure", "Resolution"}
+    assert {c["name"] for c in data["checks"]} == {"Sharpness", "Exposure", "Resolution", "Skin content", "Face / selfie", "Lesion visible"}
